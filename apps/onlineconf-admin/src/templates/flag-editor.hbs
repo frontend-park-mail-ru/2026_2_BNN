@@ -6,30 +6,28 @@
     Флаг включён
   </label>
 
-  <div class="flag-editor__row">
-    <label>
-      Процент раскатки
-      <input
-        type="range"
-        min="0"
-        max="100"
-        step="1"
-        data-flag-range
-        aria-describedby="flag-percent-error"
-      />
-    </label>
-    <label>
-      Процент вручную
-      <input
-        type="number"
-        min="0"
-        max="100"
-        step="1"
-        required
-        data-flag-percent
-        aria-describedby="flag-percent-error"
-      />
-    </label>
+  <div class="flag-editor__rollout">
+    <label for="flag-rollout-range">Процент раскатки</label>
+    <label for="flag-rollout-percent">Процент вручную</label>
+    <input
+      id="flag-rollout-range"
+      type="range"
+      min="0"
+      max="100"
+      step="1"
+      data-flag-range
+      aria-describedby="flag-percent-error"
+    />
+    <input
+      id="flag-rollout-percent"
+      type="number"
+      min="0"
+      max="100"
+      step="1"
+      required
+      data-flag-percent
+      aria-describedby="flag-percent-error"
+    />
   </div>
 
   <p id="flag-percent-error" class="key-editor__error" data-flag-percent-error></p>
@@ -38,7 +36,7 @@
     Процент применяется к пользователям вне персональных списков. Выключенный флаг недоступен всем.
   </p>
 
-  <div class="flag-editor__row">
+  <div class="flag-editor__row flag-editor__search">
     <label>
       Поиск пользователя по логину
       <input
@@ -56,7 +54,7 @@
 
   <div class="flag-editor__lists">
     <section aria-label="Принудительно включить">
-      <h3>Принудительно включить <span data-flag-include-count></span></h3>
+      <h3>Принудительно включить</h3>
       <ul
         class="flag-editor__chips"
         data-flag-include
@@ -65,7 +63,7 @@
       ></ul>
     </section>
     <section aria-label="Принудительно исключить">
-      <h3>Принудительно исключить <span data-flag-exclude-count></span></h3>
+      <h3>Принудительно исключить</h3>
       <ul
         class="flag-editor__chips"
         data-flag-exclude
