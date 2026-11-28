@@ -22,6 +22,9 @@
   --surface: var(--dark-bg);
   --muted: #596c88;
   --focus: #245db3;
+  --button-accent-text: var(--text);
+  --button-danger-text: #fff;
+  --button-secondary-hover: var(--accent-soft);
 }
 
 :root[data-theme="dark"] {
@@ -35,6 +38,11 @@
   --light-text: #97c4cc;
   --muted: var(--light-text);
   --focus: var(--light-text);
+  --error: #e58f91;
+  --button-bg: var(--surface-bg);
+  --button-accent-text: var(--bg);
+  --button-danger-text: var(--bg);
+  --button-secondary-hover: var(--dark-bg);
   background-color: var(--bg);
 
   .onlineconf {
@@ -673,8 +681,7 @@ button {
   }
   input,
   select,
-  textarea,
-  button {
+  textarea {
     font: inherit;
     color: var(--text);
     background: var(--bg);
@@ -700,8 +707,49 @@ button {
   :disabled {
     opacity: 0.7;
   }
-  button:disabled {
-    cursor: default;
+  button {
+    --control-bg: var(--button-bg);
+    --control-hover: var(--button-secondary-hover);
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 var(--space-m);
+    border: 0;
+    border-radius: var(--button-rad);
+    background-color: var(--control-bg);
+    color: var(--text);
+    line-height: 1.25;
+    transition: background-color 0.3s ease;
+
+    &:enabled:hover {
+      background-color: var(--control-hover);
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  button[type="submit"],
+  button[data-flag-search],
+  button[data-rollout-bind],
+  button[data-rollout-approve] {
+    --control-bg: var(--accent);
+    --control-hover: var(--accent-soft);
+    color: var(--button-accent-text);
+  }
+
+  button[data-key-delete] {
+    --control-bg: var(--error);
+    --control-hover: color-mix(in srgb, var(--error) 85%, var(--bg));
+    color: var(--button-danger-text);
+  }
+
+  .flag-editor__chips button {
+    --control-bg: transparent;
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border-radius: 50%;
   }
   &__check {
     display: flex !important;
@@ -755,6 +803,52 @@ button {
     > label {
       min-width: 0;
       max-width: 100%;
+    }
+  }
+
+  &__rollout {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) max-content;
+    gap: 8px 16px;
+
+    > label {
+      margin: 0;
+    }
+
+    > input {
+      height: 44px;
+      padding-block: 0;
+    }
+
+    > input[type="range"] {
+      display: block;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+  }
+
+  &__search {
+    align-items: end;
+    flex-wrap: nowrap;
+
+    > label {
+      margin: 0;
+    }
+
+    > button,
+    input {
+      height: 44px;
+      padding-block: 0;
+    }
+
+    input {
+      display: block;
+    }
+
+    > button {
+      flex-shrink: 0;
     }
   }
 

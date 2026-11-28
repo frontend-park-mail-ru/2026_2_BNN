@@ -43,11 +43,6 @@ export function mountFlagEditor(host: HTMLElement, options: FlagEditorOptions = 
     include: find<HTMLUListElement>(host, "[data-flag-include]"),
     exclude: find<HTMLUListElement>(host, "[data-flag-exclude]"),
   };
-  const counts = {
-    include: find<HTMLElement>(host, "[data-flag-include-count]"),
-    exclude: find<HTMLElement>(host, "[data-flag-exclude-count]"),
-  };
-
   const { initial, onChange } = options;
   const selected = {
     include: new Map(initial?.include_users.map((user) => [user.id, user])),
@@ -116,7 +111,6 @@ export function mountFlagEditor(host: HTMLElement, options: FlagEditorOptions = 
     const list = lists[rule];
     list.replaceChildren();
     list.removeAttribute("aria-invalid");
-    counts[rule].textContent = `(${selected[rule].size}/${MAX_USERS})`;
 
     for (const user of selected[rule].values()) {
       const item = document.createElement("li");
