@@ -1,7 +1,7 @@
 <div class="onlineconf">
   <header class="onlineconf__header">
     <div class="onlineconf__brand">
-      <button class="onlineconf__icon onlineconf__drawer" type="button" aria-label="Открыть список ключей" aria-controls="onlineconf-sidebar" aria-expanded="false" data-sidebar-open>
+      <button class="onlineconf__icon onlineconf__drawer" type="button" aria-label="Открыть боковую панель" aria-controls="onlineconf-sidebar" aria-expanded="false" data-sidebar-open>
         <svg width="20" height="20" aria-hidden="true"><use href="{{spriteUrl}}#menu"></use></svg>
       </button>
       <a class="onlineconf__logo" href="/" aria-label="На главную">
@@ -24,7 +24,7 @@
     <aside class="onlineconf__sidebar" id="onlineconf-sidebar" aria-labelledby="onlineconf-sidebar-title">
       <div class="onlineconf__rail">
         <nav class="onlineconf__rail-nav" aria-label="Разделы OnlineConf" data-rail-nav hidden>
-          <a class="onlineconf__icon onlineconf__icon_active" href="/onlineconf/" aria-label="Все ключи" title="Все ключи" data-onlineconf-link>
+          <a class="onlineconf__icon" href="/onlineconf/" data-keys-link aria-label="Все ключи" title="Все ключи" data-onlineconf-link>
             <svg width="25" height="25" aria-hidden="true"><use href="{{spriteUrl}}#key"></use></svg>
           </a>
           <a class="onlineconf__icon" href="/onlineconf/admins" aria-label="Администраторы" title="Администраторы" data-onlineconf-link data-admins-link>
@@ -41,7 +41,7 @@
       <div class="onlineconf__library">
         <div class="onlineconf__heading">
           <h2 id="onlineconf-sidebar-title">Ключи</h2>
-          <button class="onlineconf__icon onlineconf__drawer" type="button" aria-label="Закрыть список ключей" data-sidebar-close>
+          <button class="onlineconf__icon onlineconf__drawer" type="button" aria-label="Закрыть боковую панель" data-sidebar-close>
             <svg width="20" height="20" aria-hidden="true"><use href="{{spriteUrl}}#close"></use></svg>
           </button>
         </div>
@@ -51,6 +51,17 @@
             <div data-key-list aria-busy="true"></div>
           </div>
         </nav>
+        <div class="onlineconf__key-list" data-admins-sidebar hidden>
+          <fieldset aria-label="Текущие администраторы">
+            <ul data-admins-list></ul>
+            <button type="button" class="onlineconf__key" data-admins-reload>Обновить список</button>
+          </fieldset>
+        </div>
+        <div class="onlineconf__key-list" data-plans-sidebar hidden>
+          <fieldset aria-label="Выбор регламента" disabled>
+            <ul aria-label="Регламенты раскатки"></ul>
+          </fieldset>
+        </div>
       </div>
     </aside>
     <main class="onlineconf__main">
