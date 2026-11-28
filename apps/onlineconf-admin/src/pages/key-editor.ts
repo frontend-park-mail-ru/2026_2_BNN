@@ -114,7 +114,6 @@ export function mountKeyEditor(
       rollout?.setContext(
         dirty || written,
         busy || scheduleWriting,
-        saved.flag.rollout_percent,
         hasPendingSchedule
       );
       schedules?.setContext(dirty || written || busy, rolloutBinding);

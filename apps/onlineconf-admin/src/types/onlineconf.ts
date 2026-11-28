@@ -18,11 +18,14 @@ export type FlagSchedule = {
   rollout_percent?: number | null;
 };
 export type RolloutState = {
-  plan_id: string;
-  status: "waiting" | "pending_approval" | "done";
-  current_step?: number | null;
-  next_step?: number | null;
-  step_ready_at?: string | null;
+  key_id: string;
+  plan: RolloutPlan | null;
+  status: "unassigned" | "waiting" | "pending_approval" | "done";
+  step: number | null;
+  current_percent: number;
+  next_percent: number | null;
+  step_ready_at: string | null;
+  version: number;
 };
 export type FlagEvaluation = {
   result: boolean;

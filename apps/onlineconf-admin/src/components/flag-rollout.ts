@@ -9,6 +9,7 @@ import template from "../templates/flag-rollout.hbs";
 import type { RolloutPlan, RolloutState } from "../types/onlineconf";
 
 const STATUS: Record<RolloutState["status"], string> = {
+  unassigned: "Регламент не привязан.",
   waiting: "Ожидание следующего этапа",
   pending_approval: "Требуется подтверждение",
   done: "Раскатка завершена",
@@ -44,45 +45,41 @@ export function mountFlagRollout(
   let ready = false;
   let writeLocked = false;
   let busy = false;
-  let savedPercent = 0;
   let hasPendingSchedule = false;
 
   function syncControls(): void {
     fields.disabled = !ready || writeLocked || busy || Boolean(request);
     lockHint.hidden = !writeLocked;
     reload.disabled = busy || Boolean(request);
-    bind.disabled = hasPendingSchedule || !select.value || select.value === state?.plan_id;
+    bind.disabled = hasPendingSchedule || !select.value || select.value === state?.plan?.id;
     scheduleHint.hidden = !hasPendingSchedule;
-    unbind.hidden = !state;
+    unbind.hidden = !state?.plan;
     approve.hidden = state?.status !== "pending_approval";
-    const plan = plans.find(({ id }) => id === state?.plan_id);
-    rollback.hidden = !state || (plan ? savedPercent <= plan.steps[0] : false);
+    rollback.hidden = !state?.plan || state.step === null || state.step === 0;
   }
 
   function showState(): void {
-    const plan = plans.find(({ id }) => id === state?.plan_id);
+    const plan = state?.plan;
     const selected = select.value;
     select.replaceChildren(
       new Option("Выберите регламент", ""),
-      ...plans
-        .filter((plan) => plan.steps.length >= 2 || plan.id === state?.plan_id)
-        .map(({ name, id }) => new Option(name, id))
+      ...plans.map(({ name, id }) => new Option(name, id))
     );
     select.value = Array.from(select.options).some(
       ({ value }) => value === selected && value !== ""
     )
       ? selected
       : (plan?.id ?? "");
-    if (!state) {
-      stateText.textContent = "Регламент не привязан.";
+    if (!state?.plan) {
+      stateText.textContent = STATUS.unassigned;
       return;
     }
 
-    const details = [plan?.name ?? "Привязанный регламент", STATUS[state.status]];
-    if (plan) details.push(plan.steps.map((percent) => `${percent}%`).join(" → "));
-    details.push(`Текущая раскатка: ${savedPercent}%`);
-    if (state.current_step != null) details.push(`Текущий этап: ${state.current_step}`);
-    if (state.next_step != null) details.push(`Следующий этап: ${state.next_step}`);
+    const details = [state.plan.name, STATUS[state.status]];
+    details.push(state.plan.steps.map((percent) => `${percent}%`).join(" → "));
+    details.push(`Текущая раскатка: ${state.current_percent}%`);
+    if (state.step !== null) details.push(`Текущий этап: ${state.step + 1}`);
+    if (state.next_percent !== null) details.push(`Следующий этап: ${state.next_percent}%`);
     if (state.step_ready_at && state.status === "waiting") {
       const date = new Date(state.step_ready_at);
       if (!Number.isNaN(date.getTime())) details.push(`Не раньше ${date.toLocaleString("ru-RU")}`);
@@ -107,7 +104,7 @@ export function mountFlagRollout(
       state = nextState;
       plans = nextPlans;
       ready = true;
-      onManagedChange(Boolean(state));
+      onManagedChange(state.plan !== null);
       showState();
       message.textContent = "";
     } catch (error) {
@@ -130,11 +127,12 @@ export function mountFlagRollout(
 
   function change(
     confirmation: string,
-    action: (requestSignal: AbortSignal) => Promise<void>
+    action: (version: number, requestSignal: AbortSignal) => Promise<void>
   ): void {
-    if (fields.disabled || !window.confirm(confirmation)) return;
+    if (!state || fields.disabled || !window.confirm(confirmation)) return;
+    const { version } = state;
     onManagedChange(null);
-    void write(action).then(() => refresh(true));
+    void write((requestSignal) => action(version, requestSignal)).then(() => refresh(true));
   }
 
   select.addEventListener("change", syncControls, { signal });
@@ -144,8 +142,9 @@ export function mountFlagRollout(
     () => {
       const plan = plans.find(({ id }) => id === select.value);
       if (!plan || plan.steps.length < 2 || hasPendingSchedule) return;
-      change(`Привязать «${plan.name}»? Раскатка начнётся с ${plan.steps[0]}%.`, (requestSignal) =>
-        setRolloutPlan(keyId, plan.id, requestSignal)
+      change(
+        `Привязать «${plan.name}»? Раскатка начнётся с ${plan.steps[0]}%.`,
+        (version, requestSignal) => setRolloutPlan(keyId, plan.id, version, requestSignal)
       );
     },
     { signal }
@@ -153,9 +152,9 @@ export function mountFlagRollout(
   unbind.addEventListener(
     "click",
     () => {
-      if (!state) return;
-      change("Отвязать регламент от флага?", (requestSignal) =>
-        setRolloutPlan(keyId, null, requestSignal)
+      if (!state?.plan) return;
+      change("Отвязать регламент от флага?", (version, requestSignal) =>
+        setRolloutPlan(keyId, null, version, requestSignal)
       );
     },
     { signal }
@@ -164,8 +163,8 @@ export function mountFlagRollout(
     "click",
     () => {
       if (state?.status !== "pending_approval") return;
-      change("Подтвердить переход на следующий этап?", (requestSignal) =>
-        advanceRollout(keyId, "approve", requestSignal)
+      change("Подтвердить переход на следующий этап?", (version, requestSignal) =>
+        advanceRollout(keyId, "approve", version, requestSignal)
       );
     },
     { signal }
@@ -174,8 +173,8 @@ export function mountFlagRollout(
     "click",
     () => {
       if (rollback.hidden) return;
-      change("Откатить раскатку на предыдущий этап?", (requestSignal) =>
-        advanceRollout(keyId, "rollback", requestSignal)
+      change("Откатить раскатку на предыдущий этап?", (version, requestSignal) =>
+        advanceRollout(keyId, "rollback", version, requestSignal)
       );
     },
     { signal }
@@ -187,14 +186,10 @@ export function mountFlagRollout(
   void refresh(true);
 
   return {
-    setContext(locked: boolean, saving: boolean, percent: number, pendingSchedule: boolean): void {
+    setContext(locked: boolean, saving: boolean, pendingSchedule: boolean): void {
       writeLocked = locked;
       busy = saving;
       hasPendingSchedule = pendingSchedule;
-      if (savedPercent !== percent) {
-        savedPercent = percent;
-        if (ready) showState();
-      }
       syncControls();
     },
     destroy(): void {

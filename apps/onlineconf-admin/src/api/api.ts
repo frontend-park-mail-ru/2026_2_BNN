@@ -279,28 +279,28 @@ export async function cancelFlagSchedule(
   });
 }
 
+function validRolloutPlan(plan: RolloutPlan): boolean {
+  return (
+    typeof plan?.id === "string" &&
+    Boolean(plan.id) &&
+    typeof plan.name === "string" &&
+    Number.isSafeInteger(plan.interval_min) &&
+    Array.isArray(plan.steps) &&
+    plan.steps.length >= 2 &&
+    plan.steps.at(-1) === 100 &&
+    plan.steps.every(
+      (step, index) =>
+        Number.isSafeInteger(step) && step >= 0 && (index === 0 || step > plan.steps[index - 1])
+    )
+  );
+}
+
 /** Загружает регламенты и проверяет формат шагов перед показом. */
 export function listRolloutPlans(signal?: AbortSignal): Promise<RolloutPlan[]> {
   return read<RolloutPlan[]>(
     "/rollout-plans",
     signal,
-    (plans) =>
-      Array.isArray(plans) &&
-      plans.every(
-        (plan) =>
-          typeof plan?.id === "string" &&
-          Boolean(plan.id) &&
-          typeof plan.name === "string" &&
-          Number.isSafeInteger(plan.interval_min) &&
-          Array.isArray(plan.steps) &&
-          plan.steps.at(-1) === 100 &&
-          plan.steps.every(
-            (step, index) =>
-              Number.isSafeInteger(step) &&
-              step >= 0 &&
-              (index === 0 || step > plan.steps[index - 1])
-          )
-      )
+    (plans) => Array.isArray(plans) && plans.every(validRolloutPlan)
   );
 }
 
@@ -317,42 +317,38 @@ export async function deleteRolloutPlan(id: string, signal?: AbortSignal): Promi
   await request(`/rollout-plans/${encodeURIComponent(id)}`, { method: "DELETE", signal });
 }
 
-/** Загружает текущий этап. Пустой ответ означает отсутствие привязки. */
-export async function getRolloutState(
-  id: string,
-  signal?: AbortSignal
-): Promise<RolloutState | null> {
-  const response = await request(`${keyPath(id)}/rollout`, { signal });
-  if (response.status === 204) return null;
-
-  const state: RolloutState | { plan_id: null } | null = await response
-    .json()
-    .catch(() => undefined);
-  signal?.throwIfAborted();
-  if (state === null || state?.plan_id === null) return null;
-  if (
-    !state ||
-    typeof state.plan_id !== "string" ||
-    !state.plan_id ||
-    !("status" in state) ||
-    !["waiting", "pending_approval", "done"].includes(state.status) ||
-    (state.current_step != null && !Number.isSafeInteger(state.current_step)) ||
-    (state.next_step != null && !Number.isSafeInteger(state.next_step)) ||
-    (state.step_ready_at != null && typeof state.step_ready_at !== "string")
-  ) {
-    throw new ApiError(response.status, "INVALID_RESPONSE", "Некорректное состояние раскатки");
-  }
-  return state;
+/** Загружает состояние и версию ключа, в том числе до привязки регламента. */
+export async function getRolloutState(id: string, signal?: AbortSignal): Promise<RolloutState> {
+  return read<RolloutState>(
+    `${keyPath(id)}/rollout`,
+    signal,
+    (state) =>
+      typeof state.key_id === "string" &&
+      state.key_id.toLowerCase() === id.toLowerCase() &&
+      validVersion(state.version) &&
+      Number.isInteger(state.current_percent) &&
+      (state.next_percent === null || Number.isInteger(state.next_percent)) &&
+      (state.step_ready_at === null || typeof state.step_ready_at === "string") &&
+      (state.status === "unassigned"
+        ? state.plan === null && state.step === null
+        : ["waiting", "pending_approval", "done"].includes(state.status) &&
+          state.plan !== null &&
+          validRolloutPlan(state.plan) &&
+          state.step !== null &&
+          Number.isInteger(state.step) &&
+          state.step >= 0)
+  );
 }
 
 export async function setRolloutPlan(
   id: string,
   planId: string | null,
+  version: number,
   signal?: AbortSignal
 ): Promise<void> {
   await request(`${keyPath(id)}/rollout-plan`, {
     method: "PUT",
-    body: { plan_id: planId },
+    body: { plan_id: planId, version },
     signal,
   });
 }
@@ -360,9 +356,10 @@ export async function setRolloutPlan(
 export async function advanceRollout(
   id: string,
   action: "approve" | "rollback",
+  version: number,
   signal?: AbortSignal
 ): Promise<void> {
-  await request(`${keyPath(id)}/rollout/${action}`, { method: "POST", signal });
+  await request(`${keyPath(id)}/rollout/${action}`, { method: "POST", body: { version }, signal });
 }
 
 /** Проверяет сохранённый флаг для выбранного пользователя на сервере. */
