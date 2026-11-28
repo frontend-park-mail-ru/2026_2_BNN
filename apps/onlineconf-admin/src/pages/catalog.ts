@@ -212,6 +212,10 @@ export function mountCatalog(
       renderKeys();
       void load();
     },
+    hide() {
+      request?.abort();
+      request = undefined;
+    },
     selectedScope() {
       return filters.scope;
     },

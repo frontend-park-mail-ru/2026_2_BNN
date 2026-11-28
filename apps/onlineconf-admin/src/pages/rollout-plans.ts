@@ -18,6 +18,8 @@ function parseSteps(value: string): number[] | null {
 /** Монтирует список и форму создания, изменения и удаления регламентов. */
 export function mountRolloutPlans(
   main: HTMLElement,
+  sidebar: HTMLElement,
+  onSelect: () => void,
   onAccessError: (error: ApiError) => void
 ): () => void {
   main.innerHTML = template({});
@@ -29,6 +31,8 @@ export function mountRolloutPlans(
   const interval = form.querySelector<HTMLInputElement>("[data-plans-interval]")!;
   const remove = form.querySelector<HTMLButtonElement>("[data-plans-delete]")!;
   const reload = main.querySelector<HTMLButtonElement>("[data-plans-reload]")!;
+  const listFields = sidebar.querySelector<HTMLFieldSetElement>("fieldset")!;
+  const list = listFields.querySelector<HTMLUListElement>("ul")!;
   const status = main.querySelector<HTMLElement>("[data-plans-status]")!;
   const events = new AbortController();
   const { signal } = events;
@@ -42,15 +46,30 @@ export function mountRolloutPlans(
     steps.value = plan?.steps.join(", ") ?? "";
     interval.value = plan ? String(plan.interval_min) : "";
     remove.hidden = !plan;
+    for (const item of list.querySelectorAll("button")) {
+      if (item.dataset.planId === select.value) item.setAttribute("aria-current", "true");
+      else item.removeAttribute("aria-current");
+    }
   }
 
   async function refresh(requestSignal: AbortSignal, selected: string): Promise<void> {
     const next = await listRolloutPlans(requestSignal);
     if (signal.aborted) return;
     plans = next;
-    select.replaceChildren(
-      new Option("Новый регламент", ""),
-      ...plans.map((plan) => new Option(plan.name, plan.id))
+    const choices = [{ id: "", name: "Новый регламент" }, ...plans];
+    select.replaceChildren(...choices.map(({ id, name }) => new Option(name, id)));
+    list.replaceChildren(
+      ...choices.map(({ id, name }) => {
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "onlineconf__key";
+        button.textContent = name;
+        button.title = name;
+        button.dataset.planId = id;
+        row.append(button);
+        return row;
+      })
     );
     select.value = plans.some(({ id }) => id === selected) ? selected : "";
     listReady = true;
@@ -65,7 +84,7 @@ export function mountRolloutPlans(
     const current = new AbortController();
     request = current;
     const timeout = window.setTimeout(() => current.abort(), 10_000);
-    fields.disabled = reload.disabled = true;
+    fields.disabled = listFields.disabled = reload.disabled = true;
     status.textContent = loading;
 
     try {
@@ -86,7 +105,7 @@ export function mountRolloutPlans(
       request = undefined;
       if (!signal.aborted) {
         reload.disabled = false;
-        fields.disabled = !listReady;
+        fields.disabled = listFields.disabled = !listReady;
       }
     }
   }
@@ -115,6 +134,20 @@ export function mountRolloutPlans(
     }
   }
 
+  list.addEventListener(
+    "click",
+    (event) => {
+      if (request || !listReady || !(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>("button[data-plan-id]");
+      if (!button) return;
+      if (button.dataset.planId !== select.value) {
+        select.value = button.dataset.planId ?? "";
+        fill();
+      }
+      onSelect();
+    },
+    { signal }
+  );
   select.addEventListener("change", fill, { signal });
   reload.addEventListener("click", load, { signal });
   form.addEventListener(
@@ -167,5 +200,6 @@ export function mountRolloutPlans(
   return () => {
     events.abort();
     request?.abort();
+    list.replaceChildren();
   };
 }

@@ -5,18 +5,19 @@ import type { AdminUser } from "../types/onlineconf";
 /** Управляет правами администраторов и отменяет запрос при уходе с экрана. */
 export function mountAdmins(
   main: HTMLElement,
+  sidebar: HTMLElement,
   ownLogin: string,
   onAccessError: (error: ApiError) => void
 ): () => void {
   main.innerHTML = template({});
 
   const status = main.querySelector<HTMLElement>("[data-admins-status]")!;
-  const list = main.querySelector<HTMLUListElement>("[data-admins-list]")!;
+  const list = sidebar.querySelector<HTMLUListElement>("[data-admins-list]")!;
   const results = main.querySelector<HTMLUListElement>("[data-admins-results]")!;
   const search = main.querySelector<HTMLFormElement>("[data-admins-search]")!;
   const query = search.querySelector<HTMLInputElement>("input")!;
-  const reload = main.querySelector<HTMLButtonElement>("[data-admins-reload]")!;
-  const controls = main.querySelectorAll<HTMLFieldSetElement>("[data-admins-controls]");
+  const reload = sidebar.querySelector<HTMLButtonElement>("[data-admins-reload]")!;
+  const listControls = sidebar.querySelector<HTMLFieldSetElement>("fieldset")!;
   const searchControls = search.querySelector<HTMLFieldSetElement>("fieldset")!;
   const events = new AbortController();
   const { signal } = events;
@@ -27,7 +28,7 @@ export function mountAdmins(
   let listReady = false;
 
   function syncControls(): void {
-    for (const fieldset of controls) fieldset.disabled = Boolean(pending);
+    listControls.disabled = Boolean(pending);
     searchControls.disabled = Boolean(pending) || !listReady;
   }
 
@@ -197,5 +198,6 @@ export function mountAdmins(
   return () => {
     events.abort();
     pending?.abort();
+    list.replaceChildren();
   };
 }

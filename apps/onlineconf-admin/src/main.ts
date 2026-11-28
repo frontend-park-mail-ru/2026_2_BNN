@@ -48,6 +48,14 @@ const backdrop = root.querySelector<HTMLElement>(".onlineconf__backdrop")!;
 const create = root.querySelector<HTMLAnchorElement>("[data-create-key]")!;
 const catalogView = root.querySelector<HTMLElement>("[data-catalog]")!;
 const keyNav = root.querySelector<HTMLElement>("[data-keys]")!;
+const sidebarTitle = root.querySelector<HTMLElement>("#onlineconf-sidebar-title")!;
+const adminsSidebar = root.querySelector<HTMLElement>("[data-admins-sidebar]")!;
+const plansSidebar = root.querySelector<HTMLElement>("[data-plans-sidebar]")!;
+const railLinks = {
+  keys: railNav.querySelector("[data-keys-link]")!,
+  admins: railNav.querySelector("[data-admins-link]")!,
+  "rollout-plans": railNav.querySelector("[data-rollout-plans-link]")!,
+};
 const keyList = root.querySelector<HTMLElement>("[data-key-list]")!;
 const allScopes = root.querySelector<HTMLAnchorElement>("[data-catalog-link]")!;
 const mobile = window.matchMedia("(max-width: 800px)");
@@ -187,16 +195,23 @@ const render = (route: Route): void => {
   const search = canManage && route.name === "catalog";
   catalogView.hidden = !search;
   main.hidden = search;
-  create.hidden = !canManage;
+  const section = route.name === "admins" || route.name === "rollout-plans" ? route.name : "keys";
+  create.hidden = !canManage || section !== "keys";
   profileButton.hidden = !canManage;
   railNav.hidden = !canManage;
-  keyNav.hidden = !canManage;
-  const adminsLink = railNav.querySelector("[data-admins-link]");
-  if (canManage && route.name === "admins") adminsLink?.setAttribute("aria-current", "page");
-  else adminsLink?.removeAttribute("aria-current");
-  const plansLink = railNav.querySelector("[data-rollout-plans-link]");
-  if (canManage && route.name === "rollout-plans") plansLink?.setAttribute("aria-current", "page");
-  else plansLink?.removeAttribute("aria-current");
+  keyNav.hidden = !canManage || section !== "keys";
+  adminsSidebar.hidden = !canManage || section !== "admins";
+  plansSidebar.hidden = !canManage || section !== "rollout-plans";
+  sidebarTitle.textContent = {
+    keys: "Ключи",
+    admins: "Администраторы",
+    "rollout-plans": "Регламенты раскатки",
+  }[section];
+
+  for (const [name, link] of Object.entries(railLinks)) {
+    if (canManage && name === section) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
 
   if (!canManage) {
     if (profile.open) profile.close();
@@ -240,22 +255,32 @@ const render = (route: Route): void => {
   const title = titles[route.name];
   document.title = `${title} | OnlineConf BNN`;
 
-  catalog ??= mountCatalog(catalogView, keyList, allScopes, handleAccessError);
-  catalog.show(route);
-  const scope =
-    route.name === "catalog" || route.name === "new-key"
-      ? new URLSearchParams(window.location.search).get("scope")?.toLowerCase()
-      : catalog.selectedScope();
-  create.search = scope ? new URLSearchParams({ scope }).toString() : "";
+  let scope: string | undefined;
+  if (section === "keys") {
+    catalog ??= mountCatalog(catalogView, keyList, allScopes, handleAccessError);
+    catalog.show(route);
+    scope =
+      route.name === "catalog" || route.name === "new-key"
+        ? new URLSearchParams(window.location.search).get("scope")?.toLowerCase()
+        : catalog.selectedScope();
+    create.search = scope ? new URLSearchParams({ scope }).toString() : "";
+  } else {
+    catalog?.hide();
+  }
 
   if (search) {
     main.replaceChildren();
   } else if (route.name === "history") {
     stopDetailPage = mountKeyHistory(main, route.id, handleAccessError);
   } else if (route.name === "admins") {
-    stopDetailPage = mountAdmins(main, adminLogin.textContent ?? "", handleAccessError);
+    stopDetailPage = mountAdmins(
+      main,
+      adminsSidebar,
+      adminLogin.textContent ?? "",
+      handleAccessError
+    );
   } else if (route.name === "rollout-plans") {
-    stopDetailPage = mountRolloutPlans(main, handleAccessError);
+    stopDetailPage = mountRolloutPlans(main, plansSidebar, closeSidebar, handleAccessError);
   } else if (route.name === "key" || route.name === "new-key") {
     editor = mountKeyEditor(
       main,

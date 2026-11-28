@@ -233,7 +233,6 @@ button {
     background: none;
     color: inherit;
 
-    &_active,
     &[aria-current="page"] {
       background: var(--accent);
       color: #0f2140;
@@ -304,10 +303,54 @@ button {
     overflow-y: auto;
     padding-bottom: var(--space-m);
 
+    > fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-inline-size: 0;
+    }
+
+    button.onlineconf__key {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: start;
+
+      &:hover,
+      &[aria-current] {
+        background-color: var(--dark-bg);
+      }
+    }
+
     ul {
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+  }
+
+  [data-admins-list] {
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-block: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: 0;
+      border-radius: var(--button-rad);
+      background: var(--button-bg);
+      color: var(--text);
+
+      &:enabled:hover {
+        background: var(--dark-bg);
+      }
     }
   }
 
