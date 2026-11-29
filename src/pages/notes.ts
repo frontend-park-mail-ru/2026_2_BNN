@@ -211,6 +211,7 @@ export class NotesPage {
       },
     });
     const destroyProfile = mountProfile(page, {
+      onUnauthorized: goToLogin,
       onLogout: () => {
         logoutDialog.hidden = false;
       },

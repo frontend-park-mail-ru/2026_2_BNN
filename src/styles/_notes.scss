@@ -454,8 +454,10 @@
   justify-content: center;
   transition: background-color 0.7s ease;
 
-  &:hover {
-    background-color: var(--accent-soft);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--accent-soft);
+    }
   }
 
   &_active,
@@ -470,7 +472,6 @@
   &_favorite[aria-pressed="true"] {
     --heart-fill: currentColor;
     color: var(--text);
-    background-color: var(--accent-soft);
   }
 
   &_favorite:disabled {

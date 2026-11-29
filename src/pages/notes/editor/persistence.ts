@@ -43,9 +43,16 @@ export function createEditorPersistence(options: {
         id = created.id;
         options.setNoteId(id);
       }
+      const checkedAtSave = blocks.map((block) => block.content.checked);
       const saved = await noteActions.updateNote(id, { title, blocks, tag_ids: tagIds });
       // Обновляем только id отправленных узлов, не заменяя введённый за время запроса текст.
       applyBlockIds(elements, saved.blocks ?? []);
+      saved.blocks?.forEach((block, index) => {
+        if (block.content.type !== "checklist") return;
+        const check = elements[index]?.querySelector<HTMLInputElement>("[data-block-check]");
+        if (check && check.checked === checkedAtSave[index])
+          check.checked = !!block.content.checked;
+      });
       for (const element of skipped) element.removeAttribute("data-block-id");
       if (options.isActive()) noteActions.setSaveStatus("saved");
       return true;

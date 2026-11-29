@@ -39,6 +39,7 @@
         <div class="profile__menu" data-profile-view="menu" hidden>
             <button class="profile__button" type="button" data-profile-password>Сменить пароль</button>
             <button class="profile__button" type="button" data-profile-two-factor data-two-factor-action="enable">Двухфакторная аутентификация</button>
+            <button class="profile__button" type="button" data-profile-ai>Доступ для ИИ</button>
             <button class="profile__button profile__button_danger" type="button" data-profile-logout>Выйти из аккаунта</button>
         </div>
 
@@ -100,6 +101,47 @@
                 <button class="profile__button" type="button" data-profile-cancel>Отмена</button>
             </div>
         </form>
+        <div class="ai-access" data-profile-view="aiAccess" hidden>
+            <p class="profile-form__label">ИИ-ассистенты (Claude Code, Cursor и другие) смогут читать ваши заметки и отмечать пункты чек-листов. Удалять и переписывать заметки они не могут.</p>
+
+            <form class="profile-form ai-access__create" data-profile-form="aiToken" novalidate>
+                <label class="profile-form__field">
+                    <span class="profile-form__label">Название токена</span>
+                    <input class="profile-form__input" name="name" type="text" placeholder="Например, Claude Code на ноутбуке" autocomplete="off">
+                    <small class="profile-form__error" data-ai-error aria-live="polite"></small>
+                </label>
+                <div class="profile-form__actions">
+                    <button class="profile__button profile__button_primary" type="submit">Создать токен</button>
+                </div>
+            </form>
+            <p class="profile-form__label" data-ai-limit hidden>Уже 10 токенов. Чтобы создать новый, отзовите ненужный.</p>
+
+            <div class="ai-access__secret" data-ai-secret hidden>
+                <p class="ai-access__warning">Скопируйте токен сейчас. После закрытия этого окна его больше не будет видно.</p>
+                <code class="ai-access__code" data-ai-token></code>
+                <button class="profile__button" type="button" data-ai-copy="[data-ai-token]">Скопировать токен</button>
+
+                <p class="profile-form__label">Claude Code: выполните в терминале</p>
+                <pre class="ai-access__code" data-ai-command></pre>
+                <button class="profile__button" type="button" data-ai-copy="[data-ai-command]">Скопировать команду</button>
+
+                <p class="profile-form__label">Cursor и другие клиенты: добавьте в настройки MCP</p>
+                <pre class="ai-access__code" data-ai-json></pre>
+                <button class="profile__button" type="button" data-ai-copy="[data-ai-json]">Скопировать JSON</button>
+            </div>
+
+            <div data-ai-load-error hidden>
+                <p role="status">Не удалось загрузить токены.</p>
+                <button type="button" class="profile__button" data-ai-retry>Повторить</button>
+            </div>
+            <ul class="ai-access__list" data-ai-list></ul>
+            <p class="profile-form__label" data-ai-empty hidden>Токенов пока нет</p>
+
+            <div class="profile-form__actions">
+                <button class="profile__button" type="button" data-profile-cancel>Назад</button>
+            </div>
+        </div>
+
         <div class="avatar-crop" data-profile-view="avatar" hidden>
             <p class="avatar-crop__hint">Перетащите круг и потяните его край. В аватарку попадёт то, что внутри.</p>
             <canvas class="avatar-crop__canvas" data-avatar-crop width="360" height="360" aria-label="Область аватарки"></canvas>

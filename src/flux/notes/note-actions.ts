@@ -321,6 +321,25 @@ export async function updateNote(
   id: string,
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
+  const baseline = notesStore.getState().notes.find((note) => note.id === id);
+  const unchangedChecks = data.blocks.filter(
+    (block) => block.id && block.content.type === "checklist"
+  );
+  if (unchangedChecks.length && baseline?.blocks) {
+    const previous = new Map(baseline.blocks.map((block) => [block.id, block.content]));
+    const untouched = unchangedChecks.filter((block) => {
+      const original = previous.get(block.id!);
+      return original?.type === "checklist" && !!original.checked === !!block.content.checked;
+    });
+    if (untouched.length) {
+      const latest = await inCurrentSession(api.getNote(id));
+      const remote = new Map(latest.blocks?.map((block) => [block.id, block.content]));
+      for (const block of untouched) {
+        const content = remote.get(block.id!);
+        if (content?.type === "checklist") block.content.checked = !!content.checked;
+      }
+    }
+  }
   const saved = await inCurrentSession(api.updateNote(id, data));
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   const note = normalizeLoadedNote(saved);

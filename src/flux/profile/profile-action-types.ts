@@ -2,7 +2,7 @@ import type { User } from "@/types/user";
 
 /** Экран внутри диалога профиля. */
 export type ProfileView =
-  "loading" | "menu" | "password" | "twoFactor" | "twoFactorDisable" | "avatar";
+  "loading" | "menu" | "password" | "twoFactor" | "twoFactorDisable" | "avatar" | "aiAccess";
 /** Запрос профиля: чтение, аватар, пароль, QR или переключение 2FA. */
 export type ProfileOperation =
   "load" | "avatar" | "password" | "qr" | "enable-two-factor" | "disable-two-factor";

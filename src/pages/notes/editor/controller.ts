@@ -602,6 +602,7 @@ export function createNoteEditor(options: EditorOptions) {
 
   /** Сбрасывает выделение, панель и меню перед перерисовкой заметки. */
   function resetSelection(): void {
+    focusedBlock = null;
     cancelBlockReorder();
     voiceInput.abort();
     clearMarked();

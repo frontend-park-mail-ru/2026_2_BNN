@@ -21,7 +21,7 @@ const SHELL_FILES = [
   "/assets/fonts/Nunito/static/Nunito-SemiBold.woff2",
 ];
 const API_PATHS = ["/api/auth/me", "/api/notes/", "/api/attachments/", "/avatars/", "/api/tags"];
-const BYPASS_PATHS = ["/api/", "/swagger/", "/grafana/"];
+const BYPASS_PATHS = ["/api/", "/swagger/", "/grafana/", "/mcp/"];
 const NOTE_PATH = /^\/api\/notes\/[^/]+$/;
 
 /**

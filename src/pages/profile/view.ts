@@ -17,7 +17,7 @@ export function showProfileView(dialog: HTMLElement, view: ProfileView): void {
 
   const identity = dialog.querySelector<HTMLElement>("[data-profile-identity]");
   if (identity) {
-    identity.hidden = view === "loading" || view === "avatar";
+    identity.hidden = view === "loading" || view === "avatar" || view === "aiAccess";
   }
 }
 

@@ -192,6 +192,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": "http://localhost:5458",
+      "/mcp": "http://localhost:5458",
       "/avatars": "http://localhost:9002",
     },
   },
@@ -199,6 +200,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": "http://localhost:5458",
+      "/mcp": "http://localhost:5458",
       "/avatars": "http://localhost:9002",
     },
   },
