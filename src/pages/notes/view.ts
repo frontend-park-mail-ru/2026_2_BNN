@@ -83,7 +83,7 @@ function getCurrentSection(path: string): Section {
 function createDraft(): Note {
   return {
     id: "new",
-    updatedAt: null,
+    version: null,
     parentId: null,
     title: "",
     blocks: [],

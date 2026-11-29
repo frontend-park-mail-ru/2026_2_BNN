@@ -322,19 +322,22 @@ export async function updateNote(
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
   const baseline = notesStore.getState().notes.find((note) => note.id === id);
-  if (!baseline?.updatedAt) throw new Error("Неизвестна версия заметки");
-  const write = (version: string, blocks: BlockInput[]) =>
-    inCurrentSession(api.updateNote(id, { ...data, blocks, expected_updated_at: version }));
+  if (!baseline) throw new Error("Неизвестна версия заметки");
+  const write = (version: number, blocks: BlockInput[]) =>
+    inCurrentSession(api.updateNote(id, { ...data, blocks, expected_version: version }));
 
   let saved: Note;
   try {
-    saved = await write(baseline.updatedAt, data.blocks);
+    // У заметки из старого офлайн-кеша может ещё не быть версии.
+    if (baseline.version === null) throw new ApiError("Требуется сверка версии", 409);
+    saved = await write(baseline.version, data.blocks);
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 409) throw error;
     const latest = await inCurrentSession(api.getNote(id));
     const remoteBlocks = latest.blocks;
     if (
-      !latest.updated_at ||
+      !Number.isSafeInteger(latest.version) ||
+      latest.version <= 0 ||
       !remoteBlocks ||
       remoteBlocks.length !== baseline.blocks.length ||
       latest.title !== baseline.title ||
@@ -362,7 +365,7 @@ export async function updateNote(
       const checked = changedChecks.get(block.id)!;
       return { ...block, content: { ...block.content, checked } };
     });
-    saved = await write(latest.updated_at, blocks);
+    saved = await write(latest.version, blocks);
   }
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   const note = normalizeLoadedNote(saved);

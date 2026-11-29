@@ -46,4 +46,5 @@ export interface Note {
   tags?: Tag[];
   created_at: string;
   updated_at: string;
+  version: number;
 }
