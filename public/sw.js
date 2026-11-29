@@ -21,7 +21,7 @@ const SHELL_FILES = [
   "/assets/fonts/Nunito/static/Nunito-SemiBold.woff2",
 ];
 const API_PATHS = ["/api/auth/me", "/api/notes/", "/api/attachments/", "/avatars/", "/api/tags"];
-const BYPASS_PATHS = ["/api/", "/swagger/"];
+const BYPASS_PATHS = ["/api/", "/swagger/", "/grafana/"];
 const NOTE_PATH = /^\/api\/notes\/[^/]+$/;
 
 /**
@@ -251,7 +251,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (BYPASS_PATHS.some((path) => url.pathname.startsWith(path))) {
+  if (
+    BYPASS_PATHS.some((path) => url.pathname === path.slice(0, -1) || url.pathname.startsWith(path))
+  ) {
     return;
   }
 
