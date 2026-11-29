@@ -111,11 +111,7 @@ export function mountKeyEditor(
 
   function syncRolloutControls(): void {
     if (saved?.kind === "flag") {
-      rollout?.setContext(
-        dirty || written,
-        busy || scheduleWriting,
-        hasPendingSchedule
-      );
+      rollout?.setContext(dirty || written, busy || scheduleWriting, hasPendingSchedule);
       schedules?.setContext(dirty || written || busy, rolloutBinding);
     }
   }
