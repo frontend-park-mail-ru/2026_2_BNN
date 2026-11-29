@@ -26,5 +26,5 @@ coverage/
 # compiled templates
 /public/templates.compiled.js
 
-# docs
-/docs/
+# technical documentation
+docs/

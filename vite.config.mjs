@@ -193,6 +193,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:5458",
       "/mcp": "http://localhost:5458",
+      "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
   },
@@ -201,6 +202,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:5458",
       "/mcp": "http://localhost:5458",
+      "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
   },
