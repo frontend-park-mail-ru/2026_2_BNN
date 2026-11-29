@@ -13,6 +13,7 @@ export function normalizeNote(note: ApiNote): Note {
 
   return {
     id: note.id,
+    updatedAt: note.updated_at,
     parentId: note.parent_note_id ?? null,
     title: title,
     blocks: blocks,

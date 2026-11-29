@@ -483,7 +483,7 @@ class Api {
    */
   async updateNote(
     id: string,
-    data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
+    data: { title: string; blocks: BlockInput[]; tag_ids?: string[]; expected_updated_at: string }
   ): Promise<Note> {
     const note = await this.request<Note>(`/api/notes/${encodeURIComponent(id)}`, {
       method: "PUT",

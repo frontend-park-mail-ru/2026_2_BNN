@@ -322,25 +322,48 @@ export async function updateNote(
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
   const baseline = notesStore.getState().notes.find((note) => note.id === id);
-  const unchangedChecks = data.blocks.filter(
-    (block) => block.id && block.content.type === "checklist"
-  );
-  if (unchangedChecks.length && baseline?.blocks) {
-    const previous = new Map(baseline.blocks.map((block) => [block.id, block.content]));
-    const untouched = unchangedChecks.filter((block) => {
-      const original = previous.get(block.id!);
-      return original?.type === "checklist" && !!original.checked === !!block.content.checked;
-    });
-    if (untouched.length) {
-      const latest = await inCurrentSession(api.getNote(id));
-      const remote = new Map(latest.blocks?.map((block) => [block.id, block.content]));
-      for (const block of untouched) {
-        const content = remote.get(block.id!);
-        if (content?.type === "checklist") block.content.checked = !!content.checked;
-      }
+  if (!baseline?.updatedAt) throw new Error("Неизвестна версия заметки");
+  const write = (version: string, blocks: BlockInput[]) =>
+    inCurrentSession(api.updateNote(id, { ...data, blocks, expected_updated_at: version }));
+
+  let saved: Note;
+  try {
+    saved = await write(baseline.updatedAt, data.blocks);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 409) throw error;
+    const latest = await inCurrentSession(api.getNote(id));
+    const remoteBlocks = latest.blocks;
+    if (
+      !latest.updated_at ||
+      !remoteBlocks ||
+      remoteBlocks.length !== baseline.blocks.length ||
+      latest.title !== baseline.title ||
+      (data.tag_ids &&
+        latest.tags &&
+        JSON.stringify(latest.tags.map((t) => t.id).sort()) !==
+          JSON.stringify(baseline.tags.map((t) => t.id).sort()))
+    )
+      throw error;
+
+    // MCP меняет checked. При других удалённых изменениях сохраняем черновик
+    // локально в редакторе и не перезаписываем неизвестные правки.
+    const changedChecks = new Map<string, boolean>();
+    for (const [index, block] of remoteBlocks.entries()) {
+      const original = baseline.blocks[index];
+      if (block.id !== original.id) throw error;
+      const { checked, ...content } = block.content;
+      const { checked: previousChecked, ...previousContent } = original.content;
+      if (JSON.stringify(content) !== JSON.stringify(previousContent)) throw error;
+      if (!!checked !== !!previousChecked) changedChecks.set(block.id, !!checked);
     }
+    const blocks = data.blocks.map((block) => {
+      if (!block.id || !changedChecks.has(block.id) || block.content.type !== "checklist")
+        return block;
+      const checked = changedChecks.get(block.id)!;
+      return { ...block, content: { ...block.content, checked } };
+    });
+    saved = await write(latest.updated_at, blocks);
   }
-  const saved = await inCurrentSession(api.updateNote(id, data));
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   const note = normalizeLoadedNote(saved);
   if (!Array.isArray(saved.tags)) {
