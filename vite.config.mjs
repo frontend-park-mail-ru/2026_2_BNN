@@ -13,7 +13,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' wss://brandnewnotes.ru",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -182,7 +182,9 @@ export default defineConfig({
       apply: "build",
       closeBundle() {
         const source = fs.readFileSync("dist/sw.js", "utf8");
-        fs.writeFileSync("dist/sw.js", source.replace("bnn-static-v1", `bnn-static-${Date.now()}`));
+        if (!source.includes("__BUILD_ID__"))
+          throw new Error("Missing service worker build marker");
+        fs.writeFileSync("dist/sw.js", source.replace("__BUILD_ID__", String(Date.now())));
       },
     },
   ],
@@ -190,6 +192,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": { target: "http://localhost:5458", ws: true },
+      "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
   },
@@ -197,6 +200,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": { target: "http://localhost:5458", ws: true },
+      "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
   },

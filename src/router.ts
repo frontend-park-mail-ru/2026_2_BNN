@@ -3,6 +3,7 @@ import { LoginPage } from "@/pages/login";
 import { LoginTwoFactorPage } from "@/pages/login-2fa";
 import { SignupPage } from "@/pages/signup";
 import { NotFoundPage } from "@/pages/notfound";
+import { returnToOnlineconf } from "@/utils/onlineconf-return";
 import { ensureAuth } from "@/flux/auth/auth-actions";
 import { rememberNotePath, takeNotePath } from "@/utils/auth-return";
 
@@ -51,7 +52,6 @@ const routes: RouteRecord[] = [
   { path: "/notes", page: notesPage, auth: true },
   { path: "/notes/favorites/:id", page: notesPage, auth: true },
   { path: "/notes/favorites", page: notesPage, auth: true },
-  { path: "/notes/trash", page: notesPage, auth: true },
   { path: "/notes/notifications", page: notesPage, auth: true },
   { path: "/notes/all", page: notesPage, auth: true },
   { path: "/notes/:id", page: notesPage, auth: true },
@@ -126,6 +126,7 @@ export async function router(): Promise<void> {
       await navigate("/login");
       return;
     }
+    if (returnToOnlineconf()) return;
 
     if (path === "/" || path === "/notes") {
       const target = takeNotePath();
@@ -141,6 +142,7 @@ export async function router(): Promise<void> {
     if (thisRender !== renderId) return;
 
     if (ok) {
+      if (returnToOnlineconf()) return;
       await navigate(takeNotePath());
       return;
     }

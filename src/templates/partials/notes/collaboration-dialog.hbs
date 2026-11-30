@@ -36,5 +36,23 @@
         </div>
     </section>
 
+    <section class="collaboration-dialog__link-section" aria-labelledby="collaboration-members-title">
+        <h3 class="collaboration-dialog__section-title" id="collaboration-members-title">С кем уже работаете</h3>
+        <p class="collaboration-dialog__members-status" role="status" data-collaboration-members-status hidden></p>
+        <button class="modal__button" type="button" data-collaboration-members-retry hidden>Повторить</button>
+        <ul class="collaboration-dialog__members" data-collaboration-members></ul>
+        <template data-collaboration-member>
+            <li class="collaboration-dialog__member">
+                <img width="36" height="36" alt="" data-member-avatar>
+                <span data-member-login></span>
+                <select class="collaboration-dialog__role" data-member-role>
+                    <option value="viewer">Просмотр</option>
+                    <option value="editor">Редактирование</option>
+                    <option value="remove">Отозвать доступ</option>
+                </select>
+            </li>
+        </template>
+    </section>
+
     <p class="modal__error" role="alert" data-collaboration-error hidden></p>
 </dialog>

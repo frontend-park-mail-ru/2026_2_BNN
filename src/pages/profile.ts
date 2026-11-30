@@ -1,46 +1,111 @@
+import { api } from "@/api";
 import { authStore } from "@/flux/auth/auth-store";
 import * as profileActions from "@/flux/profile/profile-actions";
 import { profileStore } from "@/flux/profile/profile-store";
-import { notesStore } from "@/flux/notes/note-store";
 import { mountAvatarForm } from "@/pages/profile/avatar-form";
 import { mountPasswordForm } from "@/pages/profile/password-form";
 import { mountTwoFactorForm } from "@/pages/profile/two-factor-form";
 import { fillProfile, showProfileView } from "@/pages/profile/view";
 
+const ONLINECONF_PATH = "/onlineconf/";
+
 /** Данные страницы, которые диалогу профиля сам store не отдаёт. */
 export interface ProfileOptions {
-  notesCount: () => number;
   onLogout: () => void;
 }
 
-/** Собирает формы профиля. Пользователь — в AuthStore, операции — в ProfileStore. */
+/**
+ * Подключает формы профиля и действия в меню.
+ * @param page Страница, содержащая диалог профиля.
+ * @param options Действия, которые выполняет страница.
+ * @returns Функция очистки при закрытии страницы.
+ */
 export function mountProfile(page: HTMLElement, options: ProfileOptions): () => void {
   const element = page.querySelector<HTMLElement>("[data-profile-dialog]");
   if (!element) return () => {};
+
   const dialog = element;
   const events = new AbortController();
   const password = mountPasswordForm(dialog);
   const twoFactor = mountTwoFactorForm(dialog);
   const avatar = mountAvatarForm(dialog);
+  const onlineconfButton = dialog.querySelector<HTMLButtonElement>("[data-profile-onlineconf]");
+
   let disposed = false;
   let queued = false;
   let opened = false;
   let openFrame = 0;
   let closeTimer: number | undefined;
-  let previousUser = authStore.getState().user;
-  let previousCount = -1;
+  let previousUser: ReturnType<typeof authStore.getState>["user"] | undefined;
 
-  /** Обновляет данные пользователя, счётчик заметок и открытую форму диалога. */
+  let onlineconfUserId: string | null = null;
+  let onlineconfRequest: AbortController | undefined;
+
+  /**
+   * Проверяет доступ один раз за открытие профиля для текущего аккаунта.
+   * @param userId ID вошедшего пользователя или null, если профиль закрыт либо сессии нет.
+   */
+  function syncOnlineconfAccess(userId: string | null): void {
+    if (!onlineconfButton || onlineconfUserId === userId) return;
+
+    onlineconfRequest?.abort();
+    onlineconfRequest = undefined;
+    onlineconfUserId = userId;
+    onlineconfButton.hidden = true;
+
+    if (!userId) return;
+
+    const request = new AbortController();
+    onlineconfRequest = request;
+    void checkOnlineconfAccess(onlineconfButton, userId, request);
+  }
+
+  /** Показывает кнопку только после подтверждения доступа для того же открытого профиля. */
+  async function checkOnlineconfAccess(
+    button: HTMLButtonElement,
+    userId: string,
+    request: AbortController
+  ): Promise<void> {
+    try {
+      const session = await api.request<{ login: string }>("/api/onlineconf/admin/session", {
+        signal: request.signal,
+        cache: "no-store",
+      });
+      const auth = authStore.getState();
+
+      if (
+        onlineconfRequest === request &&
+        !request.signal.aborted &&
+        profileStore.getState().open &&
+        auth.status === "authenticated" &&
+        auth.user?.id === userId &&
+        typeof session?.login === "string" &&
+        session.login === auth.user.login
+      ) {
+        button.hidden = false;
+      }
+    } catch {
+      // При отказе или сбое кнопка остаётся скрытой до следующего открытия профиля.
+    } finally {
+      if (onlineconfRequest === request) onlineconfRequest = undefined;
+    }
+  }
+
+  /** Обновляет данные пользователя и открытую форму диалога. */
   function render(): void {
     if (disposed) return;
+
     const state = profileStore.getState();
     const auth = authStore.getState();
-    const count = options.notesCount();
-    if (auth.user && (auth.user !== previousUser || count !== previousCount)) {
-      fillProfile(page, dialog, auth.user, count);
+    syncOnlineconfAccess(
+      state.open && auth.status === "authenticated" ? (auth.user?.id ?? null) : null
+    );
+
+    if (auth.user && auth.user !== previousUser) {
+      fillProfile(page, dialog, auth.user);
       previousUser = auth.user;
-      previousCount = count;
     }
+
     if (state.open !== opened) {
       opened = state.open;
       window.clearTimeout(closeTimer);
@@ -62,11 +127,13 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
           }, 200);
       }
     }
+
     showProfileView(dialog, state.view);
     password.render();
     twoFactor.render();
     avatar.render();
   }
+
   /** Склеивает несколько обновлений store в одну перерисовку. */
   function schedule(): void {
     if (disposed || queued) return;
@@ -76,21 +143,23 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
       render();
     });
   }
+
   const unsubscribeProfile = profileStore.subscribe(schedule);
   const unsubscribeAuth = authStore.subscribe(schedule);
-  const unsubscribeNotes = notesStore.subscribe(() => {
-    if (options.notesCount() !== previousCount) schedule();
-  });
+
   page.addEventListener(
     "click",
     (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+
       if (target.closest("[data-profile-open]")) {
         void profileActions.openProfile();
         return;
       }
+
       if (!dialog.contains(target) && target !== dialog) return;
+
       if (target.closest("[data-profile-close]") || target === dialog) {
         profileActions.closeProfile();
         return;
@@ -99,6 +168,12 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
         profileActions.showView("menu");
         return;
       }
+
+      if (onlineconfButton && !onlineconfButton.hidden && onlineconfButton.contains(target)) {
+        window.location.assign(ONLINECONF_PATH);
+        return;
+      }
+
       if (target.closest("[data-profile-password]")) {
         profileActions.showView("password");
         return;
@@ -122,13 +197,15 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
     },
     { signal: events.signal }
   );
+
   render();
+
   return () => {
     disposed = true;
+    onlineconfRequest?.abort();
     events.abort();
     unsubscribeProfile();
     unsubscribeAuth();
-    unsubscribeNotes();
     window.clearTimeout(closeTimer);
     window.cancelAnimationFrame(openFrame);
     password.destroy();

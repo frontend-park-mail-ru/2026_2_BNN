@@ -1,4 +1,5 @@
 import { notesStore } from "@/flux/notes/note-store";
+import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
 import type { BlockType } from "@/types/note";
 import { createVoiceInputController } from "@/pages/notes/voice-input/controller";
 import { createVoiceInputView } from "@/pages/notes/voice-input/view";
@@ -18,6 +19,7 @@ import { getNoteDepth, MAX_NOTE_DEPTH } from "@/pages/notes/note-tree";
 import { toBlockView } from "@/pages/notes/editor/block-view";
 import * as noteActions from "@/flux/notes/note-actions";
 import { getNote } from "@/pages/notes/selectors";
+import { mountBlockReorder } from "@/pages/notes/editor/block-reorder";
 
 /** Узлы страницы и колбэки, которые редактор не берёт из store. */
 export interface EditorOptions {
@@ -77,6 +79,7 @@ export function createNoteEditor(options: EditorOptions) {
     timerSave,
     attachFile: (block, requested) => attachments.attachFile(block, requested),
     createSubnote: startSubnote,
+    showToast: options.showToast,
   });
   const { openBlockMenu, closeBlockMenu, moveBlockMenu, chooseBlockType } = menu;
   const persistence = createEditorPersistence({
@@ -113,6 +116,24 @@ export function createNoteEditor(options: EditorOptions) {
     onError: (message) => options.showToast(message, true),
     onActiveChange: voiceInputView.setVoiceInputActive,
   });
+
+  let voiceInputEnabled = runtimeConfigStore.isVoiceInputEnabled();
+
+  /** Синхронизирует кнопку и сообщает, когда диктовка снова доступна. */
+  function syncVoiceInput(): void {
+    const enabled = runtimeConfigStore.isVoiceInputEnabled();
+    const { snapshot, voiceInputDenialShown } = runtimeConfigStore.getState();
+    const restored = !voiceInputEnabled && enabled && snapshot !== null;
+    if (voiceInputEnabled && !enabled) voiceInput.stop();
+    voiceInputEnabled = enabled;
+
+    const button = mainRegion.querySelector<HTMLButtonElement>("[data-voice-input-toggle]");
+    if (!button) return;
+
+    button.disabled = voiceInputDenialShown;
+    button.classList.toggle("icon-button_disabled", voiceInputDenialShown);
+    if (restored) options.showToast("Голосовой ввод снова доступен.");
+  }
 
   /**
    * Убирает панель форматирования из блока, который сейчас заменят.
@@ -528,7 +549,7 @@ export function createNoteEditor(options: EditorOptions) {
     const target = event.target;
     if (
       target instanceof Element &&
-      target.closest("[data-voice-input-toggle], [data-add-block]")
+      target.closest("[data-voice-input-toggle], [data-add-block], [data-note-menu-toggle]")
     ) {
       event.preventDefault();
     }
@@ -601,7 +622,12 @@ export function createNoteEditor(options: EditorOptions) {
       return true;
     }
     if (target.closest("[data-voice-input-toggle]")) {
-      voiceInput.toggle();
+      if (runtimeConfigStore.isVoiceInputEnabled()) {
+        voiceInput.toggle();
+      } else if (!runtimeConfigStore.getState().voiceInputDenialShown) {
+        options.showToast("Голосовой ввод сейчас отключён.", true);
+        runtimeConfigStore.recordVoiceInputDenial();
+      }
       return true;
     }
     return false;
@@ -609,6 +635,7 @@ export function createNoteEditor(options: EditorOptions) {
 
   /** Сбрасывает выделение, панель и меню перед перерисовкой заметки. */
   function resetSelection(): void {
+    cancelBlockReorder();
     voiceInput.abort();
     clearMarked();
     parkFormatBar();
@@ -650,6 +677,13 @@ export function createNoteEditor(options: EditorOptions) {
 
   const events = new AbortController();
   const signal = events.signal;
+  const unsubscribeRuntime = runtimeConfigStore.subscribe(() => {
+    menu.syncAttachmentOptions();
+    syncVoiceInput();
+  });
+  signal.addEventListener("abort", unsubscribeRuntime, { once: true });
+  syncVoiceInput();
+  const cancelBlockReorder = mountBlockReorder(mainRegion, timerSave, signal);
   mainRegion.addEventListener(
     "focusin",
     (event) => {
@@ -663,7 +697,7 @@ export function createNoteEditor(options: EditorOptions) {
   mainRegion.addEventListener("input", onNoteInput, { signal });
   mainRegion.addEventListener("change", onNoteChange, { signal });
   mainRegion.addEventListener("keydown", onNoteKeyDown, { signal });
-  mainRegion.addEventListener("mousedown", onMainMouseDown, { signal });
+  mainRegion.addEventListener("pointerdown", onMainMouseDown, { signal });
   const onEditableSelectionChange = () => {
     if (canEdit()) onSelectionChange();
   };
@@ -679,7 +713,7 @@ export function createNoteEditor(options: EditorOptions) {
   document.addEventListener("pointercancel", onEditorPointerUp, { signal });
   mainRegion.addEventListener("copy", onEditorCopy, { signal });
   mainRegion.addEventListener("cut", onEditorCopy, { signal });
-  formatBar?.addEventListener("mousedown", onFormatMouseDown, { signal });
+  formatBar?.addEventListener("pointerdown", onFormatMouseDown, { signal });
   window.addEventListener("beforeunload", onBeforeUnload, { signal });
   window.addEventListener("paste", onPaste, { signal });
   window.addEventListener("dragover", onDragOver, { signal });
@@ -718,6 +752,7 @@ export function createNoteEditor(options: EditorOptions) {
         checkbox.disabled = readOnly;
       }
     },
+    syncVoiceInput,
     scheduleSave: timerSave,
     retrySave: () => autosave.run(),
     clearSave: () => autosave.clear(),
