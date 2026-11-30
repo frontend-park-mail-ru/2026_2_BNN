@@ -317,6 +317,7 @@ export function createTagPicker(options: {
   );
   return {
     getTagIds: getNoteTagIds,
+    hasPending: () => pending !== null,
     handleClick,
     close: closeTagPicker,
     finish: async () => {

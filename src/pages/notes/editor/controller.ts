@@ -722,6 +722,8 @@ export function createNoteEditor(options: EditorOptions) {
     scheduleSave: timerSave,
     retrySave: () => autosave.run(),
     clearSave: () => autosave.clear(),
+    isSaving: autosave.isSaving,
+    hasDraft: () => autosave.hasPending() || attachments.hasPending() || pendingSubnote !== null,
 
     /**
      * Останавливает диктовку, дожидается загрузок и сохраняет заметку.

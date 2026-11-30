@@ -6,6 +6,7 @@ import type { Tag } from "@/types/tag";
 import { notesStore } from "@/flux/notes/note-store";
 import { tagStore } from "@/flux/tags/tag-store";
 import { normalizeNote } from "@/flux/notes/note-mapper";
+import { getChecklistChanges } from "@/flux/notes/checklist-changes";
 import type { ReadonlyState } from "@/flux/base-store";
 
 const NOTES_LIMIT = 100;
@@ -350,15 +351,8 @@ export async function updateNote(
 
     // MCP меняет checked. При других удалённых изменениях сохраняем черновик
     // локально в редакторе и не перезаписываем неизвестные правки.
-    const changedChecks = new Map<string, boolean>();
-    for (const [index, block] of remoteBlocks.entries()) {
-      const original = baseline.blocks[index];
-      if (block.id !== original.id) throw error;
-      const { checked, ...content } = block.content;
-      const { checked: previousChecked, ...previousContent } = original.content;
-      if (JSON.stringify(content) !== JSON.stringify(previousContent)) throw error;
-      if (!!checked !== !!previousChecked) changedChecks.set(block.id, !!checked);
-    }
+    const changedChecks = getChecklistChanges(baseline.blocks, remoteBlocks);
+    if (!changedChecks) throw error;
     const blocks = data.blocks.map((block) => {
       if (!block.id || !changedChecks.has(block.id) || block.content.type !== "checklist")
         return block;
@@ -380,6 +374,13 @@ export async function updateNote(
   }
   putNote(note);
   return saved;
+}
+
+/** Применяет снимок после того, как редактор проверил его совместимость с черновиком. */
+export function receiveNoteSnapshot(snapshot: Note): void {
+  const current = notesStore.getState().notes.find((note) => note.id === snapshot.id);
+  if (!current || snapshot.version <= (current.version ?? 0)) return;
+  putNote(normalizeLoadedNote(snapshot));
 }
 
 /**

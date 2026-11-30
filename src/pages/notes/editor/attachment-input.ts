@@ -339,6 +339,7 @@ export function createAttachmentInput(options: {
     onDragOver,
     onDragLeave,
     onDrop,
+    hasPending: () => pending.size > 0,
     finish,
   };
 }

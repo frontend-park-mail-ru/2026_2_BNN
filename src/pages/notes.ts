@@ -3,6 +3,7 @@ import * as authActions from "@/flux/auth/auth-actions";
 import { authStore } from "@/flux/auth/auth-store";
 import type { ReadonlyState } from "@/flux/base-store";
 import type { NoteStateItem as Note } from "@/flux/notes/note-action-types";
+import { getChecklistChanges } from "@/flux/notes/checklist-changes";
 import * as noteActions from "@/flux/notes/note-actions";
 import { notesStore } from "@/flux/notes/note-store";
 import * as tagActions from "@/flux/tags/tag-actions";
@@ -15,6 +16,7 @@ import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
 import { buildNotesView, isFavoritesPath, noteIdFor } from "@/pages/notes/view";
 import { getNote } from "@/pages/notes/selectors";
 import { mountNotesList } from "@/pages/notes/list";
+import { openNoteSocket, type NoteSnapshot } from "@/pages/notes/note-socket";
 import { mountNotesSearch } from "@/pages/notes/search-controller";
 import { createTagPicker } from "@/pages/notes/tag-picker";
 import { mountProfile } from "@/pages/profile";
@@ -87,6 +89,9 @@ export class NotesPage {
     let frame = 0;
     let redirecting = false;
     let childToDelete: string | null = null;
+    let socketNoteId: string | undefined;
+    let stopNoteSocket: (() => void) | undefined;
+    let pendingSnapshot: NoteSnapshot | undefined;
     const events = new AbortController();
     mountMobileSidebar(page, events.signal);
 
@@ -296,6 +301,7 @@ export class NotesPage {
         }
 
         list.render();
+        syncNoteSocket(editor.noteId);
         return true;
       },
 
@@ -303,6 +309,7 @@ export class NotesPage {
 
       /** Снимает обработчики страницы и вложенных модулей. */
       dispose() {
+        stopNoteSocket?.();
         events.abort();
         scrollObserver.disconnect();
         pathObserver.disconnect();
@@ -378,6 +385,67 @@ export class NotesPage {
       ].join(":");
     }
 
+    function syncNoteSocket(id: string | undefined): void {
+      const target = id !== "new" && uiStore.getState().online ? id : undefined;
+      if (target === socketNoteId) return;
+      stopNoteSocket?.();
+      pendingSnapshot = undefined;
+      socketNoteId = target;
+      stopNoteSocket = target
+        ? openNoteSocket(target, (snapshot) => {
+            if (snapshot.version <= (pendingSnapshot?.version ?? 0)) return;
+            pendingSnapshot = snapshot;
+            schedulePage();
+          })
+        : undefined;
+    }
+
+    /** Совмещает галочки с DOM черновика до смены версии заметки в Store. */
+    function applyPendingSnapshot(note: ReadonlyState<Note> | null): void {
+      const snapshot = pendingSnapshot;
+      if (!snapshot || !note || snapshot.id !== editor.noteId || snapshot.id !== note.id) return;
+      if (snapshot.version <= (note.version ?? 0)) {
+        pendingSnapshot = undefined;
+        return;
+      }
+      if (editor.isSaving() || instance.deleting) return;
+
+      const sameMetadata =
+        note.title === snapshot.title &&
+        note.parentId === (snapshot.parent_note_id ?? null) &&
+        note.tags.length === snapshot.tags.length &&
+        note.tags.every((tag, index) => {
+          const next = snapshot.tags[index];
+          return tag.id === next.id && tag.name === next.name && tag.color === next.color;
+        });
+      const changes = sameMetadata ? getChecklistChanges(note.blocks, snapshot.blocks) : null;
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      if (editorRendered && !changes && (editor.hasDraft() || tagPicker.hasPending())) return;
+
+      pendingSnapshot = undefined;
+      if (editorRendered && changes?.size) {
+        for (const block of mainRegion.querySelectorAll<HTMLElement>("[data-block-id]")) {
+          const checked = changes.get(block.dataset.blockId ?? "");
+          if (checked === undefined) continue;
+          const check = block.querySelector<HTMLInputElement>("[data-block-check]");
+          if (check) check.checked = checked;
+        }
+      }
+
+      noteActions.receiveNoteSnapshot(snapshot);
+      if (editorRendered && !changes && content) {
+        editor.resetSelection();
+        tagPicker.close();
+        const view = buildNotesView(context, snapshot.id);
+        content.innerHTML = Handlebars.partials["note-content"](view);
+        const nav = mainRegion.querySelector(".notebook__nav");
+        if (nav) nav.innerHTML = Handlebars.partials["note-path"](view);
+        observeBreadcrumbs();
+      } else if (!editorRendered) {
+        mainKey = "";
+      }
+    }
+
     /**
      * Реагирует на store: уводит на логин, подставляет приветственную заметку
      * и рисует редактор, пока он ещё не смонтирован.
@@ -402,7 +470,10 @@ export class NotesPage {
       }
 
       const id = instance.noteId;
-      const note = getNote(id);
+      let note = getNote(id);
+      syncNoteSocket(id);
+      applyPendingSnapshot(note);
+      note = getNote(id);
       const load = id ? state.noteLoads[id] : undefined;
       if (load?.error === "missing" && !instance.deleting) {
         redirecting = true;
@@ -472,6 +543,7 @@ export class NotesPage {
       const ui = uiStore.getState();
       if (online !== ui.online) {
         online = ui.online;
+        syncNoteSocket(instance.noteId);
         if (online) onOnline();
         else onOffline();
       }
