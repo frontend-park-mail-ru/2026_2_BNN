@@ -3,6 +3,7 @@ import { api, ApiError } from "@/api";
 export function mountCollaborationDialog(options: {
   page: HTMLElement;
   getNoteId: () => string | undefined;
+  canManage: () => boolean;
   isActive: () => boolean;
   showToast: (message: string, isError?: boolean) => void;
   onUnauthorized: () => Promise<void>;
@@ -55,7 +56,7 @@ export function mountCollaborationDialog(options: {
   };
 
   const invite = async (): Promise<void> => {
-    if (pending) return;
+    if (pending || !options.canManage()) return;
 
     const id = openedNoteId;
     if (!options.isActive() || !id || options.getNoteId() !== id) return;
@@ -129,7 +130,7 @@ export function mountCollaborationDialog(options: {
         return;
       }
 
-      if (!target.closest("[data-collaboration-open]")) return;
+      if (!target.closest("[data-collaboration-open]") || !options.canManage()) return;
 
       const id = options.getNoteId();
       if (!id || id === "new") {

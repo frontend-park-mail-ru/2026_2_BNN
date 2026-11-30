@@ -79,6 +79,7 @@ function createDraft(): Note {
   return {
     id: "new",
     version: null,
+    role: null,
     parentId: null,
     title: "",
     blocks: [],

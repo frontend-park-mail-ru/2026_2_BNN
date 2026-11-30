@@ -415,6 +415,7 @@ export async function refreshNote(
   if (
     previous &&
     previous.version === note.version &&
+    previous.role === note.role &&
     previous.title === note.title &&
     previous.parentId === note.parentId &&
     JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&

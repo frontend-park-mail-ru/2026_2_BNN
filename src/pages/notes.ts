@@ -162,7 +162,9 @@ export class NotesPage {
       getTitle: () => mainRegion.querySelector<HTMLElement>("[data-note-title]")?.textContent ?? "",
       showToast,
     });
+    const canManageCollaboration = () => getNote(editor.noteId)?.role === "owner";
     const collaboration = mountCollaborationDialog({
+      canManage: canManageCollaboration,
       page,
       getNoteId: () => editor.noteId,
       isActive,
@@ -243,6 +245,7 @@ export class NotesPage {
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
           syncFavoriteButton();
+          syncCollaborationButton();
           observeBreadcrumbs();
           focusPendingTitle();
         } else {
@@ -533,6 +536,11 @@ export class NotesPage {
       });
     }
 
+    function syncCollaborationButton(): void {
+      const button = mainRegion.querySelector<HTMLButtonElement>("[data-collaboration-open]");
+      if (button) button.hidden = !canManageCollaboration();
+    }
+
     function syncFavoriteButton(): void {
       const button = mainRegion.querySelector<HTMLButtonElement>("[data-note-favorite]");
       if (!button) return;
@@ -633,6 +641,7 @@ export class NotesPage {
       }
 
       syncFavoriteButton();
+      syncCollaborationButton();
 
       syncNoteSocket();
       void refreshRemoteNote();
