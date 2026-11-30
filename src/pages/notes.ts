@@ -593,6 +593,8 @@ export class NotesPage {
             return;
           }
 
+          const currentUserId = authStore.getState().user?.id;
+
           if (message.type === "presence") {
             const payload = message.payload as {
               self_connection_id?: string;
@@ -605,13 +607,15 @@ export class NotesPage {
               for (const value of payload.participants) {
                 const participant = value as {
                   connection_id?: unknown;
+                  user_id?: unknown;
                   login?: unknown;
                   color?: unknown;
                   cursor?: unknown;
                 } | null;
                 if (
                   typeof participant?.connection_id !== "string" ||
-                  participant.connection_id === selfConnectionId
+                  participant.connection_id === selfConnectionId ||
+                  (currentUserId && participant.user_id === currentUserId)
                 )
                   continue;
                 if (participant.cursor && typeof participant.cursor === "object")
@@ -627,7 +631,12 @@ export class NotesPage {
           }
 
           const connection = message.connection_id;
-          if (!connection || connection === selfConnectionId) return;
+          if (
+            !connection ||
+            connection === selfConnectionId ||
+            (currentUserId && message.user_id === currentUserId)
+          )
+            return;
           if (message.type === "cursor_move") remoteCursors.update(connection, message.payload);
           if (message.type === "user_joined") scheduleCursor();
           if (message.type === "user_left") remoteCursors.remove(connection);
@@ -653,7 +662,11 @@ export class NotesPage {
       if (!label) return;
       const role = getNote(editor.noteId)?.role;
       const text =
-        role === "editor" ? "Доступ на редактирование" : role === "viewer" ? "Доступ на просмотр" : "";
+        role === "editor"
+          ? "Доступ на редактирование"
+          : role === "viewer"
+            ? "Доступ на просмотр"
+            : "";
       if (label.textContent !== text) label.textContent = text;
       label.hidden = !text;
     }

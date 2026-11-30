@@ -2130,16 +2130,78 @@
 }
 
 .collaboration-dialog__role {
+  width: 11rem;
+  max-width: 100%;
+  min-height: 38px;
   padding: 8px 12px;
   border: none;
   border-radius: 999px;
   background-color: var(--button-bg);
   color: var(--text);
+  font: inherit;
   cursor: pointer;
 
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .collaboration-dialog__role {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+
+    &::picker(select) {
+      box-sizing: border-box;
+      max-width: calc(100vw - 24px);
+      margin-block: 6px;
+      padding: 5px;
+      border: 1px solid var(--dark-bg);
+      border-radius: 16px;
+      background: var(--bg);
+      color: var(--text);
+      @include raised-panel;
+    }
+
+    &::picker-icon {
+      color: var(--light-text);
+    }
+
+    &:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    option {
+      min-height: 38px;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      white-space: normal;
+
+      &:checked,
+      &:hover,
+      &:focus-visible {
+        background-color: var(--button-bg);
+      }
+
+      &[value="remove"] {
+        color: var(--danger);
+      }
+
+      &::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--text);
+      }
+    }
   }
 }
 
