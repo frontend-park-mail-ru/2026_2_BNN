@@ -27,9 +27,15 @@
     <article class="notebook notebook_centered">
         <div class="notebook__message">
             <span class="notebook__status notebook__status_error">{{> icon name="alert" size="l"}}</span>
-            <h2 class="notebook__message-title">{{#if isNoteError}}Не удалось загрузить заметку{{else}}Не удалось загрузить заметки{{/if}}</h2>
-            <p class="notebook__message-text">Технические неполадки, попробуйте позже</p>
-            <button class="notebook__action notebook__action_secondary" type="button" data-retry>Повторить</button>
+            {{#if isNoteForbidden}}
+                <h2 class="notebook__message-title">Нет доступа к заметке</h2>
+                <p class="notebook__message-text">Попросите владельца добавить вас по логину, затем откройте эту ссылку снова.</p>
+                <button class="notebook__action notebook__action_secondary" type="button" data-retry>Проверить доступ</button>
+            {{else}}
+                <h2 class="notebook__message-title">{{#if isNoteError}}Не удалось загрузить заметку{{else}}Не удалось загрузить заметки{{/if}}</h2>
+                <p class="notebook__message-text">Технические неполадки, попробуйте позже</p>
+                <button class="notebook__action notebook__action_secondary" type="button" data-retry>Повторить</button>
+            {{/if}}
         </div>
     </article>
 {{else if isFavoritesOverview}}

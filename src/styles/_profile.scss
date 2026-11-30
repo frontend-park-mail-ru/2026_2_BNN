@@ -422,7 +422,23 @@
 
 .modal__card_profile:has(.ai-access:not([hidden])) {
   max-height: calc(100dvh - 32px);
-  overflow-y: auto;
+
+  .profile__top {
+    flex-shrink: 0;
+  }
+
+  .ai-access {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent;
+    padding-inline-end: 12px;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
 }
 
 .ai-access {

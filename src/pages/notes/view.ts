@@ -251,6 +251,7 @@ export function buildNotesView(
 
     isListLoading,
     isNoteError,
+    isNoteForbidden: noteLoad?.error === "forbidden",
     isMainError,
     isLoading: !isMainError && ((!noteId && isListLoading) || !isReady || isNoteLoading),
     isConnectionLost: !hasNote && (state.loadError === "offline" || noteLoad?.error === "offline"),

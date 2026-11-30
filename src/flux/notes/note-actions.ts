@@ -114,6 +114,7 @@ async function inCurrentSession<T>(request: Promise<T>): Promise<T> {
 function loadError(error: unknown): LoadError {
   if (error instanceof ApiError) {
     if (error.status === 401) return "unauthorized";
+    if (error.status === 403) return "forbidden";
     if (error.status === 404 || error.status === 400) return "missing";
   }
   return isOfflineError(error) ? "offline" : "server";

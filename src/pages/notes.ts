@@ -649,16 +649,28 @@ export class NotesPage {
     function syncCollaborationButton(): void {
       const button = mainRegion.querySelector<HTMLButtonElement>("[data-collaboration-open]");
       if (button) button.hidden = !canManageCollaboration();
+      const label = mainRegion.querySelector<HTMLElement>("[data-collaboration-role-label]");
+      if (!label) return;
+      const role = getNote(editor.noteId)?.role;
+      const text =
+        role === "editor" ? "Доступ на редактирование" : role === "viewer" ? "Доступ на просмотр" : "";
+      if (label.textContent !== text) label.textContent = text;
+      label.hidden = !text;
     }
 
     function syncSubnoteAccess(): void {
-      const role = getNote(editor.noteId)?.role;
       const state = notesStore.getState();
-      for (const link of mainRegion.querySelectorAll<HTMLAnchorElement>("[data-child-note-id]")) {
+      const links = mainRegion.querySelectorAll<HTMLAnchorElement>("[data-child-note-id]");
+      if (!links.length) return;
+
+      const availableIds = new Set(state.notes.map((note) => note.id));
+      for (const link of links) {
         const childId = link.dataset.childNoteId;
         if (!childId) continue;
+        // Права на родительскую заметку не определяют доступ к её подзаметкам.
+        const error = state.noteLoads[childId]?.error;
         const unavailable =
-          state.status === "ready" && (role === "editor" || role === "viewer") && !getNote(childId);
+          error === "missing" || error === "forbidden" || !availableIds.has(childId);
         if (unavailable) {
           link.removeAttribute("href");
           link.removeAttribute("data-link");

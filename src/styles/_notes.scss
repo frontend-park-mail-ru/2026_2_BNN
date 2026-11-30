@@ -2174,6 +2174,10 @@
     background-color: var(--dark-bg);
   }
 
+  &__role {
+    margin-top: 8px;
+  }
+
   &__panel .block-menu__item {
     display: flex;
     align-items: center;
@@ -2185,6 +2189,8 @@
 
     .icon {
       flex-shrink: 0;
+      width: 20px;
+      height: 20px;
     }
   }
 }
@@ -2231,6 +2237,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.collaboration-dialog__link-help {
+  margin: 0 0 8px;
+  color: var(--light-text);
+  font-size: 14px;
 }
 
 .collaboration-dialog__link {

@@ -20,7 +20,7 @@ export type NotesStatus = "idle" | "loading" | "ready" | "error" | "unauthorized
 /** Статус автосохранения открытой заметки. */
 export type SaveStatus = "idle" | "saving" | "saved" | "error" | "conflict";
 /** Почему не удалось загрузить список или одну заметку. */
-export type LoadError = "offline" | "unauthorized" | "missing" | "server";
+export type LoadError = "offline" | "unauthorized" | "forbidden" | "missing" | "server";
 /** Состояние запроса одной заметки. Хранится отдельно от списка. */
 export interface NoteLoadState {
   status: "loading" | "ready" | "error";
