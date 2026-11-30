@@ -21,10 +21,22 @@ function formatFileSize(bytes: number): string {
   return `${fileSizeNumber.format(value)} ${FILE_SIZE_UNITS[unit]}`;
 }
 
+/**
+ * Текст отказа, когда файл больше лимита из runtime.
+ *
+ * @param limit Максимальный размер в байтах.
+ * @returns Сообщение с размером в КБ или МБ.
+ */
 export function attachmentLimitMessage(limit: number): string {
   return `Файл слишком большой. Максимальный размер — ${formatFileSize(limit)}.`;
 }
 
+/**
+ * Проверяет файл по флагу загрузки и лимиту размера.
+ *
+ * @param file Выбранный файл.
+ * @returns Текст отказа или `null`, если файл можно отправлять.
+ */
 export function getAttachmentPolicyError(file: File): string | null {
   const { uploadEnabled, maxFileSizeBytes } = runtimeConfigStore.getAttachmentPolicy();
   if (!uploadEnabled) return UPLOAD_DISABLED_MESSAGE;

@@ -2,6 +2,7 @@ import { api, ApiError } from "@/api";
 
 import type { Note } from "@/types/note";
 
+/** Снимок заметки, в котором редактору хватает блоков, тегов и версии. */
 export type NoteSnapshot = Note & Required<Pick<Note, "blocks" | "tags" | "version">>;
 
 /** Проверяет поля снимка, которые читает редактор. */
@@ -43,6 +44,7 @@ const TYPES = [
   "session_expired",
 ] as const;
 
+/** Сообщение сервера по сокету заметки. Чужой `note_id` и неизвестный `type` отбрасываются. */
 export interface NoteSocketMessage {
   type: (typeof TYPES)[number];
   note_id: string;
@@ -51,6 +53,7 @@ export interface NoteSocketMessage {
   payload?: unknown;
 }
 
+/** Позиция каретки, которую клиент отправляет как `cursor_move`. */
 export interface NoteCursor {
   version: number;
   block_id: string;
@@ -86,6 +89,14 @@ function parseMessage(data: unknown, noteId: string): NoteSocketMessage | null {
   };
 }
 
+/**
+ * Держит сокет одной заметки и переподключается с паузой от 1 до 30 секунд.
+ * Перед повтором проверяет доступ. 401, 403 и 404 повтор останавливают.
+ *
+ * @param noteId Идентификатор заметки.
+ * @param options Разбор сообщений, потеря доступа и обрыв.
+ * @returns Отправка курсора и закрытие. После `close` новых попыток нет.
+ */
 export function connectNoteSocket(
   noteId: string,
   options: {

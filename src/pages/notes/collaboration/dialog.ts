@@ -1,5 +1,12 @@
 import { api, ApiError, type NoteCollaborator } from "@/api";
 
+/**
+ * Диалог участников: список, приглашение по логину и смена роли.
+ * Открыть его может только владелец.
+ *
+ * @param options Страница, id заметки и колбэки доступа.
+ * @returns Команды диалога или `null`, если в разметке нет нужных узлов.
+ */
 export function mountCollaborationDialog(options: {
   page: HTMLElement;
   getNoteId: () => string | undefined;

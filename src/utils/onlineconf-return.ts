@@ -2,6 +2,12 @@ const RETURN_KEY = "bnn:onlineconf:return_to";
 const KEY_PATH =
   /^\/onlineconf\/keys\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/history)?\/?$/i;
 
+/**
+ * Оставляет только адрес внутри OnlineConf на этом же сайте.
+ *
+ * @param value Путь, который пришёл с параметром возврата.
+ * @returns Безопасный путь или `null`.
+ */
 export function onlineconfReturnPath(value: string): string | null {
   if (!value.startsWith("/") || value.startsWith("//") || /[\\\s]/.test(value)) return null;
 
@@ -19,6 +25,12 @@ export function onlineconfReturnPath(value: string): string | null {
   }
 }
 
+/**
+ * Сохраняет, куда вернуть пользователя из профиля в OnlineConf.
+ *
+ * @param path Желаемый адрес. Чужой заменяется на `/onlineconf/`.
+ * @returns `false`, если `sessionStorage` недоступен.
+ */
 export function saveOnlineconfReturn(path: string): boolean {
   const target = onlineconfReturnPath(path) ?? "/onlineconf/";
   try {
@@ -29,6 +41,11 @@ export function saveOnlineconfReturn(path: string): boolean {
   }
 }
 
+/**
+ * Уходит на сохранённый адрес OnlineConf и забывает его.
+ *
+ * @returns `true`, если переход начался.
+ */
 export function returnToOnlineconf(): boolean {
   try {
     const saved = sessionStorage.getItem(RETURN_KEY);

@@ -449,6 +449,7 @@ function putNote(note: NoteStateItem): void {
   dispatcher.dispatch({ type: "notes/updated", note });
 }
 
+/** Сравнивает заголовок, родителя, блоки и теги. Версию и роль не учитывает. */
 function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
   return (
     previous.title === note.title &&
@@ -458,11 +459,23 @@ function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteState
   );
 }
 
+/**
+ * Меняет роль в уже загруженной заметке, не трогая текст.
+ *
+ * @param id Идентификатор заметки.
+ * @param role Новая роль с сервера.
+ */
 export function applyNoteRole(id: string, role: NoteStateItem["role"]): void {
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   if (previous && previous.role !== role) putNote({ ...copyNote(previous), role });
 }
 
+/**
+ * Убирает заметку из store и из кэша service worker.
+ * На сервер запрос не отправляет: доступ уже отозван или заметку удалили.
+ *
+ * @param id Идентификатор заметки.
+ */
 export function forgetNote(id: string): void {
   dispatcher.dispatch({ type: "notes/deleted", id });
   if ("caches" in window) {
@@ -473,6 +486,14 @@ export function forgetNote(id: string): void {
   }
 }
 
+/**
+ * Заново читает заметку и кладёт её в store, если за время запроса её не сохранили локально.
+ *
+ * @param id Идентификатор заметки.
+ * @param canApply Проверка, что ответ ещё относится к открытому редактору.
+ * @param requireNewerVersion Требовать версию новее той, что уже в store.
+ * @returns `updated`, если store изменился, `unchanged`, если версия не новее, `deferred`, если ответ устарел.
+ */
 export async function refreshNote(
   id: string,
   canApply: () => boolean,

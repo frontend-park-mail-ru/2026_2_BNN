@@ -414,6 +414,12 @@ class Api {
     return notes ?? [];
   }
 
+  /**
+   * Участники заметки, кроме текущего пользователя.
+   *
+   * @param noteId Идентификатор заметки.
+   * @returns Список с логином, ролью и аватаром.
+   */
   async getCollaborators(noteId: string): Promise<NoteCollaborator[]> {
     const result = await this.request<{ items: NoteCollaborator[] }>(
       `/api/notes/${encodeURIComponent(noteId)}/collaborators`
@@ -421,6 +427,13 @@ class Api {
     return result?.items ?? [];
   }
 
+  /**
+   * Приглашает пользователя в заметку.
+   *
+   * @param noteId Идентификатор заметки.
+   * @param login Логин приглашаемого.
+   * @param role Права. По умолчанию только чтение.
+   */
   async addCollaborator(
     noteId: string,
     login: string,
@@ -440,6 +453,12 @@ class Api {
     );
   }
 
+  /**
+   * Забирает у пользователя доступ к заметке.
+   *
+   * @param noteId Идентификатор заметки.
+   * @param userId Идентификатор участника.
+   */
   async removeCollaborator(noteId: string, userId: string): Promise<void> {
     await this.request(
       `/api/notes/${encodeURIComponent(noteId)}/collaborators/${encodeURIComponent(userId)}`,
@@ -447,6 +466,13 @@ class Api {
     );
   }
 
+  /**
+   * Открывает WebSocket совместного редактирования.
+   * На `https` протокол `wss`, иначе `ws`. Сессия уходит кукой.
+   *
+   * @param noteId Идентификатор уже сохранённой заметки.
+   * @returns Соединение с `/api/ws/notes/{id}`.
+   */
   openNoteSocket(noteId: string): WebSocket {
     const url = new URL(
       `${this.baseUrl}/api/ws/notes/${encodeURIComponent(noteId)}`,
@@ -457,11 +483,6 @@ class Api {
 
     return new WebSocket(url);
   }
-  /**
-   * Запрашивает заметки, отмеченные избранными.
-   *
-   * @returns Список избранных заметок.
-   */
   /**
    * Токены для ИИ-ассистентов, сначала новые.
    *
@@ -506,6 +527,11 @@ class Api {
     );
   }
 
+  /**
+   * Запрашивает заметки, отмеченные избранными.
+   *
+   * @returns Список избранных заметок.
+   */
   async getFavorites(): Promise<Note[]> {
     return (await this.request<Note[]>("/api/notes/favorites")) ?? [];
   }

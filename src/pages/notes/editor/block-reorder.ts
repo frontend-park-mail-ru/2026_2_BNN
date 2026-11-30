@@ -20,6 +20,14 @@ interface DragState {
 const DRAG_THRESHOLD = 5;
 const SCROLL_ZONE = 48;
 
+/**
+ * Перетаскивает блоки за ручку и сохраняет новый порядок.
+ *
+ * @param mainRegion Область заметки.
+ * @param scheduleSave Планирует автосохранение после отпускания.
+ * @param signal Снимает обработчики вместе с редактором.
+ * @returns Отмена текущего перетаскивания.
+ */
 export function mountBlockReorder(
   mainRegion: HTMLElement,
   scheduleSave: () => void,
