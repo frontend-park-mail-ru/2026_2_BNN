@@ -321,7 +321,12 @@ export async function updateNote(
   id: string,
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
-  const saved = await inCurrentSession(api.updateNote(id, data));
+  const expectedVersion = notesStore.getState().notes.find((note) => note.id === id)?.version;
+  if (!expectedVersion) throw new ApiError("Загрузите актуальную версию заметки", 409);
+
+  const saved = await inCurrentSession(
+    api.updateNote(id, { ...data, expected_version: expectedVersion })
+  );
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   const note = normalizeLoadedNote(saved);
   if (!Array.isArray(saved.tags)) {
@@ -406,6 +411,7 @@ export async function refreshNote(
   const previous = notesStore.getState().notes.find((item) => item.id === id);
   if (
     previous &&
+    previous.version === note.version &&
     previous.title === note.title &&
     previous.parentId === note.parentId &&
     JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&

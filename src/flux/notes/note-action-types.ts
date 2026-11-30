@@ -4,6 +4,7 @@ import type { Tag } from "@/types/tag";
 /** Заметка в store: список API не всегда содержит блоки и теги. */
 export interface NoteStateItem {
   id: string;
+  version: number | null;
   parentId: string | null;
   title: string;
   blocks: NoteBlock[];

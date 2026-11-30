@@ -78,6 +78,7 @@ function getCurrentSection(path: string): Section {
 function createDraft(): Note {
   return {
     id: "new",
+    version: null,
     parentId: null,
     title: "",
     blocks: [],

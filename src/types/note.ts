@@ -39,6 +39,7 @@ export interface BlockInput {
 /** Заметка в формате ответа бэкенда. */
 export interface Note {
   id: string;
+  version?: number;
   parent_note_id?: string | null;
   title: string;
   blocks?: NoteBlock[];
