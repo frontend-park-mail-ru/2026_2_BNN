@@ -121,6 +121,7 @@ async function putPaths(cache, paths) {
 async function precache() {
   const cache = await caches.open(STATIC_CACHE);
   const page = await fetch("/", { cache: "reload" });
+  if (!page.ok) throw new Error("Не удалось загрузить оболочку приложения");
   const html = await page.clone().text();
   const assets = await collectAssets(html);
 
@@ -133,7 +134,7 @@ async function precache() {
  */
 async function removeOldCaches() {
   const names = await caches.keys();
-  const old = names.filter((name) => name !== STATIC_CACHE && name !== API_CACHE);
+  const old = names.filter((name) => name.startsWith("bnn-static-") && name !== STATIC_CACHE);
   await Promise.all(old.map((name) => caches.delete(name)));
 }
 
@@ -147,8 +148,8 @@ async function removeOldCaches() {
  * @returns Ответ из кэша, сети или заглушка 503.
  */
 async function fromCache(request, cacheName, cacheKey = request) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(cacheKey, { ignoreVary: true });
+  const cache = await caches.open(cacheName).catch(() => null);
+  const cached = await cache?.match(cacheKey, { ignoreVary: true }).catch(() => null);
   if (cached) {
     return cached;
   }
@@ -156,16 +157,16 @@ async function fromCache(request, cacheName, cacheKey = request) {
   try {
     const response = await fetch(request);
     if (response.status === 200) {
-      await cache.put(cacheKey, response.clone());
+      await cache?.put(cacheKey, response.clone()).catch(() => {});
     }
     return response;
   } catch {
-    const fresh = await cache.match(cacheKey, { ignoreVary: true });
+    const fresh = await cache?.match(cacheKey, { ignoreVary: true }).catch(() => null);
     if (fresh) {
       return fresh;
     }
     if (request.mode === "navigate") {
-      const shell = await cache.match("/", { ignoreVary: true });
+      const shell = await cache?.match("/", { ignoreVary: true }).catch(() => null);
       if (shell) {
         return shell;
       }
@@ -183,16 +184,18 @@ async function fromCache(request, cacheName, cacheKey = request) {
  * @returns Свежий ответ, кэш или JSON 503.
  */
 async function networkFirst(request, cacheName, cacheKey = request) {
-  const cache = await caches.open(cacheName);
+  const cache = await caches.open(cacheName).catch(() => null);
 
   try {
     const response = await fetch(request);
     if (response.status === 200) {
-      await cache.put(cacheKey, response.clone());
+      await cache?.put(cacheKey, response.clone()).catch(() => {});
+    } else if ([401, 403, 404, 410].includes(response.status)) {
+      await cache?.delete(cacheKey, { ignoreVary: true }).catch(() => {});
     }
     return response;
   } catch {
-    const cached = await cache.match(cacheKey, { ignoreVary: true });
+    const cached = await cache?.match(cacheKey, { ignoreVary: true }).catch(() => null);
     if (cached) {
       return cached;
     }
@@ -209,13 +212,16 @@ async function networkFirst(request, cacheName, cacheKey = request) {
 async function syncNote(request) {
   const response = await fetch(request);
 
-  if (response.ok) {
+  try {
+    if (!response.ok) return response;
     const cache = await caches.open(API_CACHE);
     if (request.method === "PUT") {
       await cache.put(request.url, response.clone());
     } else {
       await cache.delete(request.url);
     }
+  } catch {
+    // Сервер уже сохранил изменение, даже если локальный кэш недоступен.
   }
 
   return response;
