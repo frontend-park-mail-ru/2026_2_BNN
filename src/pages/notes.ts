@@ -19,7 +19,11 @@ import { mountNotesList } from "@/pages/notes/list";
 import { mountNotesSearch } from "@/pages/notes/search-controller";
 import { createTagPicker } from "@/pages/notes/tag-picker";
 import { mountProfile } from "@/pages/profile";
-import { connectNoteSocket, isNoteSnapshot, type NoteSnapshot } from "@/pages/notes/collaboration/socket";
+import {
+  connectNoteSocket,
+  isNoteSnapshot,
+  type NoteSnapshot,
+} from "@/pages/notes/collaboration/socket";
 import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
@@ -505,7 +509,11 @@ export class NotesPage {
       mainRegion.replaceChildren();
       noteActions.forgetNote(id);
       pendingToast = message;
-      history.replaceState(null, "", isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all");
+      history.replaceState(
+        null,
+        "",
+        isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all"
+      );
       void router();
     }
 

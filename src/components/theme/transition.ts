@@ -48,9 +48,7 @@ export async function transitionTheme(
           easing: "ease-in-out",
           fill: "forwards",
           pseudoElement:
-            theme === "light"
-              ? "::view-transition-new(root)"
-              : "::view-transition-old(root)",
+            theme === "light" ? "::view-transition-new(root)" : "::view-transition-old(root)",
         }
       );
 
