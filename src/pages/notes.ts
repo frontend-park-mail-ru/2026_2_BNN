@@ -18,6 +18,11 @@ import { mountNotesList } from "@/pages/notes/list";
 import { mountNotesSearch } from "@/pages/notes/search-controller";
 import { createTagPicker } from "@/pages/notes/tag-picker";
 import { mountProfile } from "@/pages/profile";
+import { connectNoteSocket } from "@/pages/notes/collaboration/socket";
+import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
+import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
+import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
+import { rememberNotePath } from "@/utils/auth-return";
 
 /** Смонтированная страница заметок. Нужна, чтобы отличать устаревший ответ от текущего экрана. */
 interface NotesInstance {
@@ -87,10 +92,20 @@ export class NotesPage {
     let frame = 0;
     let redirecting = false;
     let childToDelete: string | null = null;
+    let noteSocket: ReturnType<typeof connectNoteSocket> | null = null;
+    let socketNoteId: string | undefined;
+    let selfConnectionId: string | undefined;
+    let cursorTimer: number | undefined;
+    let remotePending = false;
+    let remoteLoading = false;
+    let remoteVersion = 0;
     const events = new AbortController();
+    const remoteCursors = createRemoteCursors(
+      mainRegion,
+      () => getNote(editor.noteId)?.version ?? null
+    );
     mountMobileSidebar(page, events.signal);
 
-    // Измеряем полную цепочку даже тогда, когда пользователю показано меню.
     const pathObserver = new ResizeObserver(syncBreadcrumbWidth);
 
     /** Прячет длинную цепочку пути в меню, если она не помещается в шапку заметки. */
@@ -210,6 +225,21 @@ export class NotesPage {
         list.replaceDraft(id);
       },
     });
+    const shareMenu = mountShareMenu({
+      page,
+      getNoteId: () => editor.noteId,
+      getTitle: () => mainRegion.querySelector<HTMLElement>("[data-note-title]")?.textContent ?? "",
+      showToast,
+    });
+    const canManageCollaboration = () => getNote(editor.noteId)?.role === "owner";
+    const collaboration = mountCollaborationDialog({
+      canManage: canManageCollaboration,
+      page,
+      getNoteId: () => editor.noteId,
+      isActive,
+      showToast,
+      onUnauthorized: goToLogin,
+    });
     const destroyProfile = mountProfile(page, {
       onLogout: () => {
         logoutDialog.hidden = false;
@@ -251,7 +281,6 @@ export class NotesPage {
        * @returns `false`, если раздел сменился или открыт диалог и нужен полный переход.
        */
       updateRoute(next) {
-        // Другие разделы и открытые диалоги имеют собственный жизненный цикл.
         if (
           isFavoritesPath(next.path) !== isFavoritesPath(context.path) ||
           !next.params.id ||
@@ -261,6 +290,9 @@ export class NotesPage {
         )
           return false;
 
+        shareMenu.close();
+        collaboration?.close();
+        closeNoteSocket();
         context = next;
         instance.path = next.path;
         editor.clearSave();
@@ -286,6 +318,8 @@ export class NotesPage {
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
           syncFavoriteButton();
+          syncCollaborationButton();
+          editor.syncReadOnly();
           observeBreadcrumbs();
           focusPendingTitle();
         } else {
@@ -295,6 +329,7 @@ export class NotesPage {
         }
 
         list.render();
+        syncNoteSocket();
         return true;
       },
 
@@ -302,6 +337,10 @@ export class NotesPage {
 
       /** Снимает обработчики страницы и вложенных модулей. */
       dispose() {
+        shareMenu.destroy();
+        collaboration?.destroy();
+        closeNoteSocket();
+        remoteCursors.destroy();
         events.abort();
         scrollObserver.disconnect();
         pathObserver.disconnect();
@@ -317,6 +356,312 @@ export class NotesPage {
       },
     };
     mounted = instance;
+
+    function closeNoteSocket(): void {
+      remoteVersion += 1;
+      selfConnectionId = undefined;
+      remotePending = false;
+      remoteLoading = false;
+      remoteCursors.clear();
+      window.clearTimeout(cursorTimer);
+      cursorTimer = undefined;
+      noteSocket?.close();
+      noteSocket = null;
+      socketNoteId = undefined;
+    }
+
+    function sendCursor(): void {
+      if (!isActive() || !noteSocket || socketNoteId !== editor.noteId) return;
+
+      const version = getNote(editor.noteId)?.version;
+      if (!version || editor.hasPendingChanges()) return;
+      const selection = window.getSelection();
+      if (!selection?.focusNode || selection.rangeCount === 0) return;
+      const position = (node: Node, offset: number) => {
+        const element = node instanceof Element ? node : node.parentElement;
+        const text = element?.closest<HTMLElement>("[data-block-text]");
+        const id = text?.closest<HTMLElement>("[data-block]")?.dataset.blockId;
+        if (!text || !id || !mainRegion.contains(text)) return undefined;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        range.setEnd(node, offset);
+        return { block_id: id, offset: range.toString().length };
+      };
+      const focus = position(selection.focusNode, selection.focusOffset);
+      if (!focus) return;
+      const anchor =
+        !selection.isCollapsed && selection.anchorNode
+          ? position(selection.anchorNode, selection.anchorOffset)
+          : undefined;
+      noteSocket.sendCursor({ ...focus, version, ...(anchor ? { anchor, focus } : {}) });
+    }
+
+    function scheduleCursor(): void {
+      if (cursorTimer !== undefined) return;
+
+      cursorTimer = window.setTimeout(() => {
+        cursorTimer = undefined;
+        sendCursor();
+      }, 100);
+    }
+
+    function canRefreshRemote(): boolean {
+      const id = editor.noteId;
+      const selection = window.getSelection();
+      return (
+        isActive() &&
+        !redirecting &&
+        !instance.deleting &&
+        editorRendered &&
+        !!id &&
+        id !== "new" &&
+        !!getNote(id)?.isLoaded &&
+        authStore.getState().status === "authenticated" &&
+        !editor.hasPendingChanges() &&
+        !tagPicker.isBusy() &&
+        !page.querySelector(".modal:not([hidden]), dialog[open]") &&
+        !mainRegion.querySelector(
+          '[data-note-title]:focus, [data-block-text]:focus, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
+        ) &&
+        !(selection && !selection.isCollapsed && mainRegion.contains(selection.anchorNode))
+      );
+    }
+
+    function requestRemoteRefresh(): void {
+      remotePending = true;
+      void refreshRemoteNote();
+    }
+
+    async function refreshRemoteNote(): Promise<void> {
+      const id = editor.noteId;
+      if (!remotePending || remoteLoading || !id || !canRefreshRemote()) return;
+
+      const version = remoteVersion;
+      const isCurrent = () => isActive() && remoteVersion === version && editor.noteId === id;
+      remotePending = false;
+      remoteLoading = true;
+
+      try {
+        const result = await noteActions.refreshNote(id, () => isCurrent() && canRefreshRemote());
+        if (!isCurrent()) return;
+
+        if (result === "deferred") {
+          remotePending = true;
+          if (canRefreshRemote()) schedulePage();
+          return;
+        }
+
+        if (result === "updated") renderRemoteContent(id);
+
+        if (remotePending) schedulePage();
+      } catch (error) {
+        if (!isCurrent()) return;
+
+        if (error instanceof ApiError && error.status === 401) {
+          void goToLogin();
+        } else if (error instanceof ApiError && [403, 404].includes(error.status)) {
+          if (!instance.deleting) {
+            closeUnavailableNote(id, "Заметка удалена или доступ к ней закрыт");
+          }
+        } else {
+          remotePending = true;
+          showToast("Не удалось загрузить изменения заметки", true);
+        }
+      } finally {
+        if (isCurrent()) remoteLoading = false;
+      }
+    }
+
+    function renderRemoteContent(id: string): void {
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      const nav = mainRegion.querySelector<HTMLElement>(".notebook__nav");
+      if (!content || !nav) return;
+
+      const scrollTop = content.scrollTop;
+      editor.resetSelection();
+      const view = buildNotesView(context, id);
+      content.innerHTML = Handlebars.partials["note-content"](view);
+      nav.innerHTML = Handlebars.partials["note-path"](view);
+      content.scrollTop = scrollTop;
+      scheduleCursor();
+      editor.syncReadOnly();
+      observeBreadcrumbs();
+    }
+
+    async function reloadConflictingNote(button: HTMLButtonElement): Promise<void> {
+      const id = editor.noteId;
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      if (
+        !id ||
+        id === "new" ||
+        !content ||
+        button.disabled ||
+        notesStore.getState().saveStatus !== "conflict"
+      )
+        return;
+
+      if (!window.confirm("Загрузить версию с сервера? Несохранённые правки будут отброшены."))
+        return;
+
+      const current = () =>
+        isActive() &&
+        !redirecting &&
+        button.isConnected &&
+        editor.noteId === id &&
+        notesStore.getState().saveStatus === "conflict";
+      button.disabled = true;
+      content.inert = true;
+
+      try {
+        const result = await noteActions.refreshNote(id, current, true);
+        if (result === "deferred" || !current()) return;
+
+        editor.clearSave();
+        renderRemoteContent(id);
+        noteActions.setSaveStatus("idle");
+      } catch (error) {
+        if (!current()) return;
+        if (error instanceof ApiError && error.status === 401) void goToLogin();
+        else showToast("Не удалось загрузить версию с сервера. Правки остались в редакторе.", true);
+      } finally {
+        content.inert = false;
+        button.disabled = false;
+      }
+    }
+
+    function closeUnavailableNote(id: string, message: string): void {
+      redirecting = true;
+      closeNoteSocket();
+      collaboration?.close();
+      closeDeleteDialog();
+      tagPicker.close();
+      editor.resetSelection();
+      editor.clearSave();
+      mainRegion.replaceChildren();
+      noteActions.forgetNote(id);
+      pendingToast = message;
+      history.replaceState(null, "", "/notes");
+      void router();
+    }
+
+    function syncNoteSocket(): void {
+      const id = editor.noteId;
+
+      if (
+        !isActive() ||
+        authStore.getState().status !== "authenticated" ||
+        !id ||
+        id === "new" ||
+        !getNote(id)?.isLoaded
+      ) {
+        closeNoteSocket();
+        return;
+      }
+
+      if (socketNoteId === id) return;
+
+      closeNoteSocket();
+      socketNoteId = id;
+
+      noteSocket = connectNoteSocket(id, {
+        onOpen: () => {
+          scheduleCursor();
+          requestRemoteRefresh();
+        },
+        onDisconnect: () => {
+          selfConnectionId = undefined;
+          remoteCursors.clear();
+        },
+        onMessage(message) {
+          if (!isActive() || editor.noteId !== id) return;
+
+          if (message.type === "access_changed") {
+            const role = (message.payload as { role?: unknown } | null)?.role;
+            if (role === "owner" || role === "editor" || role === "viewer") {
+              if (
+                role === "viewer" &&
+                getNote(id)?.role !== "viewer" &&
+                editor.hasPendingChanges()
+              ) {
+                noteActions.setSaveStatus("conflict");
+              }
+              noteActions.applyNoteRole(id, role);
+              editor.syncReadOnly();
+            }
+            return;
+          }
+
+          if (message.type === "access_revoked" || message.type === "note_deleted") {
+            if (message.type === "note_deleted" && instance.deleting && !childToDelete) return;
+            closeUnavailableNote(
+              id,
+              message.type === "note_deleted" ? "Заметка удалена" : "Доступ к заметке отозван"
+            );
+            return;
+          }
+
+          if (message.type === "note_snapshot" || message.type === "note_updated") {
+            requestRemoteRefresh();
+            return;
+          }
+
+          if (message.type === "presence") {
+            const payload = message.payload as {
+              self_connection_id?: string;
+              participants?: unknown[];
+            } | null;
+            if (typeof payload?.self_connection_id === "string")
+              selfConnectionId = payload.self_connection_id;
+            remoteCursors.clear();
+            if (Array.isArray(payload?.participants)) {
+              for (const value of payload.participants) {
+                const participant = value as {
+                  connection_id?: unknown;
+                  login?: unknown;
+                  color?: unknown;
+                  cursor?: unknown;
+                } | null;
+                if (
+                  typeof participant?.connection_id !== "string" ||
+                  participant.connection_id === selfConnectionId
+                )
+                  continue;
+                if (participant.cursor && typeof participant.cursor === "object")
+                  remoteCursors.update(participant.connection_id, {
+                    ...participant.cursor,
+                    user_name: participant.login,
+                    color: participant.color,
+                  });
+              }
+            }
+            scheduleCursor();
+            return;
+          }
+
+          const connection = message.connection_id;
+          if (!connection || connection === selfConnectionId) return;
+          if (message.type === "cursor_move") remoteCursors.update(connection, message.payload);
+          if (message.type === "user_joined") scheduleCursor();
+          if (message.type === "user_left") remoteCursors.remove(connection);
+        },
+        onUnavailable(status) {
+          if (!isActive() || editor.noteId !== id) return;
+          remoteCursors.clear();
+
+          if (status === 401) {
+            void goToLogin();
+            return;
+          }
+
+          closeUnavailableNote(id, "Заметка удалена или доступ к ней закрыт");
+        },
+      });
+    }
+
+    function syncCollaborationButton(): void {
+      const button = mainRegion.querySelector<HTMLButtonElement>("[data-collaboration-open]");
+      if (button) button.hidden = !canManageCollaboration();
+    }
 
     /** Обновляет кнопку избранного по store: нажата, недоступна или ждёт повторной загрузки. */
     function syncFavoriteButton(): void {
@@ -424,6 +769,13 @@ export class NotesPage {
       }
 
       syncFavoriteButton();
+      syncCollaborationButton();
+      editor.syncReadOnly();
+      if (getNote(id)?.role === "viewer") tagPicker.close();
+
+      syncNoteSocket();
+      scheduleCursor();
+      void refreshRemoteNote();
       if (
         state.status === "ready" &&
         id &&
@@ -483,6 +835,9 @@ export class NotesPage {
 
     const unsubscribeUi = uiStore.subscribe(renderUi);
     page.addEventListener("click", onPageClick, { signal: events.signal });
+    page.addEventListener("focusout", schedulePage, { signal: events.signal });
+    document.addEventListener("selectionchange", scheduleCursor, { signal: events.signal });
+    mainRegion.addEventListener("input", scheduleCursor, { signal: events.signal });
 
     document.addEventListener(
       "pointerdown",
@@ -515,10 +870,14 @@ export class NotesPage {
      */
     async function goToLogin(): Promise<void> {
       if (!isActive() || redirecting) return;
+
       redirecting = true;
+      rememberNotePath(editor.noteId ? `/notes/${editor.noteId}` : "");
+
       if (authStore.getState().status !== "unauthenticated") {
         authActions.resetAuth("unauthenticated");
       }
+
       history.replaceState(null, "", "/login");
       await router();
     }
@@ -648,7 +1007,7 @@ export class NotesPage {
      * Удаляет открытую заметку и возвращает к списку.
      */
     async function deleteNote(): Promise<void> {
-      if (instance.deleting) {
+      if (instance.deleting || getNote(editor.noteId)?.role === "viewer") {
         return;
       }
       setDeleting(true);
@@ -782,18 +1141,25 @@ export class NotesPage {
         return;
       }
 
+      const reload = target.closest<HTMLButtonElement>("[data-note-reload]");
+      if (reload) {
+        void reloadConflictingNote(reload);
+        return;
+      }
+
       const removeSubnote = target.closest<HTMLButtonElement>("[data-subnote-remove]");
       const childId = removeSubnote?.dataset.subnoteRemove;
 
+      const viewer = getNote(editor.noteId)?.role === "viewer";
       if (childId) {
-        openDeleteDialog(childId);
+        if (!viewer) openDeleteDialog(childId);
         return;
       }
 
       if (target.closest("[data-note-menu-panel] button")) setNoteMenu(false);
       if (editor.handleClick(target)) return;
       if (
-        tagPicker.handleClick(target) ||
+        ((!viewer || !target.closest("[data-note-tags-root]")) && tagPicker.handleClick(target)) ||
         list.handleClick(target) ||
         searchView.handleClick(target)
       )
@@ -815,7 +1181,7 @@ export class NotesPage {
       }
 
       if (target.closest("[data-delete-open]")) {
-        openDeleteDialog();
+        if (!viewer) openDeleteDialog();
         return;
       }
 

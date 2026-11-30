@@ -29,4 +29,5 @@ export const SAVE_STATUS: Record<SaveStatus, string> = {
   saving: "Сохраняется…",
   saved: "Сохранено",
   error: "Не сохранено",
+  conflict: "Заметка изменилась на сервере",
 };

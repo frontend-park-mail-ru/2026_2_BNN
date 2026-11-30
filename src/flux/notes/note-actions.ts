@@ -321,9 +321,38 @@ export async function updateNote(
   id: string,
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
-  const saved = await inCurrentSession(api.updateNote(id, data));
+  const baseline = notesStore.getState().notes.find((note) => note.id === id);
+  if (!baseline?.isLoaded || baseline.version === null) {
+    throw new ApiError("Загрузите актуальную версию заметки", 409);
+  }
+
+  const write = (version: number) =>
+    inCurrentSession(api.updateNote(id, { ...data, expected_version: version }));
+
+  let saved: Note;
+  try {
+    saved = await write(baseline.version);
+  } catch (error) {
+    if (!(error instanceof ApiError) || ![400, 409].includes(error.status)) throw error;
+
+    const latest = normalizeLoadedNote(await inCurrentSession(api.getNote(id)));
+    if (latest.version === null || latest.version <= baseline.version) throw error;
+
+    const unchanged = sameNoteContent(baseline, latest);
+    if (error.status === 400) {
+      if (!unchanged) throw new ApiError("Заметка изменилась на сервере", 409);
+      throw error;
+    }
+
+    const current = notesStore.getState().notes.find((note) => note.id === id);
+    if (!current || current.role === "viewer" || latest.role === "viewer" || !unchanged)
+      throw error;
+    saved = await write(latest.version);
+  }
   const previous = notesStore.getState().notes.find((note) => note.id === id);
+  if (!previous) return saved;
   const note = normalizeLoadedNote(saved);
+  if (previous.role !== baseline?.role) note.role = previous.role;
   if (!Array.isArray(saved.tags)) {
     const known = [...tagStore.getState().tags, ...(previous?.tags ?? [])];
     note.tags = data.tag_ids
@@ -387,4 +416,62 @@ export function setSaveStatus(status: SaveStatus): void {
  */
 function putNote(note: NoteStateItem): void {
   dispatcher.dispatch({ type: "notes/updated", note });
+}
+
+function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
+  return (
+    previous.title === note.title &&
+    previous.parentId === note.parentId &&
+    JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&
+    JSON.stringify(previous.tags) === JSON.stringify(note.tags)
+  );
+}
+
+export function applyNoteRole(id: string, role: NoteStateItem["role"]): void {
+  const previous = notesStore.getState().notes.find((note) => note.id === id);
+  if (previous && previous.role !== role) putNote({ ...copyNote(previous), role });
+}
+
+export function forgetNote(id: string): void {
+  dispatcher.dispatch({ type: "notes/deleted", id });
+  if ("caches" in window) {
+    void window.caches
+      .open("bnn-api")
+      .then((cache) => cache.delete(`/api/notes/${encodeURIComponent(id)}`, { ignoreVary: true }))
+      .catch(() => {});
+  }
+}
+
+export async function refreshNote(
+  id: string,
+  canApply: () => boolean,
+  requireNewerVersion = false
+): Promise<"updated" | "unchanged" | "deferred"> {
+  if (!canApply()) return "deferred";
+
+  const version = sessionVersion;
+  const revision = revisions.get(id) ?? 0;
+  const loaded = await api.getNote(id);
+
+  if (version !== sessionVersion || revision !== (revisions.get(id) ?? 0) || !canApply())
+    return "deferred";
+
+  const note = normalizeLoadedNote(loaded);
+  const previous = notesStore.getState().notes.find((item) => item.id === id);
+  if (requireNewerVersion && (note.version === null || note.version <= (previous?.version ?? 0))) {
+    throw new Error("Сервер не вернул более свежую версию заметки");
+  }
+  if (previous) {
+    if (previous.version !== null && (note.version === null || note.version < previous.version))
+      return "unchanged";
+    if (
+      previous.version === note.version &&
+      previous.role === note.role &&
+      sameNoteContent(previous, note)
+    )
+      return "unchanged";
+  }
+
+  putNote(note);
+  return "updated";
 }

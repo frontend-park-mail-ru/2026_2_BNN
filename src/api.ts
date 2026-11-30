@@ -139,6 +139,13 @@ function getErrorMessage(status: number, messages: Record<number, string>): stri
 /**
  * HTTP-клиент приложения.
  */
+export interface NoteCollaborator {
+  user_id: string;
+  login: string;
+  avatar_url: string | null;
+  role: "viewer" | "editor";
+}
+
 class Api {
   private readonly baseUrl: string;
   private refreshing: Promise<boolean> | null = null;
@@ -390,6 +397,49 @@ class Api {
     return notes ?? [];
   }
 
+  async getCollaborators(noteId: string): Promise<NoteCollaborator[]> {
+    const result = await this.request<{ items: NoteCollaborator[] }>(
+      `/api/notes/${encodeURIComponent(noteId)}/collaborators`
+    );
+    return result?.items ?? [];
+  }
+
+  async addCollaborator(
+    noteId: string,
+    login: string,
+    role: "viewer" | "editor" = "viewer"
+  ): Promise<void> {
+    await this.request(
+      `/api/notes/${encodeURIComponent(noteId)}/collaborators`,
+      {
+        method: "POST",
+        body: JSON.stringify({ login: login.trim(), role }),
+      },
+      {
+        400: "Проверьте логин и выбранные права. Пригласить себя нельзя.",
+        403: "Предоставлять доступ может только владелец заметки",
+        404: "Заметка или пользователь не найдены",
+      }
+    );
+  }
+
+  async removeCollaborator(noteId: string, userId: string): Promise<void> {
+    await this.request(
+      `/api/notes/${encodeURIComponent(noteId)}/collaborators/${encodeURIComponent(userId)}`,
+      { method: "DELETE" }
+    );
+  }
+
+  openNoteSocket(noteId: string): WebSocket {
+    const url = new URL(
+      `${this.baseUrl}/api/ws/notes/${encodeURIComponent(noteId)}`,
+      window.location.origin
+    );
+
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+
+    return new WebSocket(url);
+  }
   /**
    * Запрашивает заметки, отмеченные избранными.
    *
@@ -437,7 +487,7 @@ class Api {
    */
   async updateNote(
     id: string,
-    data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
+    data: { title: string; blocks: BlockInput[]; tag_ids?: string[]; expected_version: number }
   ): Promise<Note> {
     const note = await this.request<Note>(`/api/notes/${encodeURIComponent(id)}`, {
       method: "PUT",

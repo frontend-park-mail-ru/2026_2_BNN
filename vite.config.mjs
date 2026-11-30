@@ -13,7 +13,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' wss://brandnewnotes.ru",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -191,7 +191,7 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      "/api": "http://localhost:5458",
+      "/api": { target: "http://localhost:5458", ws: true },
       "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
@@ -199,7 +199,7 @@ export default defineConfig({
   preview: {
     port: 3000,
     proxy: {
-      "/api": "http://localhost:5458",
+      "/api": { target: "http://localhost:5458", ws: true },
       "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
