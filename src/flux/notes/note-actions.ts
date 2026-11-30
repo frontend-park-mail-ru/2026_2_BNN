@@ -6,6 +6,7 @@ import type { Tag } from "@/types/tag";
 import { notesStore } from "@/flux/notes/note-store";
 import { tagStore } from "@/flux/tags/tag-store";
 import { normalizeNote } from "@/flux/notes/note-mapper";
+import { getChecklistChanges } from "@/flux/notes/checklist-changes";
 import type { ReadonlyState } from "@/flux/base-store";
 
 const NOTES_LIMIT = 100;
@@ -113,6 +114,7 @@ async function inCurrentSession<T>(request: Promise<T>): Promise<T> {
 function loadError(error: unknown): LoadError {
   if (error instanceof ApiError) {
     if (error.status === 401) return "unauthorized";
+    if (error.status === 403) return "forbidden";
     if (error.status === 404 || error.status === 400) return "missing";
   }
   return isOfflineError(error) ? "offline" : "server";
@@ -322,32 +324,52 @@ export async function updateNote(
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
   const baseline = notesStore.getState().notes.find((note) => note.id === id);
-  if (!baseline?.isLoaded || baseline.version === null) {
-    throw new ApiError("Загрузите актуальную версию заметки", 409);
-  }
-
-  const write = (version: number) =>
-    inCurrentSession(api.updateNote(id, { ...data, expected_version: version }));
+  if (!baseline?.isLoaded || baseline.role === "viewer")
+    throw new ApiError("Заметка недоступна для редактирования", 403);
+  const write = (version: number, blocks: BlockInput[]) =>
+    inCurrentSession(api.updateNote(id, { ...data, blocks, expected_version: version }));
 
   let saved: Note;
   try {
-    saved = await write(baseline.version);
+    // У заметки из старого офлайн-кеша может ещё не быть версии.
+    if (baseline.version === null) throw new ApiError("Требуется сверка версии", 409);
+    saved = await write(baseline.version, data.blocks);
   } catch (error) {
     if (!(error instanceof ApiError) || ![400, 409].includes(error.status)) throw error;
+    const latest = await inCurrentSession(api.getNote(id));
+    const remoteBlocks = latest.blocks;
+    if (
+      typeof latest.version !== "number" ||
+      !Number.isSafeInteger(latest.version) ||
+      latest.version <= (baseline.version ?? 0) ||
+      latest.role === "viewer" ||
+      notesStore.getState().notes.find((note) => note.id === id)?.role === "viewer" ||
+      !remoteBlocks
+    )
+      throw error;
 
-    const latest = normalizeLoadedNote(await inCurrentSession(api.getNote(id)));
-    if (latest.version === null || latest.version <= baseline.version) throw error;
-
-    const unchanged = sameNoteContent(baseline, latest);
+    const metadataChanged =
+      (latest.parent_note_id ?? null) !== baseline.parentId ||
+      latest.title !== baseline.title ||
+      (data.tag_ids &&
+        latest.tags &&
+        JSON.stringify(latest.tags.map((t) => t.id).sort()) !==
+          JSON.stringify(baseline.tags.map((t) => t.id).sort()));
+    // MCP меняет checked. При других удалённых изменениях сохраняем черновик
+    // локально в редакторе и не перезаписываем неизвестные правки.
+    const changedChecks = getChecklistChanges(baseline.blocks, remoteBlocks);
+    if (metadataChanged || !changedChecks) throw new ApiError("Заметка изменилась на сервере", 409);
     if (error.status === 400) {
-      if (!unchanged) throw new ApiError("Заметка изменилась на сервере", 409);
+      if (changedChecks.size) throw new ApiError("Заметка изменилась на сервере", 409);
       throw error;
     }
-
-    const current = notesStore.getState().notes.find((note) => note.id === id);
-    if (!current || current.role === "viewer" || latest.role === "viewer" || !unchanged)
-      throw error;
-    saved = await write(latest.version);
+    const blocks = data.blocks.map((block) => {
+      if (!block.id || !changedChecks.has(block.id) || block.content.type !== "checklist")
+        return block;
+      const checked = changedChecks.get(block.id)!;
+      return { ...block, content: { ...block.content, checked } };
+    });
+    saved = await write(latest.version, blocks);
   }
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   if (!previous) return saved;
@@ -364,6 +386,15 @@ export async function updateNote(
   }
   putNote(note);
   return saved;
+}
+
+/** Применяет снимок после того, как редактор проверил его совместимость с черновиком. */
+export function receiveNoteSnapshot(snapshot: Note): void {
+  const current = notesStore.getState().notes.find((note) => note.id === snapshot.id);
+  if (!current || (snapshot.version ?? 0) <= (current.version ?? 0)) return;
+  const note = normalizeLoadedNote(snapshot);
+  if (current.role !== null) note.role = current.role;
+  putNote(note);
 }
 
 /**
@@ -418,6 +449,7 @@ function putNote(note: NoteStateItem): void {
   dispatcher.dispatch({ type: "notes/updated", note });
 }
 
+/** Сравнивает заголовок, родителя, блоки и теги. Версию и роль не учитывает. */
 function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
   return (
     previous.title === note.title &&
@@ -427,11 +459,23 @@ function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteState
   );
 }
 
+/**
+ * Меняет роль в уже загруженной заметке, не трогая текст.
+ *
+ * @param id Идентификатор заметки.
+ * @param role Новая роль с сервера.
+ */
 export function applyNoteRole(id: string, role: NoteStateItem["role"]): void {
   const previous = notesStore.getState().notes.find((note) => note.id === id);
   if (previous && previous.role !== role) putNote({ ...copyNote(previous), role });
 }
 
+/**
+ * Убирает заметку из store и из кэша service worker.
+ * На сервер запрос не отправляет: доступ уже отозван или заметку удалили.
+ *
+ * @param id Идентификатор заметки.
+ */
 export function forgetNote(id: string): void {
   dispatcher.dispatch({ type: "notes/deleted", id });
   if ("caches" in window) {
@@ -442,6 +486,14 @@ export function forgetNote(id: string): void {
   }
 }
 
+/**
+ * Заново читает заметку и кладёт её в store, если за время запроса её не сохранили локально.
+ *
+ * @param id Идентификатор заметки.
+ * @param canApply Проверка, что ответ ещё относится к открытому редактору.
+ * @param requireNewerVersion Требовать версию новее той, что уже в store.
+ * @returns `updated`, если store изменился, `unchanged`, если версия не новее, `deferred`, если ответ устарел.
+ */
 export async function refreshNote(
   id: string,
   canApply: () => boolean,

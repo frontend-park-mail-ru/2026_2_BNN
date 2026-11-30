@@ -4,6 +4,23 @@ import type { Tag, TagInput } from "@/types/tag";
 import type { Attachment } from "@/types/attachment";
 import { safeResourceUrl } from "@/utils/url";
 
+/** Токен, с которым ИИ-ассистент заходит в заметки через MCP. Сам токен сервер не отдаёт. */
+export interface ApiToken {
+  id: string;
+  name: string;
+  created_at: string;
+  /** `null`, если ассистент с этим токеном ещё не заходил. */
+  last_used_at: string | null;
+}
+
+/** Только что созданный токен. Поле `token` есть только в этом ответе. */
+export interface CreatedApiToken {
+  id: string;
+  name: string;
+  token: string;
+  created_at: string;
+}
+
 const DEFAULT_ERROR_MESSAGES: Record<number, string> = {
   400: "Проверьте введённые данные",
   401: "Нужно войти в аккаунт",
@@ -397,6 +414,12 @@ class Api {
     return notes ?? [];
   }
 
+  /**
+   * Участники заметки, кроме текущего пользователя.
+   *
+   * @param noteId Идентификатор заметки.
+   * @returns Список с логином, ролью и аватаром.
+   */
   async getCollaborators(noteId: string): Promise<NoteCollaborator[]> {
     const result = await this.request<{ items: NoteCollaborator[] }>(
       `/api/notes/${encodeURIComponent(noteId)}/collaborators`
@@ -404,6 +427,13 @@ class Api {
     return result?.items ?? [];
   }
 
+  /**
+   * Приглашает пользователя в заметку.
+   *
+   * @param noteId Идентификатор заметки.
+   * @param login Логин приглашаемого.
+   * @param role Права. По умолчанию только чтение.
+   */
   async addCollaborator(
     noteId: string,
     login: string,
@@ -423,6 +453,12 @@ class Api {
     );
   }
 
+  /**
+   * Забирает у пользователя доступ к заметке.
+   *
+   * @param noteId Идентификатор заметки.
+   * @param userId Идентификатор участника.
+   */
   async removeCollaborator(noteId: string, userId: string): Promise<void> {
     await this.request(
       `/api/notes/${encodeURIComponent(noteId)}/collaborators/${encodeURIComponent(userId)}`,
@@ -430,6 +466,13 @@ class Api {
     );
   }
 
+  /**
+   * Открывает WebSocket совместного редактирования.
+   * На `https` протокол `wss`, иначе `ws`. Сессия уходит кукой.
+   *
+   * @param noteId Идентификатор уже сохранённой заметки.
+   * @returns Соединение с `/api/ws/notes/{id}`.
+   */
   openNoteSocket(noteId: string): WebSocket {
     const url = new URL(
       `${this.baseUrl}/api/ws/notes/${encodeURIComponent(noteId)}`,
@@ -440,6 +483,50 @@ class Api {
 
     return new WebSocket(url);
   }
+  /**
+   * Токены для ИИ-ассистентов, сначала новые.
+   *
+   * @returns Список токенов без самих секретов.
+   */
+  async getApiTokens(): Promise<ApiToken[]> {
+    const tokens = await this.request<ApiToken[]>("/api/auth/api-tokens", { cache: "no-store" });
+    return tokens ?? [];
+  }
+
+  /**
+   * Создаёт токен для ИИ-ассистента.
+   *
+   * @param name Название, чтобы потом понять, где токен используется.
+   * @returns Токен с секретом. Секрет показывается один раз.
+   */
+  async createApiToken(name: string): Promise<CreatedApiToken> {
+    const token = await this.request<CreatedApiToken>(
+      "/api/auth/api-tokens",
+      { method: "POST", body: JSON.stringify({ name }) },
+      {
+        400: "Название от 1 до 64 символов",
+        409: "Уже 10 токенов. Отзовите ненужный и попробуйте снова",
+      }
+    );
+    if (!token) {
+      throw new ApiError("Не удалось создать токен", 500);
+    }
+    return token;
+  }
+
+  /**
+   * Отзывает токен. Ассистент с ним сразу теряет доступ.
+   *
+   * @param id Идентификатор токена.
+   */
+  async revokeApiToken(id: string): Promise<void> {
+    await this.request(
+      `/api/auth/api-tokens/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+      { 404: "Токен уже отозван" }
+    );
+  }
+
   /**
    * Запрашивает заметки, отмеченные избранными.
    *
@@ -504,10 +591,10 @@ class Api {
    * @param id Идентификатор заметки.
    * @returns Заметка в формате ответа сервера.
    */
-  async getNote(id: string | number): Promise<Note> {
+  async getNote(id: string | number, signal?: AbortSignal): Promise<Note> {
     const note = await this.request<Note>(
       `/api/notes/${encodeURIComponent(id)}`,
-      {},
+      { signal },
       {
         400: "Некорректный адрес заметки",
         404: "Заметка не найдена",

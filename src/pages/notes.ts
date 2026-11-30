@@ -3,6 +3,7 @@ import * as authActions from "@/flux/auth/auth-actions";
 import { authStore } from "@/flux/auth/auth-store";
 import type { ReadonlyState } from "@/flux/base-store";
 import type { NoteStateItem as Note } from "@/flux/notes/note-action-types";
+import { getChecklistChanges } from "@/flux/notes/checklist-changes";
 import * as noteActions from "@/flux/notes/note-actions";
 import { notesStore } from "@/flux/notes/note-store";
 import * as tagActions from "@/flux/tags/tag-actions";
@@ -18,7 +19,11 @@ import { mountNotesList } from "@/pages/notes/list";
 import { mountNotesSearch } from "@/pages/notes/search-controller";
 import { createTagPicker } from "@/pages/notes/tag-picker";
 import { mountProfile } from "@/pages/profile";
-import { connectNoteSocket } from "@/pages/notes/collaboration/socket";
+import {
+  connectNoteSocket,
+  isNoteSnapshot,
+  type NoteSnapshot,
+} from "@/pages/notes/collaboration/socket";
 import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
@@ -82,6 +87,8 @@ export class NotesPage {
       deleteDialog,
       toast,
     } = elements;
+    const sidebarTitle = page.querySelector<HTMLElement>("#sidebar-title");
+    const sectionLinks = page.querySelectorAll<HTMLAnchorElement>(".sidebar__nav a");
     if (context.path === "/profile") history.replaceState(null, "", "/notes");
     const openedNoteId = noteIdFor(context);
     if (openedNoteId && !context.params.id)
@@ -92,13 +99,11 @@ export class NotesPage {
     let frame = 0;
     let redirecting = false;
     let childToDelete: string | null = null;
+    let pendingSnapshot: NoteSnapshot | undefined;
     let noteSocket: ReturnType<typeof connectNoteSocket> | null = null;
     let socketNoteId: string | undefined;
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
-    let remotePending = false;
-    let remoteLoading = false;
-    let remoteVersion = 0;
     const events = new AbortController();
     const remoteCursors = createRemoteCursors(
       mainRegion,
@@ -241,6 +246,7 @@ export class NotesPage {
       onUnauthorized: goToLogin,
     });
     const destroyProfile = mountProfile(page, {
+      onUnauthorized: goToLogin,
       onLogout: () => {
         logoutDialog.hidden = false;
       },
@@ -275,15 +281,14 @@ export class NotesPage {
       isDeletingChild: () => instance.deleting && childToDelete !== null,
 
       /**
-       * Открывает другую заметку того же раздела, не уничтожая страницу.
+       * Меняет раздел или открытую заметку внутри смонтированной страницы.
        *
        * @param next Новый маршрут.
-       * @returns `false`, если раздел сменился или открыт диалог и нужен полный переход.
+       * @returns `false`, если состояние страницы требует полного перехода.
        */
       updateRoute(next) {
         if (
-          isFavoritesPath(next.path) !== isFavoritesPath(context.path) ||
-          !next.params.id ||
+          (!next.params.id && next.path !== "/notes/all" && next.path !== "/notes/favorites") ||
           redirecting ||
           instance.deleting ||
           page.querySelector(".modal:not([hidden])")
@@ -303,6 +308,15 @@ export class NotesPage {
         editor.resetSelection();
         setNoteMenu(false);
         const view = buildNotesView(context, editor.noteId);
+        if (sidebarTitle) sidebarTitle.textContent = view.sectionTitle;
+        for (const link of sectionLinks) {
+          const active = view.sections.some(
+            (section) => section.isActive && section.href === link.getAttribute("href")
+          );
+          link.classList.toggle("icon-button_active", active);
+          if (active) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        }
         const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
         const nav = mainRegion.querySelector<HTMLElement>(".notebook__nav");
 
@@ -319,6 +333,7 @@ export class NotesPage {
           content.scrollTop = 0;
           syncFavoriteButton();
           syncCollaborationButton();
+          syncSubnoteAccess();
           editor.syncReadOnly();
           observeBreadcrumbs();
           focusPendingTitle();
@@ -329,6 +344,7 @@ export class NotesPage {
         }
 
         list.render();
+        list.ensureDetails();
         syncNoteSocket();
         return true;
       },
@@ -358,10 +374,8 @@ export class NotesPage {
     mounted = instance;
 
     function closeNoteSocket(): void {
-      remoteVersion += 1;
       selfConnectionId = undefined;
-      remotePending = false;
-      remoteLoading = false;
+      pendingSnapshot = undefined;
       remoteCursors.clear();
       window.clearTimeout(cursorTimer);
       cursorTimer = undefined;
@@ -425,51 +439,6 @@ export class NotesPage {
         ) &&
         !(selection && !selection.isCollapsed && mainRegion.contains(selection.anchorNode))
       );
-    }
-
-    function requestRemoteRefresh(): void {
-      remotePending = true;
-      void refreshRemoteNote();
-    }
-
-    async function refreshRemoteNote(): Promise<void> {
-      const id = editor.noteId;
-      if (!remotePending || remoteLoading || !id || !canRefreshRemote()) return;
-
-      const version = remoteVersion;
-      const isCurrent = () => isActive() && remoteVersion === version && editor.noteId === id;
-      remotePending = false;
-      remoteLoading = true;
-
-      try {
-        const result = await noteActions.refreshNote(id, () => isCurrent() && canRefreshRemote());
-        if (!isCurrent()) return;
-
-        if (result === "deferred") {
-          remotePending = true;
-          if (canRefreshRemote()) schedulePage();
-          return;
-        }
-
-        if (result === "updated") renderRemoteContent(id);
-
-        if (remotePending) schedulePage();
-      } catch (error) {
-        if (!isCurrent()) return;
-
-        if (error instanceof ApiError && error.status === 401) {
-          void goToLogin();
-        } else if (error instanceof ApiError && [403, 404].includes(error.status)) {
-          if (!instance.deleting) {
-            closeUnavailableNote(id, "Заметка удалена или доступ к ней закрыт");
-          }
-        } else {
-          remotePending = true;
-          showToast("Не удалось загрузить изменения заметки", true);
-        }
-      } finally {
-        if (isCurrent()) remoteLoading = false;
-      }
     }
 
     function renderRemoteContent(id: string): void {
@@ -540,7 +509,11 @@ export class NotesPage {
       mainRegion.replaceChildren();
       noteActions.forgetNote(id);
       pendingToast = message;
-      history.replaceState(null, "", "/notes");
+      history.replaceState(
+        null,
+        "",
+        isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all"
+      );
       void router();
     }
 
@@ -550,6 +523,7 @@ export class NotesPage {
       if (
         !isActive() ||
         authStore.getState().status !== "authenticated" ||
+        !uiStore.getState().online ||
         !id ||
         id === "new" ||
         !getNote(id)?.isLoaded
@@ -566,7 +540,6 @@ export class NotesPage {
       noteSocket = connectNoteSocket(id, {
         onOpen: () => {
           scheduleCursor();
-          requestRemoteRefresh();
         },
         onDisconnect: () => {
           selfConnectionId = undefined;
@@ -601,9 +574,26 @@ export class NotesPage {
           }
 
           if (message.type === "note_snapshot" || message.type === "note_updated") {
-            requestRemoteRefresh();
+            const snapshot = message.payload;
+            if (!isNoteSnapshot(snapshot, id)) return;
+            const current = getNote(id);
+            if (snapshot.version < Math.max(current?.version ?? 0, pendingSnapshot?.version ?? 0))
+              return;
+            const role = snapshot.role;
+            if (role === "owner" || role === "editor" || role === "viewer") {
+              if (role === "viewer" && current?.role !== "viewer" && editor.hasPendingChanges())
+                noteActions.setSaveStatus("conflict");
+              noteActions.applyNoteRole(id, role);
+              editor.syncReadOnly();
+            }
+            if (snapshot.version > (pendingSnapshot?.version ?? 0)) {
+              pendingSnapshot = snapshot;
+              schedulePage();
+            }
             return;
           }
+
+          const currentUserId = authStore.getState().user?.id;
 
           if (message.type === "presence") {
             const payload = message.payload as {
@@ -617,13 +607,15 @@ export class NotesPage {
               for (const value of payload.participants) {
                 const participant = value as {
                   connection_id?: unknown;
+                  user_id?: unknown;
                   login?: unknown;
                   color?: unknown;
                   cursor?: unknown;
                 } | null;
                 if (
                   typeof participant?.connection_id !== "string" ||
-                  participant.connection_id === selfConnectionId
+                  participant.connection_id === selfConnectionId ||
+                  (currentUserId && participant.user_id === currentUserId)
                 )
                   continue;
                 if (participant.cursor && typeof participant.cursor === "object")
@@ -639,7 +631,12 @@ export class NotesPage {
           }
 
           const connection = message.connection_id;
-          if (!connection || connection === selfConnectionId) return;
+          if (
+            !connection ||
+            connection === selfConnectionId ||
+            (currentUserId && message.user_id === currentUserId)
+          )
+            return;
           if (message.type === "cursor_move") remoteCursors.update(connection, message.payload);
           if (message.type === "user_joined") scheduleCursor();
           if (message.type === "user_left") remoteCursors.remove(connection);
@@ -661,6 +658,44 @@ export class NotesPage {
     function syncCollaborationButton(): void {
       const button = mainRegion.querySelector<HTMLButtonElement>("[data-collaboration-open]");
       if (button) button.hidden = !canManageCollaboration();
+      const label = mainRegion.querySelector<HTMLElement>("[data-collaboration-role-label]");
+      if (!label) return;
+      const role = getNote(editor.noteId)?.role;
+      const text =
+        role === "editor"
+          ? "Доступ на редактирование"
+          : role === "viewer"
+            ? "Доступ на просмотр"
+            : "";
+      if (label.textContent !== text) label.textContent = text;
+      label.hidden = !text;
+    }
+
+    function syncSubnoteAccess(): void {
+      const state = notesStore.getState();
+      const links = mainRegion.querySelectorAll<HTMLAnchorElement>("[data-child-note-id]");
+      if (!links.length) return;
+
+      const availableIds = new Set(state.notes.map((note) => note.id));
+      for (const link of links) {
+        const childId = link.dataset.childNoteId;
+        if (!childId) continue;
+        // Права на родительскую заметку не определяют доступ к её подзаметкам.
+        const error = state.noteLoads[childId]?.error;
+        const unavailable =
+          error === "missing" || error === "forbidden" || !availableIds.has(childId);
+        if (unavailable) {
+          link.removeAttribute("href");
+          link.removeAttribute("data-link");
+          link.setAttribute("aria-disabled", "true");
+          link.title = "Нет доступа к подзаметке";
+        } else if (link.hasAttribute("aria-disabled")) {
+          link.href = "/notes/" + encodeURIComponent(childId);
+          link.setAttribute("data-link", "");
+          link.removeAttribute("aria-disabled");
+          link.removeAttribute("title");
+        }
+      }
     }
 
     /** Обновляет кнопку избранного по store: нажата, недоступна или ждёт повторной загрузки. */
@@ -722,6 +757,46 @@ export class NotesPage {
       ].join(":");
     }
 
+    /** Совмещает галочки с DOM черновика до смены версии заметки в Store. */
+    function applyPendingSnapshot(note: ReadonlyState<Note> | null): void {
+      const snapshot = pendingSnapshot;
+      if (!snapshot || !note || snapshot.id !== editor.noteId || snapshot.id !== note.id) return;
+      if (snapshot.version <= (note.version ?? 0)) {
+        pendingSnapshot = undefined;
+        return;
+      }
+      if (editor.isSaving() || instance.deleting) return;
+
+      const sameMetadata =
+        note.title === snapshot.title &&
+        note.parentId === (snapshot.parent_note_id ?? null) &&
+        note.tags.length === snapshot.tags.length &&
+        note.tags.every((tag, index) => {
+          const next = snapshot.tags[index];
+          return tag.id === next.id && tag.name === next.name && tag.color === next.color;
+        });
+      const changes = sameMetadata ? getChecklistChanges(note.blocks, snapshot.blocks) : null;
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      if (editorRendered && !changes && !canRefreshRemote()) return;
+
+      pendingSnapshot = undefined;
+      if (editorRendered && changes?.size) {
+        for (const block of mainRegion.querySelectorAll<HTMLElement>("[data-block-id]")) {
+          const checked = changes.get(block.dataset.blockId ?? "");
+          if (checked === undefined) continue;
+          const check = block.querySelector<HTMLInputElement>("[data-block-check]");
+          if (check) check.checked = checked;
+        }
+      }
+
+      noteActions.receiveNoteSnapshot(snapshot);
+      if (editorRendered && !changes && content) {
+        renderRemoteContent(snapshot.id);
+      } else if (!editorRendered) {
+        mainKey = "";
+      }
+    }
+
     /**
      * Реагирует на store: уводит на логин, подставляет приветственную заметку
      * и рисует редактор, пока он ещё не смонтирован.
@@ -746,6 +821,7 @@ export class NotesPage {
       }
 
       const id = instance.noteId;
+      applyPendingSnapshot(getNote(id));
       const note = getNote(id);
       const load = id ? state.noteLoads[id] : undefined;
       if (load?.error === "missing" && !instance.deleting) {
@@ -770,12 +846,12 @@ export class NotesPage {
 
       syncFavoriteButton();
       syncCollaborationButton();
+      syncSubnoteAccess();
       editor.syncReadOnly();
       if (getNote(id)?.role === "viewer") tagPicker.close();
 
       syncNoteSocket();
       scheduleCursor();
-      void refreshRemoteNote();
       if (
         state.status === "ready" &&
         id &&
@@ -823,6 +899,7 @@ export class NotesPage {
       const ui = uiStore.getState();
       if (online !== ui.online) {
         online = ui.online;
+        syncNoteSocket();
         if (online) onOnline();
         else onOffline();
       }

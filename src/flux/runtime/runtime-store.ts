@@ -24,6 +24,11 @@ class RuntimeConfigStore extends BaseStore<{
     });
   }
 
+  /**
+   * Заменяет снимок флагов. `null` сбрасывает его при выходе из аккаунта.
+   *
+   * @param snapshot Новый снимок или пустое состояние.
+   */
   replace(snapshot: RuntimeSnapshot | null): void {
     if (
       this.state.snapshot === snapshot &&
@@ -83,6 +88,12 @@ class RuntimeConfigStore extends BaseStore<{
     this.emit();
   }
 
+  /**
+   * Читает, можно ли грузить вложения и какой у них предел размера.
+   * До прихода снимка загрузка разрешена, предел 10 МБ.
+   *
+   * @returns Флаг и лимит в байтах.
+   */
   getAttachmentPolicy(): { uploadEnabled: boolean; maxFileSizeBytes: number } {
     const { snapshot, attachmentUploadDenied } = this.getState();
     const enabled = snapshot?.flags.backend?.["attachments.upload_enabled"];

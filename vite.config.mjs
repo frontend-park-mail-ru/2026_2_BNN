@@ -191,7 +191,9 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      "/api": { target: "http://localhost:5458", ws: true },
+      "/api/ws": { target: "http://localhost:5458", ws: true },
+      "/api": "http://localhost:5458",
+      "/mcp": "http://localhost:5458",
       "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },
@@ -199,7 +201,9 @@ export default defineConfig({
   preview: {
     port: 3000,
     proxy: {
-      "/api": { target: "http://localhost:5458", ws: true },
+      "/api/ws": { target: "http://localhost:5458", ws: true },
+      "/api": "http://localhost:5458",
+      "/mcp": "http://localhost:5458",
       "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
     },

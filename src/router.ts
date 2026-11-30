@@ -83,7 +83,11 @@ function matchRoute(pattern: string, path: string): Record<string, string> | nul
     const pathPart = pathParts[i];
 
     if (patternPart.startsWith(":")) {
-      params[patternPart.slice(1)] = decodeURIComponent(pathPart);
+      try {
+        params[patternPart.slice(1)] = decodeURIComponent(pathPart);
+      } catch {
+        return null;
+      }
     } else if (patternPart !== pathPart) {
       return null;
     }
@@ -207,13 +211,27 @@ export async function navigate(url: string): Promise<void> {
  */
 export function setupLinkHandling(): void {
   document.addEventListener("click", (event: MouseEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     const target = event.target;
     if (!(target instanceof Element)) {
       return;
     }
 
     const link = target.closest("a[data-link]");
-    if (!link) {
+    if (
+      !(link instanceof HTMLAnchorElement) ||
+      link.hasAttribute("download") ||
+      (link.target && link.target !== "_self") ||
+      link.origin !== location.origin
+    ) {
       return;
     }
 

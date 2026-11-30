@@ -1,3 +1,9 @@
+/**
+ * Меню «Поделиться»: Telegram, VK и WhatsApp открывают ссылку на уже сохранённую заметку.
+ *
+ * @param options Страница, id и название заметки, тост.
+ * @returns Закрытие меню и снятие обработчиков.
+ */
 export function mountShareMenu(options: {
   page: HTMLElement;
   getNoteId: () => string | undefined;

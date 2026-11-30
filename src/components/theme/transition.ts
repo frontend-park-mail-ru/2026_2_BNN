@@ -1,5 +1,12 @@
 let themeTransitionRunning = false;
 
+/**
+ * Меняет тему кругом от кнопки. Без View Transitions и при `prefers-reduced-motion` применяет тему сразу.
+ *
+ * @param button Кнопка, из центра которой расходится круг.
+ * @param theme Тема после перехода.
+ * @param apply Красит страницу в новую тему.
+ */
 export async function transitionTheme(
   button: Element,
   theme: "light" | "dark",
@@ -48,9 +55,7 @@ export async function transitionTheme(
           easing: "ease-in-out",
           fill: "forwards",
           pseudoElement:
-            theme === "light"
-              ? "::view-transition-new(theme-page)"
-              : "::view-transition-old(theme-page)",
+            theme === "light" ? "::view-transition-new(root)" : "::view-transition-old(root)",
         }
       );
 

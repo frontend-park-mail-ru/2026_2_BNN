@@ -1,32 +1,26 @@
-@mixin circle($page) {
+@mixin circle {
   :root[data-theme-transition="circle"] {
-    view-transition-name: none;
-
-    #{$page} {
-      view-transition-name: theme-page;
-    }
-
-    &::view-transition-old(theme-page),
-    &::view-transition-new(theme-page) {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
       animation: none;
       mix-blend-mode: normal;
     }
 
-    &::view-transition-old(theme-page) {
+    &::view-transition-old(root) {
       z-index: 2;
     }
 
-    &::view-transition-new(theme-page) {
+    &::view-transition-new(root) {
       z-index: 1;
     }
   }
 
   :root[data-theme="light"][data-theme-transition="circle"] {
-    &::view-transition-old(theme-page) {
+    &::view-transition-old(root) {
       z-index: 1;
     }
 
-    &::view-transition-new(theme-page) {
+    &::view-transition-new(root) {
       z-index: 2;
     }
   }

@@ -1,3 +1,5 @@
+import { createAiAccess } from "@/pages/profile/ai-access";
+import { showToast } from "@/flux/ui/ui-actions";
 import { api } from "@/api";
 import { authStore } from "@/flux/auth/auth-store";
 import * as profileActions from "@/flux/profile/profile-actions";
@@ -11,6 +13,7 @@ const ONLINECONF_PATH = "/onlineconf/";
 
 /** Данные страницы, которые диалогу профиля сам store не отдаёт. */
 export interface ProfileOptions {
+  onUnauthorized: () => Promise<void>;
   onLogout: () => void;
 }
 
@@ -29,6 +32,11 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
   const password = mountPasswordForm(dialog);
   const twoFactor = mountTwoFactorForm(dialog);
   const avatar = mountAvatarForm(dialog);
+  const aiAccess = createAiAccess(dialog, {
+    showToast: (message, ok = true) => showToast(message, !ok),
+    onUnauthorized: () => void options.onUnauthorized(),
+  });
+  let aiOpen = false;
   const onlineconfButton = dialog.querySelector<HTMLButtonElement>("[data-profile-onlineconf]");
 
   let disposed = false;
@@ -129,6 +137,12 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
     }
 
     showProfileView(dialog, state.view);
+    const shouldShowAi = state.open && state.view === "aiAccess";
+    if (aiOpen !== shouldShowAi) {
+      aiOpen = shouldShowAi;
+      if (aiOpen) void aiAccess.open();
+      else aiAccess.reset();
+    }
     password.render();
     twoFactor.render();
     avatar.render();
@@ -168,6 +182,11 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
         profileActions.showView("menu");
         return;
       }
+      if (aiAccess.handleClick(target)) return;
+      if (target.closest("[data-profile-ai]")) {
+        profileActions.showView("aiAccess");
+        return;
+      }
 
       if (onlineconfButton && !onlineconfButton.hidden && onlineconfButton.contains(target)) {
         window.location.assign(ONLINECONF_PATH);
@@ -187,6 +206,16 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
         profileActions.closeProfile();
         options.onLogout();
       }
+    },
+    { signal: events.signal }
+  );
+  dialog.addEventListener(
+    "submit",
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.dataset.profileForm !== "aiToken") return;
+      event.preventDefault();
+      void aiAccess.handleSubmit(form);
     },
     { signal: events.signal }
   );
@@ -211,6 +240,7 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
     password.destroy();
     twoFactor.destroy();
     avatar.destroy();
+    aiAccess.reset();
     profileActions.closeProfile();
   };
 }

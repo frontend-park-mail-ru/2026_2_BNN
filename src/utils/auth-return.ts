@@ -2,6 +2,12 @@ const RETURN_NOTE_KEY = "bnn:return-note";
 const NOTE_PATH = /^\/notes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let memoryPath: string | null = null;
 
+/**
+ * Запоминает адрес заметки, чтобы после входа вернуть пользователя сюда.
+ * Чужой путь стирает сохранённый.
+ *
+ * @param path Адрес вида `/notes/{uuid}`.
+ */
 export function rememberNotePath(path: string): void {
   memoryPath = NOTE_PATH.test(path) ? path : null;
   try {
@@ -12,6 +18,11 @@ export function rememberNotePath(path: string): void {
   }
 }
 
+/**
+ * Забирает сохранённый адрес и сразу его забывает.
+ *
+ * @returns Путь заметки или `/notes`, если сохранённого адреса нет.
+ */
 export function takeNotePath(): string {
   let path = memoryPath;
   try {

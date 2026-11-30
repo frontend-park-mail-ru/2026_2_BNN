@@ -1,5 +1,35 @@
 import { api, ApiError } from "@/api";
 
+import type { Note } from "@/types/note";
+
+/** Снимок заметки, в котором редактору хватает блоков, тегов и версии. */
+export type NoteSnapshot = Note & Required<Pick<Note, "blocks" | "tags" | "version">>;
+
+/** Проверяет поля снимка, которые читает редактор. */
+export function isNoteSnapshot(value: unknown, id: string): value is NoteSnapshot {
+  if (!value || typeof value !== "object") return false;
+  const note = value as Partial<NoteSnapshot>;
+  return (
+    note.id === id &&
+    typeof note.title === "string" &&
+    typeof note.version === "number" &&
+    Number.isSafeInteger(note.version) &&
+    note.version > 0 &&
+    Array.isArray(note.blocks) &&
+    note.blocks.every(
+      (block) =>
+        typeof block?.id === "string" &&
+        typeof block.content?.type === "string" &&
+        typeof block.content.text === "string"
+    ) &&
+    Array.isArray(note.tags) &&
+    note.tags.every(
+      (tag) =>
+        typeof tag?.id === "string" && typeof tag.name === "string" && typeof tag.color === "string"
+    )
+  );
+}
+
 const TYPES = [
   "note_snapshot",
   "note_updated",
@@ -14,6 +44,7 @@ const TYPES = [
   "session_expired",
 ] as const;
 
+/** Сообщение сервера по сокету заметки. Чужой `note_id` и неизвестный `type` отбрасываются. */
 export interface NoteSocketMessage {
   type: (typeof TYPES)[number];
   note_id: string;
@@ -22,6 +53,7 @@ export interface NoteSocketMessage {
   payload?: unknown;
 }
 
+/** Позиция каретки, которую клиент отправляет как `cursor_move`. */
 export interface NoteCursor {
   version: number;
   block_id: string;
@@ -57,6 +89,14 @@ function parseMessage(data: unknown, noteId: string): NoteSocketMessage | null {
   };
 }
 
+/**
+ * Держит сокет одной заметки и переподключается с паузой от 1 до 30 секунд.
+ * Перед повтором проверяет доступ. 401, 403 и 404 повтор останавливают.
+ *
+ * @param noteId Идентификатор заметки.
+ * @param options Разбор сообщений, потеря доступа и обрыв.
+ * @returns Отправка курсора и закрытие. После `close` новых попыток нет.
+ */
 export function connectNoteSocket(
   noteId: string,
   options: {
@@ -70,43 +110,66 @@ export function connectNoteSocket(
   let socket: WebSocket | null = null;
   let timer: number | undefined;
   let retryDelay = 1000;
+  let listeners: AbortController | undefined;
+  const lifetime = new AbortController();
 
   function retry(): void {
     if (stopped) return;
 
-    timer = window.setTimeout(() => void connect(), retryDelay);
+    timer = window.setTimeout(() => void connect(true), retryDelay);
     retryDelay = Math.min(retryDelay * 2, 30000);
   }
 
-  async function connect(): Promise<void> {
+  async function connect(checkAccess = false): Promise<void> {
     try {
-      await api.getNote(noteId);
+      if (checkAccess) await api.getNote(noteId, lifetime.signal);
 
       if (stopped) return;
 
       const current = api.openNoteSocket(noteId);
+      const events = new AbortController();
+      listeners = events;
       socket = current;
 
-      current.addEventListener("open", () => {
-        retryDelay = 1000;
-        options.onOpen?.();
-      });
+      current.addEventListener(
+        "open",
+        () => {
+          options.onOpen?.();
+        },
+        { signal: events.signal }
+      );
 
-      current.addEventListener("message", (event) => {
-        if (stopped || socket !== current) return;
+      current.addEventListener(
+        "message",
+        (event) => {
+          if (stopped || socket !== current) return;
 
-        const message = parseMessage(event.data, noteId);
+          const message = parseMessage(event.data, noteId);
 
-        if (message) options.onMessage(message);
-      });
+          if (!message) return;
+          if (message.type === "session_expired") {
+            current.close();
+            return;
+          }
+          if (message.type === "note_snapshot") retryDelay = 1000;
+          options.onMessage(message);
+        },
+        { signal: events.signal }
+      );
 
-      current.addEventListener("close", () => {
-        if (stopped || socket !== current) return;
+      current.addEventListener(
+        "close",
+        () => {
+          events.abort();
+          if (stopped || socket !== current) return;
 
-        socket = null;
-        options.onDisconnect?.();
-        retry();
-      });
+          socket = null;
+          listeners = undefined;
+          options.onDisconnect?.();
+          retry();
+        },
+        { once: true, signal: events.signal }
+      );
     } catch (error) {
       if (stopped) return;
 
@@ -131,6 +194,9 @@ export function connectNoteSocket(
     },
     close(): void {
       stopped = true;
+      lifetime.abort();
+      listeners?.abort();
+      listeners = undefined;
       window.clearTimeout(timer);
       socket?.close();
       socket = null;

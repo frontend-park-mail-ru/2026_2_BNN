@@ -419,3 +419,98 @@
   color: $error;
   border-color: $error;
 }
+
+.modal__card_profile:has(.ai-access:not([hidden])) {
+  max-height: calc(100dvh - 32px);
+
+  .profile__top {
+    flex-shrink: 0;
+  }
+
+  .ai-access {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent;
+    padding-inline-end: 12px;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+}
+
+.ai-access {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // display: flex и классы profile-form перебивают атрибут hidden.
+  &[hidden],
+  [hidden] {
+    display: none !important;
+  }
+
+  &__create {
+    margin-top: 0;
+  }
+
+  &__secret {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  &__warning {
+    font-weight: 600;
+  }
+
+  &__code {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(127, 127, 127, 0.12);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__info {
+    min-width: 0;
+  }
+
+  &__name {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  &__meta {
+    margin: 4px 0 0;
+    font-size: 13px;
+    opacity: 0.7;
+  }
+}

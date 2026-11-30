@@ -27,6 +27,14 @@ function readPosition(value: unknown): CursorPosition | undefined {
   return { blockId: data.block_id, offset: data.offset };
 }
 
+/**
+ * Рисует чужие каретки поверх текста заметки.
+ * Курсор виден, только пока версия заметки совпадает с его версией.
+ *
+ * @param mainRegion Область открытой заметки.
+ * @param getVersion Текущая версия в редакторе.
+ * @returns Обновление, удаление и снятие слоя.
+ */
 export function createRemoteCursors(mainRegion: HTMLElement, getVersion: () => number | null) {
   const cursors = new Map<string, RemoteCursor>();
   const events = new AbortController();

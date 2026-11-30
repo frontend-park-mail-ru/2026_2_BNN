@@ -31,6 +31,10 @@ function isRuntimeSnapshot(value: unknown): value is RuntimeSnapshot {
   );
 }
 
+/**
+ * Запрашивает снимок флагов и конфигов. Более старая ревизия и чужой пользователь отбрасываются.
+ * Пока предыдущий запрос не закончился, новый не стартует.
+ */
 export async function refreshRuntime(): Promise<void> {
   const userId = currentUserId;
   if (!userId || pending) return;
@@ -77,6 +81,10 @@ function syncRuntimeSession(): void {
   }
 }
 
+/**
+ * Начинает опрос runtime раз в 15 секунд для текущего пользователя.
+ * Повторный вызов ничего не делает. Смена сессии сбрасывает снимок.
+ */
 export function initRuntime(): void {
   if (initialized) return;
   initialized = true;
