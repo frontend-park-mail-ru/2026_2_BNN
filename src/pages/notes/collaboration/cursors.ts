@@ -1,15 +1,33 @@
 import { rangeRect } from "@/pages/notes/editor/caret";
 
-interface RemoteCursor {
+interface CursorPosition {
   blockId: string;
   offset: number;
+}
+
+interface RemoteCursor {
+  position: CursorPosition;
+  version: number;
+
   marker: HTMLElement;
   label: HTMLElement;
   highlights: HTMLElement;
-  selection?: { start: number; end: number };
+  anchor?: CursorPosition;
 }
 
-export function createRemoteCursors(mainRegion: HTMLElement) {
+function readPosition(value: unknown): CursorPosition | undefined {
+  const data = value as { block_id?: unknown; offset?: unknown } | null;
+  if (
+    typeof data?.block_id !== "string" ||
+    typeof data.offset !== "number" ||
+    !Number.isSafeInteger(data.offset) ||
+    data.offset < 0
+  )
+    return undefined;
+  return { blockId: data.block_id, offset: data.offset };
+}
+
+export function createRemoteCursors(mainRegion: HTMLElement, getVersion: () => number | null) {
   const cursors = new Map<string, RemoteCursor>();
   const events = new AbortController();
   const layer = document.createElement("div");
@@ -61,15 +79,17 @@ export function createRemoteCursors(mainRegion: HTMLElement) {
     for (const cursor of cursors.values()) {
       cursor.highlights.replaceChildren();
 
-      const text = mainRegion.querySelector<HTMLElement>(
-        `[data-block-id="${CSS.escape(cursor.blockId)}"] [data-block-text]`
-      );
-
-      const caret = text ? rangeAt(text, cursor.offset) : null;
-      const rect = caret && text ? (rangeRect(caret) ?? text.getBoundingClientRect()) : null;
+      const blockRange = (position: CursorPosition) => {
+        const text = mainRegion.querySelector<HTMLElement>(
+          `[data-block-id="${CSS.escape(position.blockId)}"] [data-block-text]`
+        );
+        return text ? rangeAt(text, position.offset) : null;
+      };
+      const caret = cursor.version === getVersion() ? blockRange(cursor.position) : null;
+      const rect = caret ? rangeRect(caret) : null;
 
       cursor.marker.hidden = !rect;
-      if (!rect || !text) continue;
+      if (!rect || !caret) continue;
 
       Object.assign(cursor.marker.style, {
         left: `${rect.left - left}px`,
@@ -77,12 +97,12 @@ export function createRemoteCursors(mainRegion: HTMLElement) {
         height: `${rect.height}px`,
       });
 
-      if (!cursor.selection) continue;
-
-      const start = rangeAt(text, cursor.selection.start);
-      const end = rangeAt(text, cursor.selection.end);
-      if (!start || !end) continue;
-
+      const anchor = cursor.anchor ? blockRange(cursor.anchor) : null;
+      if (!anchor) continue;
+      const [start, end] =
+        anchor.compareBoundaryPoints(Range.START_TO_START, caret) <= 0
+          ? [anchor, caret]
+          : [caret.cloneRange(), anchor];
       start.setEnd(end.startContainer, end.startOffset);
 
       for (const selectionRect of start.getClientRects()) {
@@ -132,13 +152,10 @@ export function createRemoteCursors(mainRegion: HTMLElement) {
     update(userId: string, payload: unknown): void {
       if (!payload || typeof payload !== "object") return;
       const data = payload as Record<string, unknown>;
-      if (
-        typeof data.block_id !== "string" ||
-        typeof data.offset !== "number" ||
-        !Number.isSafeInteger(data.offset) ||
-        data.offset < 0
-      )
+      const position = readPosition(data.focus) ?? readPosition(data);
+      if (!position || typeof data.version !== "number" || !Number.isSafeInteger(data.version))
         return;
+      const version = data.version;
 
       let cursor = cursors.get(userId);
       if (!cursor) {
@@ -156,33 +173,22 @@ export function createRemoteCursors(mainRegion: HTMLElement) {
 
         const colors = ["#73b0ff", "#b9a0ef", "#79c6a5", "#e2c27b"];
         const hash = [...userId].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-        const color = colors[hash % colors.length];
+        const color =
+          typeof data.color === "string" && /^#[0-9a-f]{6}$/i.test(data.color)
+            ? data.color
+            : colors[hash % colors.length];
 
         marker.style.setProperty("--cursor-color", color);
         highlights.style.setProperty("--cursor-color", color);
 
-        cursor = { marker, label, highlights, blockId: data.block_id, offset: data.offset };
+        cursor = { marker, label, highlights, position, version };
         cursors.set(userId, cursor);
       }
 
-      cursor.blockId = data.block_id;
-      cursor.offset = data.offset;
-      cursor.selection = undefined;
+      cursor.position = position;
+      cursor.version = version;
+      cursor.anchor = readPosition(data.anchor);
 
-      if (data.selection && typeof data.selection === "object") {
-        const bounds = data.selection as Record<string, unknown>;
-
-        if (
-          typeof bounds.start === "number" &&
-          typeof bounds.end === "number" &&
-          Number.isSafeInteger(bounds.start) &&
-          Number.isSafeInteger(bounds.end) &&
-          bounds.start >= 0 &&
-          bounds.end > bounds.start
-        ) {
-          cursor.selection = { start: bounds.start, end: bounds.end };
-        }
-      }
       cursor.label.textContent =
         typeof data.user_name === "string" && data.user_name
           ? data.user_name.slice(0, 40)

@@ -51,10 +51,10 @@ export function createEditorPersistence(options: {
       // Обновляем только id отправленных узлов, не заменяя введённый за время запроса текст.
       applyBlockIds(elements, saved.blocks ?? []);
       for (const element of skipped) element.removeAttribute("data-block-id");
-      if (options.isActive()) noteActions.setSaveStatus("saved");
+      if (options.isActive() && !hasConflict()) noteActions.setSaveStatus("saved");
       return true;
     } catch (error) {
-      if (options.isActive()) {
+      if (options.isActive() && !hasConflict()) {
         noteActions.setSaveStatus(
           error instanceof ApiError && error.status === 409 ? "conflict" : "error"
         );

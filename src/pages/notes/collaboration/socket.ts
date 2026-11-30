@@ -1,17 +1,33 @@
 import { api, ApiError } from "@/api";
 
+const TYPES = [
+  "note_snapshot",
+  "note_updated",
+  "cursor_move",
+  "presence",
+  "user_joined",
+  "user_left",
+  "user_updated",
+  "access_changed",
+  "access_revoked",
+  "note_deleted",
+  "session_expired",
+] as const;
+
 export interface NoteSocketMessage {
-  type: "note_updated" | "cursor_move" | "user_joined" | "user_left";
+  type: (typeof TYPES)[number];
   note_id: string;
   user_id?: string;
+  connection_id?: string;
   payload?: unknown;
 }
 
 export interface NoteCursor {
+  version: number;
   block_id: string;
   offset: number;
-  selection?: { start: number; end: number };
-  user_name: string;
+  anchor?: { block_id: string; offset: number };
+  focus?: { block_id: string; offset: number };
 }
 
 function parseMessage(data: unknown, noteId: string): NoteSocketMessage | null {
@@ -29,21 +45,14 @@ function parseMessage(data: unknown, noteId: string): NoteSocketMessage | null {
 
   const message = value as Record<string, unknown>;
 
-  if (
-    message.note_id !== noteId ||
-    (message.user_id !== undefined && typeof message.user_id !== "string") ||
-    (message.type !== "note_updated" &&
-      message.type !== "cursor_move" &&
-      message.type !== "user_joined" &&
-      message.type !== "user_left")
-  ) {
-    return null;
-  }
+  const type = TYPES.find((item) => item === message.type);
+  if (message.note_id !== noteId || !type) return null;
 
   return {
-    type: message.type,
+    type,
     note_id: noteId,
-    user_id: message.user_id,
+    user_id: typeof message.user_id === "string" ? message.user_id : undefined,
+    connection_id: typeof message.connection_id === "string" ? message.connection_id : undefined,
     payload: message.payload,
   };
 }
