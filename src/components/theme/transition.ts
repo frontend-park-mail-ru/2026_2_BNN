@@ -49,8 +49,8 @@ export async function transitionTheme(
           fill: "forwards",
           pseudoElement:
             theme === "light"
-              ? "::view-transition-new(theme-page)"
-              : "::view-transition-old(theme-page)",
+              ? "::view-transition-new(root)"
+              : "::view-transition-old(root)",
         }
       );
 

@@ -36,9 +36,13 @@ export interface BlockInput {
   content: BlockContent;
 }
 
+export type NoteRole = "owner" | "editor" | "viewer";
+
 /** Заметка в формате ответа бэкенда. */
 export interface Note {
   id: string;
+  version?: number;
+  role?: NoteRole;
   parent_note_id?: string | null;
   title: string;
   blocks?: NoteBlock[];
@@ -46,5 +50,4 @@ export interface Note {
   tags?: Tag[];
   created_at: string;
   updated_at: string;
-  version: number;
 }

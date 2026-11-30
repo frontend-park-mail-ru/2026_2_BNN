@@ -5,6 +5,7 @@ import { SignupPage } from "@/pages/signup";
 import { NotFoundPage } from "@/pages/notfound";
 import { returnToOnlineconf } from "@/utils/onlineconf-return";
 import { ensureAuth } from "@/flux/auth/auth-actions";
+import { rememberNotePath, takeNotePath } from "@/utils/auth-return";
 
 /** Данные текущего маршрута, которые страница получает от роутера. */
 export interface PageContext {
@@ -119,19 +120,30 @@ export async function router(): Promise<void> {
   if (matchedRoute?.auth) {
     const ok = await ensureAuth();
     if (thisRender !== renderId) return;
+
     if (!ok) {
+      rememberNotePath(path);
       await navigate("/login");
       return;
     }
     if (returnToOnlineconf()) return;
+
+    if (path === "/" || path === "/notes") {
+      const target = takeNotePath();
+      if (target !== "/notes") {
+        await navigate(target);
+        return;
+      }
+    }
   }
 
   if (matchedRoute?.guest) {
     const ok = await ensureAuth();
     if (thisRender !== renderId) return;
+
     if (ok) {
       if (returnToOnlineconf()) return;
-      await navigate("/notes");
+      await navigate(takeNotePath());
       return;
     }
   }

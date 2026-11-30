@@ -453,7 +453,7 @@ button {
   color: var(--bg);
 }
 
-@include theme-transition.circle(".onlineconf");
+@include theme-transition.circle;
 
 .catalog {
   &__filters,

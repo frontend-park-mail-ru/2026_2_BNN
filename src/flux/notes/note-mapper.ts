@@ -13,7 +13,12 @@ export function normalizeNote(note: ApiNote): Note {
 
   return {
     id: note.id,
-    version: Number.isSafeInteger(note.version) && note.version > 0 ? note.version : null,
+    version:
+      typeof note.version === "number" && Number.isSafeInteger(note.version) && note.version > 0
+        ? note.version
+        : null,
+    role:
+      note.role === "owner" || note.role === "editor" || note.role === "viewer" ? note.role : null,
     parentId: note.parent_note_id ?? null,
     title: title,
     blocks: blocks,

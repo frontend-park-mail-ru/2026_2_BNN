@@ -84,6 +84,7 @@ function createDraft(): Note {
   return {
     id: "new",
     version: null,
+    role: null,
     parentId: null,
     title: "",
     blocks: [],
@@ -274,5 +275,6 @@ export function buildNotesView(
     hasAncestors: breadcrumbs.length > 1,
     isAllNotes: context.path === "/notes/all",
     saveStatus: SAVE_STATUS[state.saveStatus],
+    hasSaveConflict: state.saveStatus === "conflict",
   };
 }

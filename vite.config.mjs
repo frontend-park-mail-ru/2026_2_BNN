@@ -13,7 +13,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' wss://brandnewnotes.ru",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

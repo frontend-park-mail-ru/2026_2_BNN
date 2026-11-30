@@ -323,7 +323,8 @@ export async function updateNote(
   data: { title: string; blocks: BlockInput[]; tag_ids?: string[] }
 ): Promise<Note> {
   const baseline = notesStore.getState().notes.find((note) => note.id === id);
-  if (!baseline) throw new Error("Неизвестна версия заметки");
+  if (!baseline?.isLoaded || baseline.role === "viewer")
+    throw new ApiError("Заметка недоступна для редактирования", 403);
   const write = (version: number, blocks: BlockInput[]) =>
     inCurrentSession(api.updateNote(id, { ...data, blocks, expected_version: version }));
 
@@ -333,26 +334,34 @@ export async function updateNote(
     if (baseline.version === null) throw new ApiError("Требуется сверка версии", 409);
     saved = await write(baseline.version, data.blocks);
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 409) throw error;
+    if (!(error instanceof ApiError) || ![400, 409].includes(error.status)) throw error;
     const latest = await inCurrentSession(api.getNote(id));
     const remoteBlocks = latest.blocks;
     if (
+      typeof latest.version !== "number" ||
       !Number.isSafeInteger(latest.version) ||
-      latest.version <= 0 ||
-      !remoteBlocks ||
-      remoteBlocks.length !== baseline.blocks.length ||
+      latest.version <= (baseline.version ?? 0) ||
+      latest.role === "viewer" ||
+      notesStore.getState().notes.find((note) => note.id === id)?.role === "viewer" ||
+      !remoteBlocks
+    )
+      throw error;
+
+    const metadataChanged =
+      (latest.parent_note_id ?? null) !== baseline.parentId ||
       latest.title !== baseline.title ||
       (data.tag_ids &&
         latest.tags &&
         JSON.stringify(latest.tags.map((t) => t.id).sort()) !==
-          JSON.stringify(baseline.tags.map((t) => t.id).sort()))
-    )
-      throw error;
-
+          JSON.stringify(baseline.tags.map((t) => t.id).sort()));
     // MCP меняет checked. При других удалённых изменениях сохраняем черновик
     // локально в редакторе и не перезаписываем неизвестные правки.
     const changedChecks = getChecklistChanges(baseline.blocks, remoteBlocks);
-    if (!changedChecks) throw error;
+    if (metadataChanged || !changedChecks) throw new ApiError("Заметка изменилась на сервере", 409);
+    if (error.status === 400) {
+      if (changedChecks.size) throw new ApiError("Заметка изменилась на сервере", 409);
+      throw error;
+    }
     const blocks = data.blocks.map((block) => {
       if (!block.id || !changedChecks.has(block.id) || block.content.type !== "checklist")
         return block;
@@ -362,7 +371,9 @@ export async function updateNote(
     saved = await write(latest.version, blocks);
   }
   const previous = notesStore.getState().notes.find((note) => note.id === id);
+  if (!previous) return saved;
   const note = normalizeLoadedNote(saved);
+  if (previous.role !== baseline?.role) note.role = previous.role;
   if (!Array.isArray(saved.tags)) {
     const known = [...tagStore.getState().tags, ...(previous?.tags ?? [])];
     note.tags = data.tag_ids
@@ -379,8 +390,10 @@ export async function updateNote(
 /** Применяет снимок после того, как редактор проверил его совместимость с черновиком. */
 export function receiveNoteSnapshot(snapshot: Note): void {
   const current = notesStore.getState().notes.find((note) => note.id === snapshot.id);
-  if (!current || snapshot.version <= (current.version ?? 0)) return;
-  putNote(normalizeLoadedNote(snapshot));
+  if (!current || (snapshot.version ?? 0) <= (current.version ?? 0)) return;
+  const note = normalizeLoadedNote(snapshot);
+  if (current.role !== null) note.role = current.role;
+  putNote(note);
 }
 
 /**
@@ -433,4 +446,62 @@ export function setSaveStatus(status: SaveStatus): void {
  */
 function putNote(note: NoteStateItem): void {
   dispatcher.dispatch({ type: "notes/updated", note });
+}
+
+function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
+  return (
+    previous.title === note.title &&
+    previous.parentId === note.parentId &&
+    JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&
+    JSON.stringify(previous.tags) === JSON.stringify(note.tags)
+  );
+}
+
+export function applyNoteRole(id: string, role: NoteStateItem["role"]): void {
+  const previous = notesStore.getState().notes.find((note) => note.id === id);
+  if (previous && previous.role !== role) putNote({ ...copyNote(previous), role });
+}
+
+export function forgetNote(id: string): void {
+  dispatcher.dispatch({ type: "notes/deleted", id });
+  if ("caches" in window) {
+    void window.caches
+      .open("bnn-api")
+      .then((cache) => cache.delete(`/api/notes/${encodeURIComponent(id)}`, { ignoreVary: true }))
+      .catch(() => {});
+  }
+}
+
+export async function refreshNote(
+  id: string,
+  canApply: () => boolean,
+  requireNewerVersion = false
+): Promise<"updated" | "unchanged" | "deferred"> {
+  if (!canApply()) return "deferred";
+
+  const version = sessionVersion;
+  const revision = revisions.get(id) ?? 0;
+  const loaded = await api.getNote(id);
+
+  if (version !== sessionVersion || revision !== (revisions.get(id) ?? 0) || !canApply())
+    return "deferred";
+
+  const note = normalizeLoadedNote(loaded);
+  const previous = notesStore.getState().notes.find((item) => item.id === id);
+  if (requireNewerVersion && (note.version === null || note.version <= (previous?.version ?? 0))) {
+    throw new Error("Сервер не вернул более свежую версию заметки");
+  }
+  if (previous) {
+    if (previous.version !== null && (note.version === null || note.version < previous.version))
+      return "unchanged";
+    if (
+      previous.version === note.version &&
+      previous.role === note.role &&
+      sameNoteContent(previous, note)
+    )
+      return "unchanged";
+  }
+
+  putNote(note);
+  return "updated";
 }
