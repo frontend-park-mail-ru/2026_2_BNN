@@ -1,4 +1,5 @@
 import { ApiError } from "@/api";
+import { notesStore } from "@/flux/notes/note-store";
 import * as noteActions from "@/flux/notes/note-actions";
 import { createAutosave } from "@/pages/notes/editor/autosave";
 import { SAVE_DELAY } from "@/pages/notes/editor/constants";
@@ -16,6 +17,7 @@ export function createEditorPersistence(options: {
   onUnauthorized: () => Promise<void>;
 }) {
   const { readTitle, collectBlocks, applyBlockIds } = options.document;
+  const hasConflict = () => notesStore.getState().saveStatus === "conflict";
   /**
    * Создаёт или обновляет открытую заметку по текущему DOM.
    *
@@ -23,6 +25,7 @@ export function createEditorPersistence(options: {
    */
   async function save(): Promise<boolean> {
     if (!options.isActive()) return true;
+    if (hasConflict()) return false;
     const title = readTitle();
     const { elements, blocks, skipped } = collectBlocks();
     const tagIds = options.mainRegion.querySelector("[data-note-tags]")
@@ -51,7 +54,9 @@ export function createEditorPersistence(options: {
       return true;
     } catch (error) {
       if (options.isActive()) {
-        noteActions.setSaveStatus("error");
+        noteActions.setSaveStatus(
+          error instanceof ApiError && error.status === 409 ? "conflict" : "error"
+        );
         if (error instanceof ApiError && error.status === 401) void options.onUnauthorized();
       }
       return false;
@@ -66,7 +71,7 @@ export function createEditorPersistence(options: {
     onFailure: () => {
       if (options.isActive()) noteActions.setSaveStatus("error");
     },
-    canSchedule: options.isActive,
+    canSchedule: () => options.isActive() && !hasConflict(),
   });
   return { autosave };
 }

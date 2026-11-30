@@ -389,19 +389,7 @@ export class NotesPage {
           return;
         }
 
-        if (result === "updated") {
-          const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
-          const nav = mainRegion.querySelector<HTMLElement>(".notebook__nav");
-          if (content && nav) {
-            const scrollTop = content.scrollTop;
-            const view = buildNotesView(context, id);
-            editor.resetSelection();
-            content.innerHTML = Handlebars.partials["note-content"](view);
-            nav.innerHTML = Handlebars.partials["note-path"](view);
-            content.scrollTop = scrollTop;
-            observeBreadcrumbs();
-          }
-        }
+        if (result === "updated") renderRemoteContent(id);
 
         if (remotePending) schedulePage();
       } catch (error) {
@@ -418,6 +406,61 @@ export class NotesPage {
         }
       } finally {
         if (isCurrent()) remoteLoading = false;
+      }
+    }
+
+    function renderRemoteContent(id: string): void {
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      const nav = mainRegion.querySelector<HTMLElement>(".notebook__nav");
+      if (!content || !nav) return;
+
+      const scrollTop = content.scrollTop;
+      const view = buildNotesView(context, id);
+      editor.resetSelection();
+      content.innerHTML = Handlebars.partials["note-content"](view);
+      nav.innerHTML = Handlebars.partials["note-path"](view);
+      content.scrollTop = scrollTop;
+      observeBreadcrumbs();
+    }
+
+    async function reloadConflictingNote(button: HTMLButtonElement): Promise<void> {
+      const id = editor.noteId;
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      if (
+        !id ||
+        id === "new" ||
+        !content ||
+        button.disabled ||
+        notesStore.getState().saveStatus !== "conflict"
+      )
+        return;
+
+      if (!window.confirm("Загрузить версию с сервера? Несохранённые правки будут отброшены."))
+        return;
+
+      const current = () =>
+        isActive() &&
+        !redirecting &&
+        button.isConnected &&
+        editor.noteId === id &&
+        notesStore.getState().saveStatus === "conflict";
+      button.disabled = true;
+      content.inert = true;
+
+      try {
+        const result = await noteActions.refreshNote(id, current, true);
+        if (result === "deferred" || !current()) return;
+
+        editor.clearSave();
+        renderRemoteContent(id);
+        noteActions.setSaveStatus("idle");
+      } catch (error) {
+        if (!current()) return;
+        if (error instanceof ApiError && error.status === 401) void goToLogin();
+        else showToast("Не удалось загрузить версию с сервера. Правки остались в редакторе.", true);
+      } finally {
+        content.inert = false;
+        button.disabled = false;
       }
     }
 
@@ -955,6 +998,12 @@ export class NotesPage {
       const target = event.target;
 
       if (!(target instanceof Element)) {
+        return;
+      }
+
+      const reload = target.closest<HTMLButtonElement>("[data-note-reload]");
+      if (reload) {
+        void reloadConflictingNote(reload);
         return;
       }
 

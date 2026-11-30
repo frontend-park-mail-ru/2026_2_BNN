@@ -4,7 +4,10 @@
             {{> note-path}}
         </nav>
         <span class="notebook__voice-input-status" data-voice-input-status aria-live="polite" hidden></span>
-        <span class="notebook__save-status" data-save-status>{{saveStatus}}</span>
+        <span class="notebook__save-status" data-save-status role="status">{{saveStatus}}</span>
+        <button class="modal__button" type="button" data-note-reload {{#unless hasSaveConflict}}hidden{{/unless}}>
+            Загрузить версию с сервера
+        </button>
         <div class="notebook__actions">
             <button class="icon-button" type="button" data-add-block aria-label="Добавить блок" title="Добавить блок">
                 {{> icon name="plus"}}

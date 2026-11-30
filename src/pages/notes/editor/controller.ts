@@ -623,8 +623,13 @@ export function createNoteEditor(options: EditorOptions) {
     const label = mainRegion.querySelector<HTMLElement>("[data-save-status]");
     if (label) {
       label.textContent = SAVE_STATUS[status];
-      label.classList.toggle("notebook__save-status_error", status === "error");
+      label.classList.toggle(
+        "notebook__save-status_error",
+        status === "error" || status === "conflict"
+      );
     }
+    const reload = mainRegion.querySelector<HTMLButtonElement>("[data-note-reload]");
+    if (reload) reload.hidden = status !== "conflict";
   }
 
   const unsubscribe = notesStore.subscribe(() => {

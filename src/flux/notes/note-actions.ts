@@ -323,7 +323,6 @@ export async function updateNote(
 ): Promise<Note> {
   const expectedVersion = notesStore.getState().notes.find((note) => note.id === id)?.version;
   if (!expectedVersion) throw new ApiError("Загрузите актуальную версию заметки", 409);
-
   const saved = await inCurrentSession(
     api.updateNote(id, { ...data, expected_version: expectedVersion })
   );
@@ -396,7 +395,8 @@ function putNote(note: NoteStateItem): void {
 
 export async function refreshNote(
   id: string,
-  canApply: () => boolean
+  canApply: () => boolean,
+  requireNewerVersion = false
 ): Promise<"updated" | "unchanged" | "deferred"> {
   if (!canApply()) return "deferred";
 
@@ -409,6 +409,9 @@ export async function refreshNote(
 
   const note = normalizeLoadedNote(loaded);
   const previous = notesStore.getState().notes.find((item) => item.id === id);
+  if (requireNewerVersion && (note.version === null || note.version <= (previous?.version ?? 0))) {
+    throw new Error("Сервер не вернул более свежую версию заметки");
+  }
   if (
     previous &&
     previous.version === note.version &&
