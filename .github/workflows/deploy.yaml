@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - memory-leaks
+      - shared-access 
 
 jobs:
   BNN-Deploy:

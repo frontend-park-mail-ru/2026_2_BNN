@@ -79,6 +79,8 @@ export class NotesPage {
       deleteDialog,
       toast,
     } = elements;
+    const sidebarTitle = page.querySelector<HTMLElement>("#sidebar-title");
+    const sectionLinks = page.querySelectorAll<HTMLAnchorElement>(".sidebar__nav a");
     if (context.path === "/profile") history.replaceState(null, "", "/notes");
     const openedNoteId = noteIdFor(context);
     if (openedNoteId && !context.params.id)
@@ -251,16 +253,14 @@ export class NotesPage {
       isDeletingChild: () => instance.deleting && childToDelete !== null,
 
       /**
-       * Открывает другую заметку того же раздела, не уничтожая страницу.
+       * Меняет раздел или открытую заметку внутри смонтированной страницы.
        *
        * @param next Новый маршрут.
-       * @returns `false`, если раздел сменился или открыт диалог и нужен полный переход.
+       * @returns `false`, если состояние страницы требует полного перехода.
        */
       updateRoute(next) {
-        // Другие разделы и открытые диалоги имеют собственный жизненный цикл.
         if (
-          isFavoritesPath(next.path) !== isFavoritesPath(context.path) ||
-          !next.params.id ||
+          (!next.params.id && next.path !== "/notes/all" && next.path !== "/notes/favorites") ||
           redirecting ||
           instance.deleting ||
           page.querySelector(".modal:not([hidden])")
@@ -277,6 +277,15 @@ export class NotesPage {
         editor.resetSelection();
         setNoteMenu(false);
         const view = buildNotesView(context, editor.noteId);
+        if (sidebarTitle) sidebarTitle.textContent = view.sectionTitle;
+        for (const link of sectionLinks) {
+          const active = view.sections.some(
+            (section) => section.isActive && section.href === link.getAttribute("href")
+          );
+          link.classList.toggle("icon-button_active", active);
+          if (active) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        }
         const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
         const nav = mainRegion.querySelector<HTMLElement>(".notebook__nav");
 
@@ -301,6 +310,7 @@ export class NotesPage {
         }
 
         list.render();
+        list.ensureDetails();
         syncNoteSocket(editor.noteId);
         return true;
       },
