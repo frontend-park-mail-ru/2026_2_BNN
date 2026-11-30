@@ -2017,3 +2017,16 @@
     max-width: 100%;
   }
 }
+
+[data-note-readonly] {
+  [data-add-block],
+  [data-voice-input-toggle],
+  [data-delete-open],
+  [data-tag-picker-open],
+  [data-note-tag-remove],
+  [data-insert-paragraph],
+  [data-attachment-remove],
+  [data-subnote-remove] {
+    display: none;
+  }
+}

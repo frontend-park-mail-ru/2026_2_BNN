@@ -246,6 +246,7 @@ export class NotesPage {
           content.scrollTop = 0;
           syncFavoriteButton();
           syncCollaborationButton();
+          editor.syncReadOnly();
           observeBreadcrumbs();
           focusPendingTitle();
         } else {
@@ -418,11 +419,12 @@ export class NotesPage {
       if (!content || !nav) return;
 
       const scrollTop = content.scrollTop;
-      const view = buildNotesView(context, id);
       editor.resetSelection();
+      const view = buildNotesView(context, id);
       content.innerHTML = Handlebars.partials["note-content"](view);
       nav.innerHTML = Handlebars.partials["note-path"](view);
       content.scrollTop = scrollTop;
+      editor.syncReadOnly();
       observeBreadcrumbs();
     }
 
@@ -642,6 +644,8 @@ export class NotesPage {
 
       syncFavoriteButton();
       syncCollaborationButton();
+      editor.syncReadOnly();
+      if (getNote(id)?.role === "viewer") tagPicker.close();
 
       syncNoteSocket();
       void refreshRemoteNote();
@@ -876,7 +880,7 @@ export class NotesPage {
      * Удаляет открытую заметку и возвращает к списку.
      */
     async function deleteNote(): Promise<void> {
-      if (instance.deleting) {
+      if (instance.deleting || getNote(editor.noteId)?.role === "viewer") {
         return;
       }
       setDeleting(true);
@@ -1019,14 +1023,15 @@ export class NotesPage {
       const removeSubnote = target.closest<HTMLButtonElement>("[data-subnote-remove]");
       const childId = removeSubnote?.dataset.subnoteRemove;
 
+      const viewer = getNote(editor.noteId)?.role === "viewer";
       if (childId) {
-        openDeleteDialog(childId);
+        if (!viewer) openDeleteDialog(childId);
         return;
       }
 
       if (editor.handleClick(target)) return;
       if (
-        tagPicker.handleClick(target) ||
+        ((!viewer || !target.closest("[data-note-tags-root]")) && tagPicker.handleClick(target)) ||
         list.handleClick(target) ||
         searchView.handleClick(target)
       )
@@ -1048,7 +1053,7 @@ export class NotesPage {
       }
 
       if (target.closest("[data-delete-open]")) {
-        openDeleteDialog();
+        if (!viewer) openDeleteDialog();
         return;
       }
 

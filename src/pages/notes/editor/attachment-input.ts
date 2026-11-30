@@ -225,7 +225,7 @@ export function createAttachmentInput(options: {
    */
   function findDropTarget(event: DragEvent): HTMLElement | null {
     const inNote = event.target instanceof Node && mainRegion.contains(event.target);
-    return inNote ? findFileTarget(event.target) : null;
+    return inNote && options.isActive() ? findFileTarget(event.target) : null;
   }
 
   /**

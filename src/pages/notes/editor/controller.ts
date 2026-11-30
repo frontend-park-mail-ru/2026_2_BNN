@@ -17,6 +17,7 @@ import { createEditorSelection } from "@/pages/notes/editor/selection";
 import { getNoteDepth, MAX_NOTE_DEPTH } from "@/pages/notes/note-tree";
 import { toBlockView } from "@/pages/notes/editor/block-view";
 import * as noteActions from "@/flux/notes/note-actions";
+import { getNote } from "@/pages/notes/selectors";
 
 /** Узлы страницы и колбэки, которые редактор не берёт из store. */
 export interface EditorOptions {
@@ -39,6 +40,7 @@ export function createNoteEditor(options: EditorOptions) {
   let pendingSubnote: Promise<void> | null = null;
   let active = true;
   const isActive = () => active && options.isActive();
+  const canEdit = () => getNote(noteId)?.role !== "viewer";
   const formatBar = page.querySelector<HTMLElement>("[data-format-bar]");
   const selectionTypeMenu = formatBar?.querySelector<HTMLElement>("[data-selection-types]");
   useFormatTags();
@@ -88,6 +90,7 @@ export function createNoteEditor(options: EditorOptions) {
     },
     getNoteTagIds: options.getNoteTagIds,
     isActive,
+    canEdit,
     onUnauthorized: options.goToLogin,
   });
   const autosave = persistence.autosave;
@@ -96,7 +99,7 @@ export function createNoteEditor(options: EditorOptions) {
     document: editorDocument,
     timerSave,
     finishSaving: () => autosave.flush(),
-    isActive,
+    isActive: () => isActive() && canEdit(),
     showToast: options.showToast,
     goToLogin: options.goToLogin,
     closeBlockMenu,
@@ -210,6 +213,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @param event Клавиша внутри заметки.
    */
   function onNoteKeyDown(event: KeyboardEvent): void {
+    if (!canEdit()) return;
     const target = event.target;
     if (event.defaultPrevented || event.isComposing || !(target instanceof HTMLElement)) {
       return;
@@ -395,6 +399,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @param event Ввод в заголовке или строке.
    */
   function onNoteInput(event: Event): void {
+    if (!canEdit()) return;
     const target = event.target;
     if (!(target instanceof HTMLElement)) {
       return;
@@ -450,6 +455,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @param event Вставка на странице.
    */
   function onPaste(event: ClipboardEvent): void {
+    if (!canEdit()) return;
     const data = event.clipboardData;
     const target = event.target;
     if (
@@ -500,6 +506,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @param event `change` внутри заметки.
    */
   function onNoteChange(event: Event): void {
+    if (!canEdit()) return;
     if (event.target instanceof HTMLInputElement && event.target.matches("[data-block-check]")) {
       timerSave();
     }
@@ -534,6 +541,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @returns `true`, если клик относится к редактору.
    */
   function handleClick(target: Element): boolean {
+    if (!canEdit()) return false;
     if (target.closest("[data-add-block]")) {
       if (mainRegion.querySelector("[data-block-menu]")) {
         closeBlockMenu();
@@ -656,9 +664,16 @@ export function createNoteEditor(options: EditorOptions) {
   mainRegion.addEventListener("change", onNoteChange, { signal });
   mainRegion.addEventListener("keydown", onNoteKeyDown, { signal });
   mainRegion.addEventListener("mousedown", onMainMouseDown, { signal });
-  mainRegion.addEventListener("scroll", onSelectionChange, { signal, capture: true });
-  document.addEventListener("selectionchange", onSelectionChange, { signal });
-  document.addEventListener("pointerdown", onEditorPointerDown, { signal });
+  const onEditableSelectionChange = () => {
+    if (canEdit()) onSelectionChange();
+  };
+  const onEditablePointerDown = (event: PointerEvent) => {
+    if (canEdit()) onEditorPointerDown(event);
+  };
+
+  mainRegion.addEventListener("scroll", onEditableSelectionChange, { signal, capture: true });
+  document.addEventListener("selectionchange", onEditableSelectionChange, { signal });
+  document.addEventListener("pointerdown", onEditablePointerDown, { signal });
   document.addEventListener("pointermove", onEditorPointerMove, { signal });
   document.addEventListener("pointerup", onEditorPointerUp, { signal });
   document.addEventListener("pointercancel", onEditorPointerUp, { signal });
@@ -688,6 +703,21 @@ export function createNoteEditor(options: EditorOptions) {
     handleClick,
     escape,
     resetSelection,
+    syncReadOnly() {
+      const readOnly = !canEdit();
+      if (readOnly && !mainRegion.hasAttribute("data-note-readonly")) resetSelection();
+      mainRegion.toggleAttribute("data-note-readonly", readOnly);
+      for (const field of mainRegion.querySelectorAll<HTMLElement>(
+        "[data-note-title], [data-block-text]"
+      )) {
+        const editable = field.hasAttribute("data-note-title") ? "plaintext-only" : "true";
+        const mode = readOnly ? "false" : editable;
+        if (field.contentEditable !== mode) field.contentEditable = mode;
+      }
+      for (const checkbox of mainRegion.querySelectorAll<HTMLInputElement>("[data-block-check]")) {
+        checkbox.disabled = readOnly;
+      }
+    },
     scheduleSave: timerSave,
     retrySave: () => autosave.run(),
     clearSave: () => autosave.clear(),

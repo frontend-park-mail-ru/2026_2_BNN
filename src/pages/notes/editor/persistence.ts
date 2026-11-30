@@ -14,6 +14,7 @@ export function createEditorPersistence(options: {
   setNoteId: (id: string) => void;
   getNoteTagIds: () => string[];
   isActive: () => boolean;
+  canEdit: () => boolean;
   onUnauthorized: () => Promise<void>;
 }) {
   const { readTitle, collectBlocks, applyBlockIds } = options.document;
@@ -25,7 +26,7 @@ export function createEditorPersistence(options: {
    */
   async function save(): Promise<boolean> {
     if (!options.isActive()) return true;
-    if (hasConflict()) return false;
+    if (!options.canEdit() || hasConflict()) return false;
     const title = readTitle();
     const { elements, blocks, skipped } = collectBlocks();
     const tagIds = options.mainRegion.querySelector("[data-note-tags]")
@@ -71,7 +72,7 @@ export function createEditorPersistence(options: {
     onFailure: () => {
       if (options.isActive()) noteActions.setSaveStatus("error");
     },
-    canSchedule: () => options.isActive() && !hasConflict(),
+    canSchedule: () => options.isActive() && options.canEdit() && !hasConflict(),
   });
   return { autosave };
 }
