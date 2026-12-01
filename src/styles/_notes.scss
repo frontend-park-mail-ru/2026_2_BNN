@@ -1478,7 +1478,6 @@
 .scroll-area {
   --scroll-inset-start: 8px;
   --scroll-inset-end: 8px;
-  --scroll-fade-size: 18px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1493,33 +1492,7 @@
   &_tags {
     --scroll-inset-start: 0px;
     --scroll-inset-end: 0px;
-    --scroll-fade-size: 12px;
     flex: none;
-  }
-
-  &[data-scroll-up]::before,
-  &[data-scroll-down]::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    inset-inline: 4px 11px;
-    height: var(--scroll-fade-size);
-    background: radial-gradient(
-      ellipse 70% 100% at 50% var(--fade-origin),
-      var(--scroll-fade-color),
-      transparent 100%
-    );
-    pointer-events: none;
-  }
-
-  &[data-scroll-up]::before {
-    --fade-origin: 0%;
-    inset-block-start: var(--scroll-inset-start);
-  }
-
-  &[data-scroll-down]::after {
-    --fade-origin: 100%;
-    inset-block-end: var(--scroll-inset-end);
   }
 }
 

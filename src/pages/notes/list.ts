@@ -8,7 +8,6 @@ import { buildNotesView, isFavoritesPath } from "@/pages/notes/view";
 /** Список и фильтр обновляются независимо от DOM открытой заметки. */
 export function mountNotesList(options: {
   region: HTMLElement;
-  onRender: () => void;
   context: PageContext;
   getNoteId: () => string | undefined;
   getTitle: () => string | undefined;
@@ -71,7 +70,6 @@ export function mountNotesList(options: {
     const title = options.getTitle();
     if (title !== undefined) updateTitle(title);
     region.querySelectorAll<HTMLButtonElement>("[data-note-tree-toggle]").forEach(syncBranch);
-    options.onRender();
   }
 
   /** Откладывает перерисовку списка на следующий кадр. */
