@@ -1502,19 +1502,22 @@
     content: "";
     position: absolute;
     z-index: 1;
-    inset-inline: 0 7px;
+    inset-inline: 4px 11px;
     height: var(--scroll-fade-size);
+    background: radial-gradient(
+      ellipse closest-side,
+      var(--scroll-fade-color) 12%,
+      transparent 100%
+    );
     pointer-events: none;
   }
 
   &[data-scroll-up]::before {
     inset-block-start: var(--scroll-inset-start);
-    background: linear-gradient(to bottom, var(--scroll-fade-color), transparent);
   }
 
   &[data-scroll-down]::after {
     inset-block-end: var(--scroll-inset-end);
-    background: linear-gradient(to top, var(--scroll-fade-color), transparent);
   }
 }
 
