@@ -169,12 +169,16 @@ export class NotesPage {
       { capture: true, signal: events.signal }
     );
 
-    function observeBreadcrumbs(): void {
+    function observeScrollAreas(): void {
       scrollObserver.disconnect();
       for (const element of page.querySelectorAll(".scroll-area > *, .scroll-area > * > *")) {
         scrollObserver.observe(element);
       }
       syncScrollHints();
+    }
+
+    function observeBreadcrumbs(): void {
+      observeScrollAreas();
       syncEditorActions();
       pathObserver.disconnect();
       const trail = mainRegion.querySelector<HTMLElement>(".note-path__trail");
@@ -188,6 +192,7 @@ export class NotesPage {
     observeBreadcrumbs();
     const list = mountNotesList({
       region: listRegion,
+      onRender: observeScrollAreas,
       get context() {
         return context;
       },

@@ -11,12 +11,16 @@
         {{/if}}
     </div>
     {{#if filterTags.length}}
-        <div class="tag-filter__list"{{#if tagsCollapsed}} hidden{{/if}}>
-            {{#each filterTags}}
-                <button class="tag{{#if isActive}} tag_active{{/if}}" type="button" data-tag-color="{{color}}" aria-pressed="{{#if isActive}}true{{else}}false{{/if}}" data-tag-filter="{{id}}">
-                    <span class="tag__name">{{name}}</span>
-                </button>
-            {{/each}}
+        <div class="scroll-area scroll-area_tags"{{#if tagsCollapsed}} hidden{{/if}}>
+            <div class="tag-filter__viewport">
+                <div class="tag-filter__list">
+                    {{#each filterTags}}
+                        <button class="tag{{#if isActive}} tag_active{{/if}}" type="button" data-tag-color="{{color}}" aria-pressed="{{#if isActive}}true{{else}}false{{/if}}" data-tag-filter="{{id}}">
+                            <span class="tag__name">{{name}}</span>
+                        </button>
+                    {{/each}}
+                </div>
+            </div>
         </div>
     {{/if}}
 </div>

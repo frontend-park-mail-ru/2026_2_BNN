@@ -181,22 +181,29 @@ button.tag {
     }
   }
 
-  &__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+  &__viewport {
     max-height: 104px;
     overflow-y: auto;
 
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-      // Reserve room for the first row and for tags by the scroll edge.
       max-height: 112px;
-      padding: 4px 5px;
-      margin: -4px -5px;
     }
+  }
 
-    &[hidden] {
-      display: none;
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      // Reserve room for the first row and for tags by the scroll edge.
+      padding: 4px 5px;
+    }
+  }
+
+  > .scroll-area_tags {
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      margin: -4px -5px;
     }
   }
 }

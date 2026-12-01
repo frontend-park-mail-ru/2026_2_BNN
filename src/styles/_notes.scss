@@ -1475,43 +1475,50 @@
 }
 
 .scroll-area {
+  --scroll-inset-start: 8px;
+  --scroll-inset-end: 8px;
+  --scroll-fade-size: 18px;
   position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding-block: 8px;
+  padding-block: var(--scroll-inset-start) var(--scroll-inset-end);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &_tags {
+    --scroll-inset-start: 0px;
+    --scroll-inset-end: 0px;
+    --scroll-fade-size: 12px;
+    flex: none;
+  }
 
   &[data-scroll-up]::before,
   &[data-scroll-down]::after {
     content: "";
     position: absolute;
     z-index: 1;
-    inset-inline-end: 1px;
-    width: 5px;
-    height: 5px;
-    border: solid var(--light-text);
-    border-width: 0 1.5px 1.5px 0;
+    inset-inline: 0 7px;
+    height: var(--scroll-fade-size);
     pointer-events: none;
   }
 
   &[data-scroll-up]::before {
-    top: 2px;
-    transform: rotate(225deg);
+    inset-block-start: var(--scroll-inset-start);
+    background: linear-gradient(to bottom, var(--bg), transparent);
   }
 
   &[data-scroll-down]::after {
-    bottom: 2px;
-    transform: rotate(45deg);
+    inset-block-end: var(--scroll-inset-end);
+    background: linear-gradient(to top, var(--bg), transparent);
   }
 }
 
 .sidebar__library > .scroll-area {
-  padding-block-end: var(--sidebar-scroll-end);
-
-  &[data-scroll-down]::after {
-    bottom: 4px;
-  }
+  --scroll-inset-end: var(--sidebar-scroll-end);
 }
 
 .note-path {
