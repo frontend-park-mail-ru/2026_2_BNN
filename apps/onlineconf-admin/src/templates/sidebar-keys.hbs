@@ -11,7 +11,7 @@
         {{/if}}
         {{#each keys}}
           <li>
-            <a class="onlineconf__key" href="{{href}}" title="{{scope}} / {{key}}" data-onlineconf-link {{#if active}}aria-current="page"{{/if}}>{{key}}</a>
+            <a class="onlineconf__key" href="{{href}}" data-tooltip="{{scope}} / {{key}}" data-onlineconf-link {{#if active}}aria-current="page"{{/if}}>{{key}}</a>
           </li>
         {{/each}}
       </ul>

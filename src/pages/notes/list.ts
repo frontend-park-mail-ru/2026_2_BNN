@@ -8,61 +8,12 @@ import { buildNotesView, isFavoritesPath } from "@/pages/notes/view";
 /** Список и фильтр обновляются независимо от DOM открытой заметки. */
 export function mountNotesList(options: {
   region: HTMLElement;
+  onRender: () => void;
   context: PageContext;
   getNoteId: () => string | undefined;
   getTitle: () => string | undefined;
 }) {
   const { region } = options;
-  const tooltip = document.createElement("div");
-  tooltip.className = "note-title-tooltip";
-  tooltip.setAttribute("aria-hidden", "true");
-  const tooltipEvents = new AbortController();
-  const listenerOptions = { signal: tooltipEvents.signal };
-
-  /** Убирает всплывающую подсказку с полным названием заметки. */
-  function hideTooltip(): void {
-    tooltip.remove();
-  }
-
-  /**
-   * Показывает полное название, если в карточке оно обрезано.
-   *
-   * @param event Наведение или фокус внутри списка.
-   */
-  function showTooltip(event: Event): void {
-    const link = event.target instanceof Element ? event.target.closest(".card") : null;
-    const title = link?.querySelector<HTMLElement>(".card__title");
-    if (!title || title.scrollWidth <= title.clientWidth) {
-      hideTooltip();
-      return;
-    }
-    tooltip.textContent = title.textContent;
-    document.body.append(tooltip);
-    const rect = title.getBoundingClientRect();
-    const left = Math.min(
-      rect.left,
-      document.documentElement.clientWidth - tooltip.offsetWidth - 8
-    );
-    const top =
-      rect.bottom + 6 + tooltip.offsetHeight <= window.innerHeight
-        ? rect.bottom + 6
-        : rect.top - tooltip.offsetHeight - 6;
-    tooltip.style.left = Math.max(8, left) + "px";
-    tooltip.style.top = Math.max(8, top) + "px";
-  }
-  region.addEventListener("mouseover", showTooltip, listenerOptions);
-  region.addEventListener("mouseleave", hideTooltip, listenerOptions);
-  region.addEventListener("focusin", showTooltip, listenerOptions);
-  region.addEventListener("focusout", hideTooltip, listenerOptions);
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key === "Escape") hideTooltip();
-    },
-    listenerOptions
-  );
-  window.addEventListener("scroll", hideTooltip, { ...listenerOptions, capture: true });
-  window.addEventListener("resize", hideTooltip, listenerOptions);
   let collapsed = false;
   const collapsedNotes = new Set<string>();
   let frame = 0;
@@ -114,13 +65,13 @@ export function mountNotesList(options: {
   /** Перерисовывает список из store и возвращает заголовок открытой заметки. */
   function render(): void {
     if (disposed) return;
-    hideTooltip();
     region.innerHTML = Handlebars.partials["notes-list"](
       buildNotesView(options.context, options.getNoteId(), collapsed)
     );
     const title = options.getTitle();
     if (title !== undefined) updateTitle(title);
     region.querySelectorAll<HTMLButtonElement>("[data-note-tree-toggle]").forEach(syncBranch);
+    options.onRender();
   }
 
   /** Откладывает перерисовку списка на следующий кадр. */
@@ -221,8 +172,6 @@ export function mountNotesList(options: {
 
     /** Снимает подписки списка и отменяет отложенную перерисовку. */
     destroy(): void {
-      tooltipEvents.abort();
-      hideTooltip();
       disposed = true;
       unsubscribeNotes();
       unsubscribeTags();

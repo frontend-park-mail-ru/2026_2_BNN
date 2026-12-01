@@ -431,8 +431,6 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent;
     padding-inline-end: 12px;
 
     > * {

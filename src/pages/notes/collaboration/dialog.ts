@@ -267,7 +267,7 @@ export function mountCollaborationDialog(options: {
       const url = new URL(`/notes/${encodeURIComponent(id)}`, window.location.origin);
       link.href = url.href;
       link.textContent = url.href;
-      link.title = url.href;
+      link.dataset.tooltip = url.href;
       showError("");
       members.replaceChildren();
       dialog.showModal();

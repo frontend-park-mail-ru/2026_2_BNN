@@ -17,7 +17,10 @@ import { mountKeyEditor } from "./pages/key-editor";
 import { mountKeyHistory } from "./pages/key-history";
 import { mountAdmins } from "./pages/admins";
 import { mountRolloutPlans } from "./pages/rollout-plans";
+import { initTooltips } from "../../../src/components/tooltips";
 import "./styles/styles.scss";
+
+initTooltips();
 
 const favicon = document.createElement("link");
 favicon.rel = "icon";

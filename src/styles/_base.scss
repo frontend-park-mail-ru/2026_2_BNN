@@ -22,6 +22,8 @@
   --success: #0f6d2f;
   --ink: #111111;
   --muted: #7d8794;
+  --raised-panel-bg: var(--bg);
+  --raised-panel-shadow: 0 0 0 1px rgb(15 33 64 / 8%), 0 8px 24px rgb(15 33 64 / 22%);
   --font-main: "Comfortaa", sans-serif;
   --font-input: "Nunito", sans-serif;
   --button-rad: 20px;
@@ -45,6 +47,53 @@ body {
   font-weight: 400;
   margin: 0;
   color: var(--text);
+}
+
+// Одни и те же полоса и бегунок для всех прокручиваемых поверхностей BNN.
+* {
+  --scroll-thumb: color-mix(in srgb, var(--text) 42%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: var(--scroll-thumb);
+    }
+  }
+}
+
+.app-tooltip {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--dark-bg);
+  border-radius: 12px;
+  background: var(--raised-panel-bg);
+  color: var(--text);
+  box-shadow: var(--raised-panel-shadow);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 input,
