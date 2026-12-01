@@ -448,6 +448,7 @@
 
   &__list {
     @include bare-list;
+    margin-inline-end: 8px;
 
     &[aria-busy] .card:hover {
       background-color: transparent;
@@ -1508,12 +1509,12 @@
 
   &[data-scroll-up]::before {
     inset-block-start: var(--scroll-inset-start);
-    background: linear-gradient(to bottom, var(--bg), transparent);
+    background: linear-gradient(to bottom, var(--scroll-fade-color), transparent);
   }
 
   &[data-scroll-down]::after {
     inset-block-end: var(--scroll-inset-end);
-    background: linear-gradient(to top, var(--bg), transparent);
+    background: linear-gradient(to top, var(--scroll-fade-color), transparent);
   }
 }
 
@@ -2170,6 +2171,7 @@
   background-color: var(--button-bg);
   color: var(--text);
   font: inherit;
+  line-height: 1.35;
   cursor: pointer;
 
   &:focus-visible {
@@ -2185,6 +2187,10 @@
 
 @supports (appearance: base-select) and selector(::picker(select)) {
   .collaboration-dialog__role {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
     &,
     &::picker(select) {
       appearance: base-select;
@@ -2202,14 +2208,23 @@
     }
 
     &::picker-icon {
+      content: "";
+      box-sizing: border-box;
+      flex: 0 0 7px;
+      block-size: 7px;
+      margin-inline-start: auto;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
       color: var(--light-text);
+      transform: translateY(-2px) rotate(45deg);
     }
 
     &:open::picker-icon {
-      rotate: 180deg;
+      transform: translateY(2px) rotate(-135deg);
     }
 
     option {
+      align-items: center;
       min-height: 38px;
       gap: 8px;
       padding: 8px 10px;
@@ -2278,6 +2293,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
+
+    & + .block-menu__item {
+      margin-block-start: 4px;
+    }
 
     &[hidden] {
       display: none;
