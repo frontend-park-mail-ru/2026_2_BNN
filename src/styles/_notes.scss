@@ -1505,18 +1505,20 @@
     inset-inline: 4px 11px;
     height: var(--scroll-fade-size);
     background: radial-gradient(
-      ellipse closest-side,
-      var(--scroll-fade-color) 12%,
+      ellipse 70% 100% at 50% var(--fade-origin),
+      var(--scroll-fade-color),
       transparent 100%
     );
     pointer-events: none;
   }
 
   &[data-scroll-up]::before {
+    --fade-origin: 0%;
     inset-block-start: var(--scroll-inset-start);
   }
 
   &[data-scroll-down]::after {
+    --fade-origin: 100%;
     inset-block-end: var(--scroll-inset-end);
   }
 }
