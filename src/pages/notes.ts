@@ -146,7 +146,39 @@ export class NotesPage {
 
     compactEditor.addEventListener("change", syncEditorActions, { signal: events.signal });
 
+    /** Показывает затухание только с той стороны, где есть продолжение. */
+    function syncScrollHints(): void {
+      for (const area of page.querySelectorAll(".scroll-area")) {
+        const content = area.firstElementChild;
+        if (!content) continue;
+        area.toggleAttribute("data-scroll-up", content.scrollTop > 1);
+        area.toggleAttribute(
+          "data-scroll-down",
+          content.scrollTop + content.clientHeight < content.scrollHeight - 1
+        );
+      }
+    }
+
+    const scrollObserver = new ResizeObserver(syncScrollHints);
+    page.addEventListener(
+      "scroll",
+      (event) => {
+        if (event.target instanceof Element && event.target.matches(".scroll-area > *"))
+          syncScrollHints();
+      },
+      { capture: true, signal: events.signal }
+    );
+
+    function observeScrollAreas(): void {
+      scrollObserver.disconnect();
+      for (const element of page.querySelectorAll(".scroll-area > *, .scroll-area > * > *")) {
+        scrollObserver.observe(element);
+      }
+      syncScrollHints();
+    }
+
     function observeBreadcrumbs(): void {
+      observeScrollAreas();
       syncEditorActions();
       pathObserver.disconnect();
       const trail = mainRegion.querySelector<HTMLElement>(".note-path__trail");
@@ -160,6 +192,7 @@ export class NotesPage {
     observeBreadcrumbs();
     const list = mountNotesList({
       region: listRegion,
+      onRender: observeScrollAreas,
       get context() {
         return context;
       },
@@ -326,6 +359,7 @@ export class NotesPage {
         closeNoteSocket();
         remoteCursors.destroy();
         events.abort();
+        scrollObserver.disconnect();
         pathObserver.disconnect();
         window.cancelAnimationFrame(frame);
         unsubscribeNotes();
