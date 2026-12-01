@@ -47,6 +47,53 @@ body {
   color: var(--text);
 }
 
+// Одни и те же полоса и бегунок для всех прокручиваемых поверхностей BNN.
+* {
+  --scroll-thumb: color-mix(in srgb, var(--text) 42%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: var(--scroll-thumb);
+    }
+  }
+}
+
+.app-tooltip {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--dark-bg);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgb(15 33 64 / 20%);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 input,
 button,
 textarea,

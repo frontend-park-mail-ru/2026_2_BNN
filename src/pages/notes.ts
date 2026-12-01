@@ -136,36 +136,34 @@ export class NotesPage {
       const source = compactEditor.matches ? actions : panel;
       const destination = compactEditor.matches ? panel : actions;
       const before = compactEditor.matches ? null : menu;
-      for (const button of source.querySelectorAll(":scope > .icon-button")) {
-        destination.insertBefore(button, before);
-        if (compactEditor.matches) button.setAttribute("role", "menuitem");
-        else button.removeAttribute("role");
+      for (const action of source.querySelectorAll(
+        ":scope > .icon-button, :scope > [data-share-menu]"
+      )) {
+        destination.insertBefore(action, before);
       }
       setNoteMenu(false);
     }
 
     compactEditor.addEventListener("change", syncEditorActions, { signal: events.signal });
 
-    /** Следит за шириной пути и раскладкой кнопок после перерисовки заметки. */
+    /** Показывает указатели только в направлениях, куда ещё можно прокрутить. */
     function syncScrollHints(): void {
-      const area = mainRegion.querySelector(".notebook__scroll-area");
-      const content = area?.firstElementChild;
-      if (!area || !content) return;
-      area.toggleAttribute("data-scroll-up", content.scrollTop > 1);
-      area.toggleAttribute(
-        "data-scroll-down",
-        content.scrollTop + content.clientHeight < content.scrollHeight - 1
-      );
+      for (const area of page.querySelectorAll(".scroll-area")) {
+        const content = area.firstElementChild;
+        if (!content) continue;
+        area.toggleAttribute("data-scroll-up", content.scrollTop > 1);
+        area.toggleAttribute(
+          "data-scroll-down",
+          content.scrollTop + content.clientHeight < content.scrollHeight - 1
+        );
+      }
     }
 
     const scrollObserver = new ResizeObserver(syncScrollHints);
-    mainRegion.addEventListener(
+    page.addEventListener(
       "scroll",
       (event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.matches(".notebook__scroll-area > .notebook__content")
-        )
+        if (event.target instanceof Element && event.target.matches(".scroll-area > *"))
           syncScrollHints();
       },
       { capture: true, signal: events.signal }
@@ -173,9 +171,7 @@ export class NotesPage {
 
     function observeBreadcrumbs(): void {
       scrollObserver.disconnect();
-      for (const element of mainRegion.querySelectorAll(
-        ".notebook__scroll-area > .notebook__content, .notebook__scroll-area > .notebook__content > *"
-      )) {
+      for (const element of page.querySelectorAll(".scroll-area > *, .scroll-area > * > *")) {
         scrollObserver.observe(element);
       }
       syncScrollHints();
@@ -688,7 +684,7 @@ export class NotesPage {
           link.removeAttribute("href");
           link.removeAttribute("data-link");
           link.setAttribute("aria-disabled", "true");
-          link.title = "Нет доступа к подзаметке";
+          link.dataset.tooltip = "Нет доступа к подзаметке";
         } else if (link.hasAttribute("aria-disabled")) {
           link.href = "/notes/" + encodeURIComponent(childId);
           link.setAttribute("data-link", "");
@@ -710,7 +706,7 @@ export class NotesPage {
       button.disabled =
         !saved || (!retry && favoritesStatus !== "ready") || pendingFavoriteIds.includes(id ?? "");
       button.setAttribute("aria-pressed", String(pressed));
-      button.title = !saved
+      button.dataset.tooltip = !saved
         ? "Сначала сохраните заметку"
         : retry
           ? "Повторить загрузку избранного"
@@ -1011,6 +1007,7 @@ export class NotesPage {
         return;
       }
       panel.hidden = !open;
+      if (!open) panel.querySelector("details[open]")?.removeAttribute("open");
       button.classList.toggle("icon-button_active", open);
       button.setAttribute("aria-expanded", String(open));
     }
@@ -1309,7 +1306,7 @@ export class NotesPage {
      * останавливает голосовой ввод.
      */
     function onPageKeyDown(event: KeyboardEvent): void {
-      if (event.key !== "Escape") {
+      if (event.key !== "Escape" || event.defaultPrevented) {
         return;
       }
 

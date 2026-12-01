@@ -177,7 +177,7 @@ export function createVoiceInputView(options: VoiceInputViewOptions) {
       button.classList.toggle("icon-button_recording", active);
       button.setAttribute("aria-pressed", String(active));
       button.setAttribute("aria-label", label);
-      button.title = label;
+      button.dataset.tooltip = label;
     }
 
     const status = mainRegion.querySelector<HTMLElement>("[data-voice-input-status]");
