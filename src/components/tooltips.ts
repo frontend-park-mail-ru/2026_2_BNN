@@ -14,7 +14,7 @@ export function initTooltips(): void {
   }
 
   function show(trigger: Element): void {
-    if (!trigger.isConnected) return;
+    if (!trigger.isConnected || trigger.closest("[data-moving]")) return;
     const overflow = trigger.getAttribute("data-tooltip-overflow");
     const label = overflow ? trigger.querySelector(overflow) : trigger;
     if (!label || (overflow && label.scrollWidth <= label.clientWidth)) return;
@@ -38,9 +38,10 @@ export function initTooltips(): void {
   }
 
   function enter(event: PointerEvent | FocusEvent): void {
-    if (event instanceof PointerEvent && event.pointerType === "touch") return;
+    if (event instanceof PointerEvent && (event.pointerType === "touch" || event.buttons !== 0))
+      return;
     const trigger = event.target instanceof Element ? event.target.closest(selector) : null;
-    if (!trigger || trigger === active || trigger.closest("[hidden]")) return;
+    if (!trigger || trigger === active || trigger.closest("[hidden], [data-moving]")) return;
     if (event.type === "focusin" && !trigger.matches(":focus-visible")) return;
     hide();
     active = trigger;
@@ -61,7 +62,8 @@ export function initTooltips(): void {
   document.addEventListener("pointerout", leave);
   document.addEventListener("focusin", enter);
   document.addEventListener("focusout", leave);
-  document.addEventListener("pointerdown", hide);
+  document.addEventListener("pointerdown", hide, { capture: true });
+  document.addEventListener("gotpointercapture", hide, { capture: true });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hide();
   });

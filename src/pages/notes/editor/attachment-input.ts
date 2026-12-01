@@ -63,15 +63,15 @@ export function createAttachmentInput(options: {
    *
    * @param block Блок, который станет вложением.
    * @param requested Картинка, файл или тип по содержимому.
-   * @param given Файл, если его уже выбрали перетаскиванием.
+   * @param replaceSlash Разрешает заменить строку команды `/` после выбора файла.
    */
   function attachFile(
     block: HTMLElement,
     requested: AttachmentRequest,
-    given?: File
+    replaceSlash: boolean
   ): Promise<void> {
     return track(async () => {
-      await uploadFile(block, requested, given);
+      await uploadFile(block, requested, undefined, replaceSlash);
     });
   }
   /**
@@ -90,11 +90,13 @@ export function createAttachmentInput(options: {
    * @param block Блок, который станет картинкой или файлом.
    * @param requested Ожидаемый вид вложения.
    * @param given Файл из вставки или сброса. Без него откроется выбор файла.
+   * @param replaceSlash Разрешает использовать строку со слешем из меню команд.
    */
   async function uploadFile(
     block: HTMLElement,
     requested: AttachmentRequest,
-    given?: File
+    given?: File,
+    replaceSlash = false
   ): Promise<HTMLElement | undefined> {
     if (!runtimeConfigStore.getAttachmentPolicy().uploadEnabled) {
       showUploadError(UPLOAD_DISABLED_MESSAGE);
@@ -119,7 +121,10 @@ export function createAttachmentInput(options: {
       showUploadError(policyError);
       return;
     }
-    const inserted = !isEmptyParagraph(block);
+    const isSlashCommand =
+      replaceSlash &&
+      block.querySelector<HTMLElement>("[data-block-text]")?.innerText.trim() === "/";
+    const inserted = !isEmptyParagraph(block) && !isSlashCommand;
     if (inserted) {
       const slot = insertBlockAfter(block, "text")?.closest<HTMLElement>("[data-block]");
       if (!slot) return;

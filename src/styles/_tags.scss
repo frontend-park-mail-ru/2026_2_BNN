@@ -17,6 +17,7 @@ $tag-palette:
 
 .tag {
   --tag-color: #9aa8ba;
+  --tag-fill: color-mix(in srgb, var(--tag-color) 22%, var(--bg));
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -26,7 +27,8 @@ $tag-palette:
   border: none;
   border-radius: 999px;
   background-color: var(--dark-bg);
-  background-color: color-mix(in srgb, var(--tag-color) 22%, var(--bg));
+  background-color: var(--tag-fill);
+  box-shadow: var(--tag-outline, none);
   color: var(--text);
   font: inherit;
   font-size: 14px;
@@ -84,8 +86,8 @@ $tag-palette:
   }
 
   &_active {
-    background-color: color-mix(in srgb, var(--tag-color) 45%, var(--bg));
-    box-shadow: inset 0 0 0 2px var(--tag-color);
+    --tag-fill: color-mix(in srgb, var(--tag-color) 45%, var(--bg));
+    --tag-outline: inset 0 0 0 2px var(--tag-color);
   }
 }
 
@@ -95,8 +97,44 @@ button.tag {
     background-color 0.2s ease,
     box-shadow 0.2s ease;
 
-  &:hover {
-    background-color: color-mix(in srgb, var(--tag-color) 35%, var(--bg));
+  &:hover:not(.tag_active) {
+    --tag-fill: color-mix(in srgb, var(--tag-color) 35%, var(--bg));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.tag-filter__list, .note-tags__list) > .tag {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+    box-shadow: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--tag-fill);
+      box-shadow: var(--tag-outline, none);
+      pointer-events: none;
+    }
+
+    &:hover {
+      --tag-lift: -2px;
+      --tag-scale: 1.025;
+    }
+
+    &::before,
+    &::after,
+    > .tag__name,
+    > .tag__remove > .icon {
+      translate: 0 var(--tag-lift, 0px);
+      scale: var(--tag-scale, 1);
+      transition:
+        translate 180ms cubic-bezier(0.2, 0.8, 0.25, 1.25),
+        scale 180ms cubic-bezier(0.2, 0.8, 0.25, 1.25);
+    }
   }
 }
 
@@ -149,6 +187,13 @@ button.tag {
     gap: 8px;
     max-height: 104px;
     overflow-y: auto;
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      // Reserve room for the first row and for tags by the scroll edge.
+      max-height: 112px;
+      padding: 4px 5px;
+      margin: -4px -5px;
+    }
 
     &[hidden] {
       display: none;
