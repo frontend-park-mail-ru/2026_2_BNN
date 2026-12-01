@@ -412,11 +412,12 @@
 
   &__library {
     --label-inset: 9.5px;
+    --sidebar-scroll-end: 10px;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-width: 0;
-    padding: 0 var(--space-m);
+    padding: 0 var(--space-m) calc(var(--space-l) - var(--sidebar-scroll-end));
   }
 
   &__title {
@@ -430,7 +431,6 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    padding-bottom: var(--space-m);
   }
 
   &__message {
@@ -1503,6 +1503,14 @@
   &[data-scroll-down]::after {
     bottom: 2px;
     transform: rotate(45deg);
+  }
+}
+
+.sidebar__library > .scroll-area {
+  padding-block-end: var(--sidebar-scroll-end);
+
+  &[data-scroll-down]::after {
+    bottom: 4px;
   }
 }
 
