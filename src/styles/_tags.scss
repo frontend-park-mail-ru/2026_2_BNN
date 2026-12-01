@@ -204,7 +204,6 @@ button.tag {
   width: 280px;
   padding: 8px;
   border-radius: 18px;
-  background-color: var(--bg);
   @include raised-panel;
 
   &__input {

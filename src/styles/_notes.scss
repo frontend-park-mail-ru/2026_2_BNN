@@ -166,7 +166,6 @@
     overflow-y: auto;
     padding: 8px;
     border-radius: 18px;
-    background-color: var(--bg);
     @include raised-panel;
 
     &[hidden] {
@@ -262,7 +261,6 @@
     gap: 4px;
     padding: 8px;
     border-radius: 18px;
-    background-color: var(--bg);
     @include raised-panel;
   }
 
@@ -322,7 +320,6 @@
     min-width: 196px;
     padding: 8px;
     border-radius: 18px;
-    background-color: var(--bg);
     @include raised-panel;
   }
 }
@@ -748,7 +745,7 @@
     }
 
     &_checklist {
-      align-items: center;
+      align-items: flex-start;
     }
 
     &_quote {
@@ -784,6 +781,7 @@
     flex: 1;
     min-width: 0;
     min-height: 1.5em;
+    line-height: 1.5;
     outline: none;
     white-space: pre-wrap;
     cursor: text;
@@ -791,6 +789,9 @@
     strong,
     b {
       font-weight: 700;
+      line-height: inherit;
+      vertical-align: baseline;
+      -webkit-text-stroke: 0.35px currentColor;
     }
 
     em,
@@ -813,7 +814,7 @@
     flex-shrink: 0;
     width: 16px;
     height: 16px;
-    margin: 0;
+    margin: calc((1lh - 16px) / 2) 0 0;
     accent-color: var(--accent);
     cursor: pointer;
   }
@@ -1124,8 +1125,7 @@
     width: min(420px, 100%);
     padding: 28px 28px 22px;
     border-radius: 24px;
-    background-color: var(--bg);
-    box-shadow: 0 16px 40px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
   }
 
   &__title {
@@ -1249,7 +1249,6 @@
 }
 
 .format-bar {
-  --format-panel-shadow: 0 0 0 1px rgb(15 33 64 / 8%), 0 8px 24px rgb(15 33 64 / 22%);
   position: fixed;
   z-index: 6;
   top: 0;
@@ -1268,8 +1267,7 @@
     gap: 2px;
     padding: 4px;
     border-radius: 12px;
-    background: var(--bg);
-    box-shadow: var(--format-panel-shadow);
+    @include raised-panel;
   }
 
   &__type-menu {
@@ -1284,8 +1282,7 @@
     overflow-y: auto;
     padding: 8px;
     border-radius: 18px;
-    background: var(--bg);
-    box-shadow: var(--format-panel-shadow);
+    @include raised-panel;
   }
 
   &[hidden] {
@@ -1317,17 +1314,12 @@
     height: 40px;
     padding: 0 12px;
     border-radius: 12px;
-    background: var(--bg);
-    box-shadow: var(--format-panel-shadow);
+    @include raised-panel;
 
     &[aria-expanded="true"] {
       background: var(--dark-bg);
     }
   }
-}
-
-:root[data-theme="dark"] .format-bar {
-  --format-panel-shadow: 0 0 0 1px rgb(151 196 204 / 33%), 0 5px 20px rgb(151 196 204 / 24%);
 }
 
 @include theme-transition.circle;
@@ -1557,8 +1549,7 @@
     padding: 5px;
     border: 1px solid var(--dark-bg);
     border-radius: 14px;
-    background: var(--bg);
-    box-shadow: 0 10px 30px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
     list-style: none;
   }
 
@@ -1968,9 +1959,8 @@
   overflow-y: auto;
   border: none;
   border-radius: 32px;
-  background-color: var(--bg);
   color: var(--text);
-  box-shadow: 0 16px 40px rgba(15, 33, 64, 0.16);
+  @include raised-panel;
 
   &::backdrop {
     background-color: rgba(15, 33, 64, 0.4);
@@ -2144,7 +2134,6 @@
       padding: 5px;
       border: 1px solid var(--dark-bg);
       border-radius: 16px;
-      background: var(--bg);
       color: var(--text);
       @include raised-panel;
     }
