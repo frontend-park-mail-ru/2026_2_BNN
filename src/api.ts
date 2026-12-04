@@ -585,16 +585,31 @@ class Api {
     }
     return note;
   }
+
+  async getFreshNote(id: string, signal?: AbortSignal): Promise<Note> {
+    return this.getNote(id, signal, "no-store");
+  }
+  
+  async applyNoteOperations(id: string, body: string): Promise<{ version: number }> {
+    const result = await this.request<{ version: number }>(
+      `/api/notes/${encodeURIComponent(id)}/operations`,
+      { method: "POST", body }
+    );
+    if (!result || !Number.isSafeInteger(result.version) || result.version < 1) {
+      throw new Error("Сервер не подтвердил сохранение блоков");
+    }
+    return result;
+  }
   /**
    * Запрашивает одну заметку по id.
    *
    * @param id Идентификатор заметки.
    * @returns Заметка в формате ответа сервера.
    */
-  async getNote(id: string | number, signal?: AbortSignal): Promise<Note> {
+  async getNote(id: string | number, signal?: AbortSignal, cache?: RequestCache): Promise<Note> {
     const note = await this.request<Note>(
       `/api/notes/${encodeURIComponent(id)}`,
-      { signal },
+      { signal, cache },
       {
         400: "Некорректный адрес заметки",
         404: "Заметка не найдена",

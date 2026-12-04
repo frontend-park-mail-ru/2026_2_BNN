@@ -5,6 +5,7 @@ import type { Tag } from "@/types/tag";
 export interface NoteStateItem {
   id: string;
   version: number | null;
+  orderVersion: number | null;
   role: NoteRole | null;
   parentId: string | null;
   title: string;

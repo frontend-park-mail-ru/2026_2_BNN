@@ -258,6 +258,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (API_PATHS.some((path) => url.pathname.startsWith(path))) {
+    if (request.cache === "no-store") {
+      event.respondWith(fetch(request));
+      return;
+    }
     event.respondWith(networkFirst(request, API_CACHE));
     return;
   }
