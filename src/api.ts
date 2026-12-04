@@ -589,7 +589,7 @@ class Api {
   async getFreshNote(id: string, signal?: AbortSignal): Promise<Note> {
     return this.getNote(id, signal, "no-store");
   }
-  
+
   async applyNoteOperations(id: string, body: string): Promise<{ version: number }> {
     const result = await this.request<{ version: number }>(
       `/api/notes/${encodeURIComponent(id)}/operations`,

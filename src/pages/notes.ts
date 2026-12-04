@@ -222,6 +222,7 @@ export class NotesPage {
       isActive,
       goToLogin,
       showToast,
+      onSnapshot: queueSnapshot,
       getNoteTagIds: tagPicker.getTagIds,
       showTitleInList,
       onCreated: (id) => {
@@ -259,7 +260,9 @@ export class NotesPage {
      */
     async function finishEditing(): Promise<boolean> {
       await tagPicker.finish();
-      return editor.beforeLeave();
+      const saved = await editor.beforeLeave();
+      if (saved) applyPendingSnapshot(getNote(editor.noteId), true);
+      return saved;
     }
     const instance: NotesInstance = {
       path: context.path,
@@ -482,7 +485,7 @@ export class NotesPage {
       content.inert = true;
 
       try {
-        const result = await noteActions.refreshNote(id, current, true);
+        const result = await noteActions.refreshNote(id, current);
         if (result === "deferred" || !current()) return;
 
         editor.clearSave();
@@ -515,6 +518,18 @@ export class NotesPage {
         isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all"
       );
       void router();
+    }
+
+    function queueSnapshot(value: unknown): void {
+      const id = editor.noteId;
+      if (!id || !isActive() || !isNoteSnapshot(value, id)) return;
+
+      if (value.version <= Math.max(getNote(id)?.version ?? 0, pendingSnapshot?.version ?? 0)) {
+        return;
+      }
+
+      pendingSnapshot = value;
+      schedulePage();
     }
 
     function syncNoteSocket(): void {
@@ -576,24 +591,24 @@ export class NotesPage {
           if (message.type === "note_snapshot" || message.type === "note_updated") {
             const snapshot = message.payload;
             if (!isNoteSnapshot(snapshot, id)) return;
+
             const current = getNote(id);
-            if (snapshot.version < Math.max(current?.version ?? 0, pendingSnapshot?.version ?? 0))
+            if (snapshot.version < Math.max(current?.version ?? 0, pendingSnapshot?.version ?? 0)) {
               return;
+            }
+
             const role = snapshot.role;
             if (role === "owner" || role === "editor" || role === "viewer") {
-              if (role === "viewer" && current?.role !== "viewer" && editor.hasPendingChanges())
+              if (role === "viewer" && current?.role !== "viewer" && editor.hasPendingChanges()) {
                 noteActions.setSaveStatus("conflict");
+              }
               noteActions.applyNoteRole(id, role);
               editor.syncReadOnly();
             }
-            if (snapshot.version > (pendingSnapshot?.version ?? 0)) {
-              pendingSnapshot = snapshot;
-              schedulePage();
-            }
+
+            queueSnapshot(snapshot);
             return;
           }
-
-          const currentUserId = authStore.getState().user?.id;
 
           if (message.type === "presence") {
             const payload = message.payload as {
@@ -614,16 +629,17 @@ export class NotesPage {
                 } | null;
                 if (
                   typeof participant?.connection_id !== "string" ||
-                  participant.connection_id === selfConnectionId ||
-                  (currentUserId && participant.user_id === currentUserId)
-                )
+                  participant.connection_id === selfConnectionId
+                ) {
                   continue;
-                if (participant.cursor && typeof participant.cursor === "object")
+                }
+                if (participant.cursor && typeof participant.cursor === "object") {
                   remoteCursors.update(participant.connection_id, {
                     ...participant.cursor,
                     user_name: participant.login,
                     color: participant.color,
                   });
+                }
               }
             }
             scheduleCursor();
@@ -631,12 +647,8 @@ export class NotesPage {
           }
 
           const connection = message.connection_id;
-          if (
-            !connection ||
-            connection === selfConnectionId ||
-            (currentUserId && message.user_id === currentUserId)
-          )
-            return;
+          if (!connection || connection === selfConnectionId) return;
+
           if (message.type === "cursor_move") remoteCursors.update(connection, message.payload);
           if (message.type === "user_joined") scheduleCursor();
           if (message.type === "user_left") remoteCursors.remove(connection);
@@ -758,9 +770,10 @@ export class NotesPage {
     }
 
     /** Совмещает галочки с DOM черновика до смены версии заметки в Store. */
-    function applyPendingSnapshot(note: ReadonlyState<Note> | null): void {
+    function applyPendingSnapshot(note: ReadonlyState<Note> | null, leaving = false): void {
       const snapshot = pendingSnapshot;
       if (!snapshot || !note || snapshot.id !== editor.noteId || snapshot.id !== note.id) return;
+
       if (snapshot.version <= (note.version ?? 0)) {
         pendingSnapshot = undefined;
         return;
@@ -775,11 +788,32 @@ export class NotesPage {
           const next = snapshot.tags[index];
           return tag.id === next.id && tag.name === next.name && tag.color === next.color;
         });
-      const changes = sameMetadata ? getChecklistChanges(note.blocks, snapshot.blocks) : null;
+
+      const changes =
+        sameMetadata && snapshot.order_version === undefined
+          ? getChecklistChanges(note.blocks, snapshot.blocks)
+          : null;
+
       const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
-      if (editorRendered && !changes && !canRefreshRemote()) return;
+      let patched = false;
+
+      if (editorRendered && !changes && !leaving && !canRefreshRemote()) {
+        if (
+          !sameMetadata ||
+          editor.hasPendingChanges() ||
+          tagPicker.isBusy() ||
+          page.querySelector(".modal:not([hidden]), dialog[open]") ||
+          mainRegion.querySelector('[data-voice-input-toggle][aria-pressed="true"]')
+        ) {
+          return;
+        }
+
+        patched = editor.patchRemoteBlocks(snapshot.blocks);
+        if (!patched) return;
+      }
 
       pendingSnapshot = undefined;
+
       if (editorRendered && changes?.size) {
         for (const block of mainRegion.querySelectorAll<HTMLElement>("[data-block-id]")) {
           const checked = changes.get(block.dataset.blockId ?? "");
@@ -790,10 +824,14 @@ export class NotesPage {
       }
 
       noteActions.receiveNoteSnapshot(snapshot);
-      if (editorRendered && !changes && content) {
+      editor.syncOperationBase();
+
+      if (editorRendered && !changes && !patched && content) {
         renderRemoteContent(snapshot.id);
       } else if (!editorRendered) {
         mainKey = "";
+      } else if (patched) {
+        observeBreadcrumbs();
       }
     }
 
