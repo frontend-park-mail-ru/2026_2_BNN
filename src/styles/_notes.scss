@@ -51,6 +51,8 @@
 }
 
 .header {
+  --header-height: 70px;
+  --header-control-size: 45px;
   position: relative;
   z-index: 5;
   display: grid;
@@ -59,9 +61,8 @@
   align-items: center;
   background-color: var(--bg);
   border-radius: var(--card-rad);
-  height: 70px;
-  padding-left: 12px;
-  padding-right: 12px;
+  height: var(--header-height);
+  padding-inline: calc((var(--header-height) - var(--header-control-size)) / 2);
 
   &__logo {
     justify-self: start;
@@ -75,10 +76,13 @@
     }
   }
 
-  &__logo-image {
+  &__wordmark {
     display: block;
-    width: 116px;
-    height: auto;
+    height: var(--header-control-size);
+    aspect-ratio: 640 / 200;
+    background-color: var(--accent);
+    -webkit-mask: url("/assets/icons/bnn-wordmark.svg") center / contain no-repeat;
+    mask: url("/assets/icons/bnn-wordmark.svg") center / contain no-repeat;
   }
 
   &__actions {
@@ -218,8 +222,8 @@
   }
 
   &__avatar {
-    width: 45px;
-    height: 45px;
+    width: var(--header-control-size, 45px);
+    height: var(--header-control-size, 45px);
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -1696,11 +1700,11 @@
   }
 
   .header {
+    --header-height: 52px;
+    --header-control-size: 40px;
     flex-shrink: 0;
-    height: 52px;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
-    padding-inline: 8px;
   }
 
   .header__logo,
@@ -1712,7 +1716,7 @@
     display: flex;
     gap: 6px;
     align-items: center;
-    min-height: 40px;
+    min-height: var(--header-control-size);
     padding: 3px 8px 3px 3px;
     appearance: none;
     -webkit-tap-highlight-color: transparent;
@@ -1733,8 +1737,7 @@
     color: var(--drawer-ink, var(--text));
   }
 
-  .header__drawer-logo {
-    display: block;
+  .header__drawer .header__wordmark {
     width: 61px;
     height: auto;
   }
@@ -1748,12 +1751,6 @@
     min-width: 0;
     font-size: 16px;
   }
-  .user-menu__avatar,
-  .user-menu__image {
-    width: 40px;
-    height: 40px;
-  }
-
   .sidebar-backdrop:not([hidden]) {
     position: fixed;
     inset: 0;

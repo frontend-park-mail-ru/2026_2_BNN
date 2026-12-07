@@ -92,7 +92,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
   }
 
   &__logo {
@@ -126,7 +126,7 @@
   align-items: stretch;
   width: 100%;
   max-width: 100%;
-  margin-top: 20px;
+  margin-top: 24px;
   margin-inline: auto;
 
   &__field {
@@ -142,6 +142,10 @@
         transform: translateY(-2px) scale(0.75);
       }
     }
+  }
+
+  &__field + &__field {
+    margin-top: 14px;
   }
 
   &__field_error {
@@ -236,13 +240,15 @@
 
   &__error {
     display: block;
-    min-height: 18px;
-    margin-top: 8px;
-    margin-bottom: 12px;
+    margin-top: 4px;
     font-family: var(--font-input);
     font-size: 12px;
     line-height: 16px;
     color: $error;
+
+    &:empty {
+      display: none;
+    }
   }
 
   &__submit {
@@ -251,7 +257,7 @@
     width: 90%;
     max-width: 100%;
     height: 52px;
-    margin-top: 10px;
+    margin-top: 18px;
     padding: 0 24px;
     display: flex;
     align-items: center;
@@ -463,7 +469,7 @@
   }
 
   .login-form {
-    margin-top: 12px;
+    margin-top: 20px;
   }
 
   .login-form__field,
