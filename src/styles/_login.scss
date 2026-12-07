@@ -98,7 +98,7 @@
   &__logo {
     width: min(164px, 100%);
     aspect-ratio: 640 / 200;
-    background: url("/assets/icons/bnn-wordmark.svg") center / contain no-repeat;
+    background: var(--brand-wordmark) center / contain no-repeat;
   }
 
   &__title {

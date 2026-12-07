@@ -7,6 +7,7 @@
   --raised-panel-bg: #0e3a4d;
   --raised-panel-shadow: 0 0 0 1px rgb(151 196 204 / 33%), 0 5px 20px rgb(151 196 204 / 24%);
   --accent: #70acc6;
+  --brand-wordmark: url("/assets/icons/bnn-wordmark-dark.svg");
   --accent-soft: #7da3b3;
   --text: #d7e3e7;
   --light-text: #97c4cc;
@@ -134,10 +135,6 @@
   }
 
   .login {
-    &__logo {
-      background-image: url("/assets/icons/bnn-wordmark-dark.svg");
-    }
-
     &::before {
       background-image: url("/assets/images/background-dark.webp");
     }
