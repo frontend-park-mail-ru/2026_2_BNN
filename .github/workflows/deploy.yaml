@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - fix-rk3
 
 jobs:
   BNN-Deploy:
