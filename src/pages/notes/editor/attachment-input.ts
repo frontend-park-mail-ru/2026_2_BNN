@@ -28,6 +28,7 @@ export function createAttachmentInput(options: {
   document: EditorDocument;
   timerSave: () => void;
   finishSaving: () => Promise<boolean>;
+  syncUpload: (id: string, before: BlockContent, after: BlockContent) => void;
   isActive: () => boolean;
   showToast: (message: string, isError?: boolean) => void;
   goToLogin: () => Promise<void>;
@@ -182,9 +183,11 @@ export function createAttachmentInput(options: {
         return rejectUpload(currentError);
       }
       try {
+        const before = { ...content };
         const attachment = await noteActions.uploadAttachment(blockId, file);
         content.attachmentId = attachment.id;
         content.url = attachment.url;
+        options.syncUpload(blockId, before, content);
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           if (options.isActive()) {
@@ -262,6 +265,7 @@ export function createAttachmentInput(options: {
         options.beforeRemove(block);
       },
       scheduleSave: timerSave,
+      finishSaving,
     });
   }
 

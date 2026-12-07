@@ -1,6 +1,7 @@
 import { notesStore } from "@/flux/notes/note-store";
 import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
-import type { BlockType } from "@/types/note";
+import type { BlockType, Note, NoteBlock } from "@/types/note";
+import { sameContent } from "@/pages/notes/editor/operations";
 import { createVoiceInputController } from "@/pages/notes/voice-input/controller";
 import { createVoiceInputView } from "@/pages/notes/voice-input/view";
 import { createAttachmentInput } from "@/pages/notes/editor/attachment-input";
@@ -32,6 +33,7 @@ export interface EditorOptions {
   onCreated: (id: string) => void;
   showTitleInList: (title: string) => void;
   getNoteTagIds: () => string[];
+  onSnapshot: (note: Note) => void;
 }
 
 /** Владеет DOM редактора, обработчиками и очередью сохранения одной заметки. */
@@ -96,6 +98,7 @@ export function createNoteEditor(options: EditorOptions) {
     isActive,
     canEdit,
     onUnauthorized: options.goToLogin,
+    onSnapshot: options.onSnapshot,
   });
   const autosave = persistence.autosave;
   const attachments = createAttachmentInput({
@@ -103,6 +106,7 @@ export function createNoteEditor(options: EditorOptions) {
     document: editorDocument,
     timerSave,
     finishSaving: () => autosave.flush(),
+    syncUpload: persistence.syncUpload,
     isActive: () => isActive() && canEdit(),
     showToast: options.showToast,
     goToLogin: options.goToLogin,
@@ -760,7 +764,48 @@ export function createNoteEditor(options: EditorOptions) {
     syncVoiceInput,
     scheduleSave: timerSave,
     retrySave: () => autosave.run(),
-    clearSave: () => autosave.clear(),
+    clearSave() {
+      autosave.clear();
+      persistence.resetOperations();
+    },
+    syncOperationBase: persistence.resetOperations,
+    patchRemoteBlocks(blocks: readonly NoteBlock[]): boolean {
+      const elements = Array.from(
+        mainRegion.querySelectorAll<HTMLElement>("[data-block-id]")
+      ).filter((element) => element.dataset.blockId);
+
+      if (
+        elements.length !== blocks.length ||
+        elements.some((element, index) => element.dataset.blockId !== blocks[index].id)
+      ) {
+        return false;
+      }
+
+      const changes = elements.flatMap((element, index) => {
+        const local = editorDocument.readBlock(element);
+        return local && sameContent(local, blocks[index].content) ? [] : [{ element, index }];
+      });
+
+      const selection = window.getSelection();
+      const ranges = selection
+        ? Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index))
+        : [];
+
+      if (
+        changes.some(
+          ({ element }) =>
+            element.contains(document.activeElement) ||
+            ranges.some((range) => range.intersectsNode(element))
+        )
+      ) {
+        return false;
+      }
+
+      for (const { element, index } of changes) {
+        editorDocument.replaceBlock(element, toBlockView(blocks[index]));
+      }
+      return true;
+    },
     isSaving: autosave.isSaving,
     hasPendingChanges: () =>
       autosave.hasPending() ||
@@ -787,6 +832,7 @@ export function createNoteEditor(options: EditorOptions) {
       unsubscribe();
       voiceInput.abort();
       autosave.clear();
+      persistence.resetOperations();
     },
   };
 }

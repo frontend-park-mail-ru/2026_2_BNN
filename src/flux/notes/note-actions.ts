@@ -503,7 +503,7 @@ export async function refreshNote(
 
   const version = sessionVersion;
   const revision = revisions.get(id) ?? 0;
-  const loaded = await api.getNote(id);
+  const loaded = await api.getFreshNote(id);
 
   if (version !== sessionVersion || revision !== (revisions.get(id) ?? 0) || !canApply())
     return "deferred";

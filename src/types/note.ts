@@ -27,6 +27,7 @@ export interface BlockContent {
 /** Блок заметки с идентификатором. */
 export interface NoteBlock {
   id: string;
+  version?: number;
   content: BlockContent;
 }
 
@@ -42,6 +43,7 @@ export type NoteRole = "owner" | "editor" | "viewer";
 export interface Note {
   id: string;
   version?: number;
+  order_version?: number;
   role?: NoteRole;
   parent_note_id?: string | null;
   title: string;
