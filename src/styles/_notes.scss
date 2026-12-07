@@ -77,8 +77,8 @@
 
   &__logo-image {
     display: block;
-    width: 96px;
-    height: 45px;
+    width: 116px;
+    height: auto;
   }
 
   &__actions {
@@ -1710,27 +1710,33 @@
 
   .header__drawer {
     display: flex;
-    gap: 0;
+    gap: 6px;
     align-items: center;
     min-height: 40px;
-    padding: 0 0 0 8px;
+    padding: 3px 8px 3px 3px;
     appearance: none;
     -webkit-tap-highlight-color: transparent;
     border: 0;
     border-radius: var(--button-rad);
-    background: var(--accent-soft);
-    color: var(--drawer-ink, var(--text));
+    background: var(--dark-bg);
     font: inherit;
+    cursor: pointer;
   }
 
-  .header__drawer > span {
+  .header__drawer-icon {
     display: grid;
     place-items: center;
-    align-self: stretch;
-    margin-inline-start: 8px;
-    padding-inline: 14px;
-    border-radius: inherit;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
     background: var(--accent);
+    color: var(--drawer-ink, var(--text));
+  }
+
+  .header__drawer-logo {
+    display: block;
+    width: 61px;
+    height: auto;
   }
 
   .header .search {

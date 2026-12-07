@@ -134,6 +134,10 @@
   }
 
   .login {
+    &__logo {
+      background-image: url("/assets/icons/bnn-wordmark-dark.svg");
+    }
+
     &::before {
       background-image: url("/assets/images/background-dark.webp");
     }

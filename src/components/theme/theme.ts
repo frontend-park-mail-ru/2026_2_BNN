@@ -13,8 +13,8 @@ const THEME_ICONS: Record<Theme, string> = {
 
 const THEME_ASSETS = {
   logo: {
-    light: "/assets/icons/logo-shape.svg",
-    dark: "/assets/icons/logo-shape-dark.svg",
+    light: "/assets/icons/bnn-wordmark.svg",
+    dark: "/assets/icons/bnn-wordmark-dark.svg",
   },
   avatar: {
     light: "/assets/images/avatar-default.svg",

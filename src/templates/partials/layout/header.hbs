@@ -1,6 +1,7 @@
 <header class="header">
     <button class="header__drawer" type="button" aria-label="Открыть список заметок" aria-controls="notes-sidebar" aria-expanded="false">
-        {{> icon name="menu" size="s"}}<span>BNN</span>
+        <span class="header__drawer-icon">{{> icon name="menu" size="s"}}</span>
+        <img class="header__drawer-logo" src="{{logoSrc}}" alt="">
     </button>
     <a href="/" class="header__logo" aria-label="На главную" data-link>
         <img class="header__logo-image" src="{{logoSrc}}" alt="Brand New Notes">
