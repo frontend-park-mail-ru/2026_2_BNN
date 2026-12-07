@@ -16,5 +16,6 @@
 }
 
 @mixin raised-panel {
-  box-shadow: 0 10px 30px rgba(15, 33, 64, 0.12);
+  background-color: var(--raised-panel-bg);
+  box-shadow: var(--raised-panel-shadow);
 }

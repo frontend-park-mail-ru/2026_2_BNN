@@ -51,6 +51,8 @@
 }
 
 .header {
+  --header-height: 70px;
+  --header-control-size: 45px;
   position: relative;
   z-index: 5;
   display: grid;
@@ -59,9 +61,8 @@
   align-items: center;
   background-color: var(--bg);
   border-radius: var(--card-rad);
-  height: 70px;
-  padding-left: 12px;
-  padding-right: 12px;
+  height: var(--header-height);
+  padding-inline: calc((var(--header-height) - var(--header-control-size)) / 2);
 
   &__logo {
     justify-self: start;
@@ -75,10 +76,11 @@
     }
   }
 
-  &__logo-image {
+  &__wordmark {
     display: block;
-    width: 96px;
-    height: 45px;
+    height: var(--header-control-size);
+    aspect-ratio: 640 / 200;
+    background: var(--brand-wordmark) center / contain no-repeat;
   }
 
   &__actions {
@@ -166,7 +168,6 @@
     overflow-y: auto;
     padding: 8px;
     border-radius: 18px;
-    background-color: var(--bg);
     @include raised-panel;
 
     &[hidden] {
@@ -219,8 +220,8 @@
   }
 
   &__avatar {
-    width: 45px;
-    height: 45px;
+    width: var(--header-control-size, 45px);
+    height: var(--header-control-size, 45px);
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -262,7 +263,6 @@
     gap: 4px;
     padding: 8px;
     border-radius: 18px;
-    background-color: var(--bg);
     @include raised-panel;
   }
 
@@ -322,7 +322,6 @@
     min-width: 196px;
     padding: 8px;
     border-radius: 18px;
-    background-color: var(--bg);
     @include raised-panel;
   }
 }
@@ -338,12 +337,19 @@
   z-index: 6;
   width: 276px;
   max-height: 360px;
-  overflow-y: auto;
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 18px;
   background-color: var(--bg);
   font-style: normal;
   @include raised-panel;
+
+  &__scroll {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+  }
 
   &__title {
     margin: 4px 12px 6px;
@@ -364,7 +370,7 @@
     text-align: left;
     cursor: pointer;
 
-    &:hover:not(:disabled),
+    &:hover:not(:disabled, [data-block-option]),
     &_active {
       background-color: var(--dark-bg);
     }
@@ -372,6 +378,10 @@
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    &[data-block-option]:focus {
+      outline: none;
     }
   }
 }
@@ -404,11 +414,12 @@
 
   &__library {
     --label-inset: 9.5px;
+    --sidebar-scroll-end: 10px;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-width: 0;
-    padding: 0 var(--space-m);
+    padding: 0 var(--space-m) calc(var(--space-l) - var(--sidebar-scroll-end));
   }
 
   &__title {
@@ -421,7 +432,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding-bottom: var(--space-m);
+    scrollbar-gutter: stable;
   }
 
   &__message {
@@ -439,6 +450,7 @@
 
   &__list {
     @include bare-list;
+    margin-inline-end: 8px;
 
     &[aria-busy] .card:hover {
       background-color: transparent;
@@ -616,21 +628,6 @@
     overflow-wrap: anywhere;
     padding-right: 16px;
     scrollbar-gutter: stable;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent;
-
-    &::-webkit-scrollbar {
-      width: 10px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border-radius: 8px;
-      background: color-mix(in srgb, var(--text) 35%, transparent);
-    }
-
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
   }
 
   &__voice-input-interim::after {
@@ -762,7 +759,7 @@
     }
 
     &_checklist {
-      align-items: center;
+      align-items: flex-start;
     }
 
     &_quote {
@@ -798,6 +795,7 @@
     flex: 1;
     min-width: 0;
     min-height: 1.5em;
+    line-height: 1.5;
     outline: none;
     white-space: pre-wrap;
     cursor: text;
@@ -805,6 +803,9 @@
     strong,
     b {
       font-weight: 700;
+      line-height: inherit;
+      vertical-align: baseline;
+      -webkit-text-stroke: 0.35px currentColor;
     }
 
     em,
@@ -827,7 +828,7 @@
     flex-shrink: 0;
     width: 16px;
     height: 16px;
-    margin: 0;
+    margin: calc((1lh - 16px) / 2) 0 0;
     accent-color: var(--accent);
     cursor: pointer;
   }
@@ -1138,8 +1139,7 @@
     width: min(420px, 100%);
     padding: 28px 28px 22px;
     border-radius: 24px;
-    background-color: var(--bg);
-    box-shadow: 0 16px 40px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
   }
 
   &__title {
@@ -1281,8 +1281,7 @@
     gap: 2px;
     padding: 4px;
     border-radius: 12px;
-    background: var(--bg);
-    box-shadow: 0 10px 30px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
   }
 
   &__type-menu {
@@ -1297,8 +1296,7 @@
     overflow-y: auto;
     padding: 8px;
     border-radius: 18px;
-    background: var(--bg);
-    box-shadow: 0 10px 30px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
   }
 
   &[hidden] {
@@ -1330,8 +1328,7 @@
     height: 40px;
     padding: 0 12px;
     border-radius: 12px;
-    background: var(--bg);
-    box-shadow: 0 10px 30px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
 
     &[aria-expanded="true"] {
       background: var(--dark-bg);
@@ -1341,42 +1338,60 @@
 
 @include theme-transition.circle;
 
-.note-title-tooltip {
-  position: fixed;
-  z-index: 100;
-  pointer-events: none;
-  width: max-content;
-  max-width: min(22rem, calc(100vw - 16px));
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1px solid var(--dark-bg);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: 0 6px 20px rgba(15, 33, 64, 0.16);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
 .note-tree {
+  --note-tree-gap: 5px;
+
+  &__item + &__item {
+    margin-block-start: var(--note-tree-gap);
+  }
+
   &__row {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     min-width: 0;
     padding-inline: 4px;
     border-radius: var(--button-rad);
 
-    @media (hover: hover) {
-      &:hover {
-        background: var(--dark-bg);
-      }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 2px;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
     }
 
-    &:has(:focus-visible),
-    &_active {
+    &:has(:focus-visible)::before,
+    &_active::before {
       background: var(--dark-bg);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover::before {
+        background: var(--dark-bg);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &:hover {
+          --note-row-lift: -2px;
+          --note-row-scale: 1.012 1.02;
+        }
+
+        &::before,
+        > .card > .card__title,
+        > .note-tree__leaf > .icon,
+        > .note-tree__toggle > .icon,
+        > .note-tree__toggle > .note-tree__arrow {
+          // Move only the visuals so hovering near an edge keeps a stable hit area.
+          translate: 0 var(--note-row-lift, 0px);
+          scale: var(--note-row-scale, 1);
+          transition:
+            translate 180ms cubic-bezier(0.2, 0.8, 0.25, 1.25),
+            scale 180ms cubic-bezier(0.2, 0.8, 0.25, 1.25);
+        }
+      }
     }
 
     > .card {
@@ -1444,9 +1459,9 @@
     }
   }
 
+  &__toggle[aria-expanded="true"],
   &__row:active &__toggle,
-  &__row:focus-within &__toggle,
-  &__row_active &__toggle {
+  &__row:has(:focus-visible) &__toggle {
     .icon {
       opacity: 0;
     }
@@ -1457,55 +1472,57 @@
 
   &__children {
     list-style: none;
-    margin: 0;
+    margin: var(--note-tree-gap) 0 0;
     padding-inline-start: 14px;
   }
 }
 
-.notebook__scroll-area {
+.scroll-area {
+  --scroll-inset-start: 8px;
+  --scroll-inset-end: 8px;
+  --scroll-fade-size: 16px;
   position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  padding-block: var(--scroll-inset-start) var(--scroll-inset-end);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &_tags {
+    --scroll-inset-start: 0px;
+    --scroll-inset-end: 0px;
+    --scroll-fade-size: 10px;
+    flex: none;
+  }
+
+  &[data-scroll-up]::before,
+  &[data-scroll-down]::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0 11px;
+    height: var(--scroll-fade-size);
+    background: linear-gradient(var(--scroll-fade-direction), var(--bg), transparent);
+    pointer-events: none;
+  }
+
+  &[data-scroll-up]::before {
+    --scroll-fade-direction: to bottom;
+    inset-block-start: var(--scroll-inset-start);
+  }
+
+  &[data-scroll-down]::after {
+    --scroll-fade-direction: to top;
+    inset-block-end: var(--scroll-inset-end);
+  }
 }
 
-@media (max-width: 800px) {
-  .notebook__scroll-area {
-    padding-block: 8px;
-
-    > .notebook__content {
-      scrollbar-color: color-mix(in srgb, var(--light-text) 50%, transparent) transparent;
-
-      &::-webkit-scrollbar {
-        width: 5px;
-      }
-    }
-
-    &[data-scroll-up]::before,
-    &[data-scroll-down]::after {
-      content: "";
-      position: absolute;
-      z-index: 1;
-      right: 1px;
-      width: 5px;
-      height: 5px;
-      box-sizing: border-box;
-      border: solid var(--light-text);
-      border-width: 0 1.5px 1.5px 0;
-      pointer-events: none;
-    }
-
-    &[data-scroll-up]::before {
-      top: 2px;
-      transform: rotate(225deg);
-    }
-
-    &[data-scroll-down]::after {
-      bottom: 2px;
-      transform: rotate(45deg);
-    }
-  }
+.sidebar__library > .scroll-area {
+  --scroll-inset-end: var(--sidebar-scroll-end);
 }
 
 .note-path {
@@ -1599,8 +1616,7 @@
     padding: 5px;
     border: 1px solid var(--dark-bg);
     border-radius: 14px;
-    background: var(--bg);
-    box-shadow: 0 10px 30px rgba(15, 33, 64, 0.16);
+    @include raised-panel;
     list-style: none;
   }
 
@@ -1682,11 +1698,11 @@
   }
 
   .header {
+    --header-height: 52px;
+    --header-control-size: 40px;
     flex-shrink: 0;
-    height: 52px;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
-    padding-inline: 8px;
   }
 
   .header__logo,
@@ -1696,25 +1712,32 @@
 
   .header__drawer {
     display: flex;
-    gap: 0;
+    gap: 6px;
     align-items: center;
-    min-height: 40px;
-    padding: 0 0 0 8px;
+    min-height: var(--header-control-size);
+    padding: 3px 8px 3px 3px;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
     border: 0;
     border-radius: var(--button-rad);
-    background: var(--accent-soft);
-    color: var(--text);
+    background: var(--dark-bg);
     font: inherit;
+    cursor: pointer;
   }
 
-  .header__drawer > span {
+  .header__drawer-icon {
     display: grid;
     place-items: center;
-    align-self: stretch;
-    margin-inline-start: 8px;
-    padding-inline: 14px;
-    border-radius: inherit;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
     background: var(--accent);
+    color: var(--drawer-ink, var(--text));
+  }
+
+  .header__drawer .header__wordmark {
+    width: 61px;
+    height: auto;
   }
 
   .header .search {
@@ -1726,12 +1749,6 @@
     min-width: 0;
     font-size: 16px;
   }
-  .user-menu__avatar,
-  .user-menu__image {
-    width: 40px;
-    height: 40px;
-  }
-
   .sidebar-backdrop:not([hidden]) {
     position: fixed;
     inset: 0;
@@ -1853,7 +1870,8 @@
     }
   }
 
-  .note-menu__panel > .icon-button {
+  [data-note-menu-panel] > .icon-button,
+  [data-note-menu-panel] .share-menu__toggle {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -1867,7 +1885,7 @@
     .icon {
       flex-shrink: 0;
     }
-    &::after {
+    &:not(.share-menu__toggle)::after {
       content: attr(aria-label);
     }
     &[data-delete-open] {
@@ -1879,6 +1897,22 @@
     &[data-voice-input-toggle]::after {
       content: "Голос";
     }
+  }
+
+  [data-note-menu-panel] .share-menu__label {
+    display: inline;
+  }
+
+  [data-note-menu-panel] .share-menu__panel {
+    position: static;
+    width: 100%;
+    padding: 4px 0 4px 8px;
+    box-shadow: none;
+    border: 0;
+  }
+
+  [data-note-menu-panel] .share-menu__title:first-child {
+    display: none;
   }
 
   .block-menu {
@@ -1895,13 +1929,14 @@
 }
 
 .notebook__body {
-  --block-handle-width: 26px;
-  padding-inline-start: var(--block-handle-width);
+  --block-handle-width: 24px;
+  --block-handle-gap: 4px;
+  padding-inline-start: calc(var(--block-handle-width) + var(--block-handle-gap) + 6px);
 }
 
 .notebook__drag-handle {
   position: absolute;
-  inset-inline-end: 100%;
+  inset-inline-end: calc(100% + var(--block-handle-gap));
   top: 0;
   width: var(--block-handle-width);
   height: 26px;
@@ -1948,7 +1983,7 @@
 
 @media (hover: none), (pointer: coarse) {
   .notebook__body {
-    --block-handle-width: 32px;
+    --block-handle-width: 30px;
   }
 
   .notebook__drag-handle {
@@ -1990,9 +2025,8 @@
   overflow-y: auto;
   border: none;
   border-radius: 32px;
-  background-color: var(--bg);
   color: var(--text);
-  box-shadow: 0 16px 40px rgba(15, 33, 64, 0.16);
+  @include raised-panel;
 
   &::backdrop {
     background-color: rgba(15, 33, 64, 0.4);
@@ -2139,6 +2173,7 @@
   background-color: var(--button-bg);
   color: var(--text);
   font: inherit;
+  line-height: 1.35;
   cursor: pointer;
 
   &:focus-visible {
@@ -2154,6 +2189,10 @@
 
 @supports (appearance: base-select) and selector(::picker(select)) {
   .collaboration-dialog__role {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
     &,
     &::picker(select) {
       appearance: base-select;
@@ -2166,20 +2205,28 @@
       padding: 5px;
       border: 1px solid var(--dark-bg);
       border-radius: 16px;
-      background: var(--bg);
       color: var(--text);
       @include raised-panel;
     }
 
     &::picker-icon {
+      content: "";
+      box-sizing: border-box;
+      flex: 0 0 7px;
+      block-size: 7px;
+      margin-inline-start: auto;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
       color: var(--light-text);
+      transform: translateY(-2px) rotate(45deg);
     }
 
     &:open::picker-icon {
-      rotate: 180deg;
+      transform: translateY(2px) rotate(-135deg);
     }
 
     option {
+      align-items: center;
       min-height: 38px;
       gap: 8px;
       padding: 8px 10px;
@@ -2207,6 +2254,10 @@
 
 .share-menu {
   position: relative;
+
+  &__label {
+    display: none;
+  }
 
   &__toggle {
     list-style: none;
@@ -2244,6 +2295,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
+
+    & + .block-menu__item {
+      margin-block-start: 4px;
+    }
 
     &[hidden] {
       display: none;

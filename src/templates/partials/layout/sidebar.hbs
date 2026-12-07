@@ -39,8 +39,10 @@
             <h2 class="sidebar__title" id="sidebar-title">{{sectionTitle}}</h2>
             <button type="button" class="icon-button sidebar__close" aria-label="Закрыть список заметок">{{> icon name="close" size="s"}}</button>
         </div>
-        <div class="sidebar__body" data-notes-list>
-            {{> notes-list}}
+        <div class="scroll-area">
+            <div class="sidebar__body">
+                <div data-notes-list>{{> notes-list}}</div>
+            </div>
         </div>
         <button class="header__create sidebar__create" type="button" data-new-note>+ Новая заметка</button>
     </section>

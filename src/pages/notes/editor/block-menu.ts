@@ -15,7 +15,11 @@ export function createBlockMenu(options: {
   mainRegion: HTMLElement;
   document: EditorDocument;
   timerSave: () => void;
-  attachFile: (block: HTMLElement, requested: AttachmentRequest) => Promise<void>;
+  attachFile: (
+    block: HTMLElement,
+    requested: AttachmentRequest,
+    replaceSlash: boolean
+  ) => Promise<void>;
   createSubnote: (block: HTMLElement) => void;
   showToast: (message: string) => void;
 }) {
@@ -59,11 +63,34 @@ export function createBlockMenu(options: {
     }
     menu.toggleAttribute("data-from-toolbar", fromToolbar);
     syncAttachmentOptions();
-    menu.addEventListener("focusin", (event) => {
-      if (!(event.target instanceof HTMLElement) || !event.target.matches("[data-block-option]"))
-        return;
+    const selectOption = (button: HTMLElement | null): void => {
       menu.querySelector(".block-menu__item_active")?.classList.remove("block-menu__item_active");
-      event.target.classList.add("block-menu__item_active");
+      button?.classList.add("block-menu__item_active");
+    };
+    const selectPointerOption = (event: PointerEvent): void => {
+      if (event.pointerType === "touch" || !(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLElement>("[data-block-option]:not(:disabled)");
+      if (
+        menu.hasAttribute("data-pointer-selection") &&
+        button?.classList.contains("block-menu__item_active")
+      )
+        return;
+      menu.setAttribute("data-pointer-selection", "");
+      selectOption(button);
+    };
+    menu.addEventListener("pointerover", selectPointerOption);
+    menu.addEventListener("pointermove", selectPointerOption);
+    menu.addEventListener("pointerleave", () => {
+      if (menu.hasAttribute("data-pointer-selection")) selectOption(null);
+    });
+    menu.addEventListener("focusin", (event) => {
+      if (
+        !(event.target instanceof HTMLElement) ||
+        !event.target.matches("[data-block-option]:focus-visible")
+      )
+        return;
+      menu.removeAttribute("data-pointer-selection");
+      selectOption(event.target);
     });
 
     const gap = 6;
@@ -109,6 +136,7 @@ export function createBlockMenu(options: {
    * @param step `1` вниз, `-1` вверх.
    */
   function moveBlockMenu(menu: HTMLElement, step: number): void {
+    menu.removeAttribute("data-pointer-selection");
     const items = Array.from(
       menu.querySelectorAll<HTMLElement>(
         "[data-block-option]:not(:disabled), [data-selection-type]"
@@ -137,7 +165,7 @@ export function createBlockMenu(options: {
     const fromToolbar = !!block.querySelector("[data-block-menu][data-from-toolbar]");
     if (type === "file" || type === "image") {
       if (runtimeConfigStore.getAttachmentPolicy().uploadEnabled) closeBlockMenu();
-      void attachFile(block, type);
+      void attachFile(block, type, !fromToolbar);
       return;
     }
 

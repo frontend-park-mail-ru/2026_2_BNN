@@ -238,7 +238,6 @@ export function buildNotesView(
 
   return {
     themeIcon: getThemeIcon(),
-    logoSrc: themeAsset("logo"),
     userLogin: getProfileLogin(profile),
     avatarUrl: api.avatarUrl(profile?.avatar ?? null) || themeAsset("avatar"),
 

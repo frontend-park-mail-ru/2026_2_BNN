@@ -65,7 +65,7 @@ export function mountRolloutPlans(
         button.type = "button";
         button.className = "onlineconf__key";
         button.textContent = name;
-        button.title = name;
+        button.dataset.tooltip = name;
         button.dataset.planId = id;
         row.append(button);
         return row;

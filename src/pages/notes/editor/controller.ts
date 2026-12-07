@@ -77,7 +77,8 @@ export function createNoteEditor(options: EditorOptions) {
     mainRegion,
     document: editorDocument,
     timerSave,
-    attachFile: (block, requested) => attachments.attachFile(block, requested),
+    attachFile: (block, requested, replaceSlash) =>
+      attachments.attachFile(block, requested, replaceSlash),
     createSubnote: startSubnote,
     showToast: options.showToast,
   });
@@ -270,7 +271,10 @@ export function createNoteEditor(options: EditorOptions) {
 
     if (menu && event.key === "Enter") {
       event.preventDefault();
-      const active = menu.querySelector<HTMLElement>(".block-menu__item_active");
+      const active =
+        menu.querySelector<HTMLElement>(".block-menu__item_active") ??
+        target.closest<HTMLElement>("[data-block-option]:not(:disabled)") ??
+        menu.querySelector<HTMLElement>("[data-block-option]:not(:disabled)");
       const block = menu.closest<HTMLElement>("[data-block]");
       if (active && block) {
         chooseBlockType(block, active.dataset.blockOption as BlockType);
