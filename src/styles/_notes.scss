@@ -1070,18 +1070,18 @@
 }
 
 .toast {
+  --toast-inset: clamp(12px, 3vw, 28px);
   position: fixed;
-  right: 28px;
-  bottom: 28px;
+  inset-inline-end: var(--toast-inset);
+  inset-block-end: max(var(--toast-inset), env(safe-area-inset-bottom));
   z-index: 30;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(420px, calc(100vw - 56px));
+  max-width: min(420px, calc(100vw - 2 * var(--toast-inset)));
   padding: 12px 14px;
   border-radius: 16px;
-  background: var(--bg);
-  box-shadow: 0 10px 30px rgba(15, 33, 64, 0.16);
+  @include raised-panel;
 
   &[hidden] {
     display: none;
@@ -1100,6 +1100,14 @@
 
   &__text {
     min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &_error {
+    background-color: color-mix(in srgb, var(--error) 14%, var(--raised-panel-bg));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--error) 48%, transparent),
+      0 4px 20px color-mix(in srgb, var(--error) 28%, transparent);
   }
 
   &_error &__icon_ok {

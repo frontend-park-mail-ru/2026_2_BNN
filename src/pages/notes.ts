@@ -6,6 +6,7 @@ import type { NoteStateItem as Note } from "@/flux/notes/note-action-types";
 import { getChecklistChanges } from "@/flux/notes/checklist-changes";
 import * as noteActions from "@/flux/notes/note-actions";
 import { notesStore } from "@/flux/notes/note-store";
+import { profileStore } from "@/flux/profile/profile-store";
 import * as tagActions from "@/flux/tags/tag-actions";
 import * as uiActions from "@/flux/ui/ui-actions";
 import { uiStore } from "@/flux/ui/ui-store";
@@ -368,6 +369,7 @@ export class NotesPage {
         unsubscribeNotes();
         unsubscribeAuth();
         unsubscribeUi();
+        unsubscribeProfileToast();
         list.destroy();
         searchView.destroy();
         tagPicker.destroy();
@@ -949,6 +951,11 @@ export class NotesPage {
       toast.classList.toggle("toast_error", state?.isError ?? false);
     }
 
+    const profileToastSlot = page.querySelector<HTMLElement>("[data-profile-toast-slot]");
+    const unsubscribeProfileToast = profileStore.subscribe(() => {
+      const container = profileStore.getState().open ? (profileToastSlot ?? page) : page;
+      if (toast.parentElement !== container) container.append(toast);
+    });
     const unsubscribeUi = uiStore.subscribe(renderUi);
     page.addEventListener("click", onPageClick, { signal: events.signal });
     page.addEventListener("focusout", schedulePage, { signal: events.signal });

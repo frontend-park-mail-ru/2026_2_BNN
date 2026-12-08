@@ -78,6 +78,25 @@
     }
   }
 
+  &__identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__toast-slot {
+    flex-shrink: 0;
+
+    &:empty,
+    &:has(> .toast[hidden]) {
+      display: none;
+    }
+
+    > .toast {
+      position: static;
+      max-width: none;
+    }
+  }
+
   &__name {
     margin: 0;
     font-size: 22px;
