@@ -5,9 +5,9 @@ const SHELL_FILES = [
   "/templates.compiled.js",
   "/vendor/handlebars.runtime.min.js",
   "/assets/icons/ui/sprite.svg",
-  "/assets/icons/logo-auth.svg",
-  "/assets/icons/logo-shape.svg",
-  "/assets/icons/logo-shape-dark.svg",
+  "/assets/icons/bnn-favicon.svg",
+  "/assets/icons/bnn-wordmark.svg",
+  "/assets/icons/bnn-wordmark-dark.svg",
   "/assets/images/avatar-default.svg",
   "/assets/images/avatar-default-dark.svg",
   "/assets/images/background_v1.svg",
@@ -258,6 +258,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (API_PATHS.some((path) => url.pathname.startsWith(path))) {
+    if (request.cache === "no-store") {
+      event.respondWith(fetch(request));
+      return;
+    }
     event.respondWith(networkFirst(request, API_CACHE));
     return;
   }

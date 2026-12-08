@@ -136,49 +136,49 @@ export class NotesPage {
       const source = compactEditor.matches ? actions : panel;
       const destination = compactEditor.matches ? panel : actions;
       const before = compactEditor.matches ? null : menu;
-      for (const button of source.querySelectorAll(":scope > .icon-button")) {
-        destination.insertBefore(button, before);
-        if (compactEditor.matches) button.setAttribute("role", "menuitem");
-        else button.removeAttribute("role");
+      for (const action of source.querySelectorAll(
+        ":scope > .icon-button, :scope > [data-share-menu]"
+      )) {
+        destination.insertBefore(action, before);
       }
       setNoteMenu(false);
     }
 
     compactEditor.addEventListener("change", syncEditorActions, { signal: events.signal });
 
-    /** Следит за шириной пути и раскладкой кнопок после перерисовки заметки. */
+    /** Показывает затухание только с той стороны, где есть продолжение. */
     function syncScrollHints(): void {
-      const area = mainRegion.querySelector(".notebook__scroll-area");
-      const content = area?.firstElementChild;
-      if (!area || !content) return;
-      area.toggleAttribute("data-scroll-up", content.scrollTop > 1);
-      area.toggleAttribute(
-        "data-scroll-down",
-        content.scrollTop + content.clientHeight < content.scrollHeight - 1
-      );
+      for (const area of page.querySelectorAll(".scroll-area")) {
+        const content = area.firstElementChild;
+        if (!content) continue;
+        area.toggleAttribute("data-scroll-up", content.scrollTop > 1);
+        area.toggleAttribute(
+          "data-scroll-down",
+          content.scrollTop + content.clientHeight < content.scrollHeight - 1
+        );
+      }
     }
 
     const scrollObserver = new ResizeObserver(syncScrollHints);
-    mainRegion.addEventListener(
+    page.addEventListener(
       "scroll",
       (event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.matches(".notebook__scroll-area > .notebook__content")
-        )
+        if (event.target instanceof Element && event.target.matches(".scroll-area > *"))
           syncScrollHints();
       },
       { capture: true, signal: events.signal }
     );
 
-    function observeBreadcrumbs(): void {
+    function observeScrollAreas(): void {
       scrollObserver.disconnect();
-      for (const element of mainRegion.querySelectorAll(
-        ".notebook__scroll-area > .notebook__content, .notebook__scroll-area > .notebook__content > *"
-      )) {
+      for (const element of page.querySelectorAll(".scroll-area > *, .scroll-area > * > *")) {
         scrollObserver.observe(element);
       }
       syncScrollHints();
+    }
+
+    function observeBreadcrumbs(): void {
+      observeScrollAreas();
       syncEditorActions();
       pathObserver.disconnect();
       const trail = mainRegion.querySelector<HTMLElement>(".note-path__trail");
@@ -192,6 +192,7 @@ export class NotesPage {
     observeBreadcrumbs();
     const list = mountNotesList({
       region: listRegion,
+      onRender: observeScrollAreas,
       get context() {
         return context;
       },
@@ -222,6 +223,7 @@ export class NotesPage {
       isActive,
       goToLogin,
       showToast,
+      onSnapshot: queueSnapshot,
       getNoteTagIds: tagPicker.getTagIds,
       showTitleInList,
       onCreated: (id) => {
@@ -259,7 +261,9 @@ export class NotesPage {
      */
     async function finishEditing(): Promise<boolean> {
       await tagPicker.finish();
-      return editor.beforeLeave();
+      const saved = await editor.beforeLeave();
+      if (saved) applyPendingSnapshot(getNote(editor.noteId), true);
+      return saved;
     }
     const instance: NotesInstance = {
       path: context.path,
@@ -482,7 +486,7 @@ export class NotesPage {
       content.inert = true;
 
       try {
-        const result = await noteActions.refreshNote(id, current, true);
+        const result = await noteActions.refreshNote(id, current);
         if (result === "deferred" || !current()) return;
 
         editor.clearSave();
@@ -515,6 +519,18 @@ export class NotesPage {
         isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all"
       );
       void router();
+    }
+
+    function queueSnapshot(value: unknown): void {
+      const id = editor.noteId;
+      if (!id || !isActive() || !isNoteSnapshot(value, id)) return;
+
+      if (value.version <= Math.max(getNote(id)?.version ?? 0, pendingSnapshot?.version ?? 0)) {
+        return;
+      }
+
+      pendingSnapshot = value;
+      schedulePage();
     }
 
     function syncNoteSocket(): void {
@@ -576,24 +592,24 @@ export class NotesPage {
           if (message.type === "note_snapshot" || message.type === "note_updated") {
             const snapshot = message.payload;
             if (!isNoteSnapshot(snapshot, id)) return;
+
             const current = getNote(id);
-            if (snapshot.version < Math.max(current?.version ?? 0, pendingSnapshot?.version ?? 0))
+            if (snapshot.version < Math.max(current?.version ?? 0, pendingSnapshot?.version ?? 0)) {
               return;
+            }
+
             const role = snapshot.role;
             if (role === "owner" || role === "editor" || role === "viewer") {
-              if (role === "viewer" && current?.role !== "viewer" && editor.hasPendingChanges())
+              if (role === "viewer" && current?.role !== "viewer" && editor.hasPendingChanges()) {
                 noteActions.setSaveStatus("conflict");
+              }
               noteActions.applyNoteRole(id, role);
               editor.syncReadOnly();
             }
-            if (snapshot.version > (pendingSnapshot?.version ?? 0)) {
-              pendingSnapshot = snapshot;
-              schedulePage();
-            }
+
+            queueSnapshot(snapshot);
             return;
           }
-
-          const currentUserId = authStore.getState().user?.id;
 
           if (message.type === "presence") {
             const payload = message.payload as {
@@ -614,16 +630,17 @@ export class NotesPage {
                 } | null;
                 if (
                   typeof participant?.connection_id !== "string" ||
-                  participant.connection_id === selfConnectionId ||
-                  (currentUserId && participant.user_id === currentUserId)
-                )
+                  participant.connection_id === selfConnectionId
+                ) {
                   continue;
-                if (participant.cursor && typeof participant.cursor === "object")
+                }
+                if (participant.cursor && typeof participant.cursor === "object") {
                   remoteCursors.update(participant.connection_id, {
                     ...participant.cursor,
                     user_name: participant.login,
                     color: participant.color,
                   });
+                }
               }
             }
             scheduleCursor();
@@ -631,12 +648,8 @@ export class NotesPage {
           }
 
           const connection = message.connection_id;
-          if (
-            !connection ||
-            connection === selfConnectionId ||
-            (currentUserId && message.user_id === currentUserId)
-          )
-            return;
+          if (!connection || connection === selfConnectionId) return;
+
           if (message.type === "cursor_move") remoteCursors.update(connection, message.payload);
           if (message.type === "user_joined") scheduleCursor();
           if (message.type === "user_left") remoteCursors.remove(connection);
@@ -688,7 +701,7 @@ export class NotesPage {
           link.removeAttribute("href");
           link.removeAttribute("data-link");
           link.setAttribute("aria-disabled", "true");
-          link.title = "Нет доступа к подзаметке";
+          link.dataset.tooltip = "Нет доступа к подзаметке";
         } else if (link.hasAttribute("aria-disabled")) {
           link.href = "/notes/" + encodeURIComponent(childId);
           link.setAttribute("data-link", "");
@@ -710,7 +723,7 @@ export class NotesPage {
       button.disabled =
         !saved || (!retry && favoritesStatus !== "ready") || pendingFavoriteIds.includes(id ?? "");
       button.setAttribute("aria-pressed", String(pressed));
-      button.title = !saved
+      button.dataset.tooltip = !saved
         ? "Сначала сохраните заметку"
         : retry
           ? "Повторить загрузку избранного"
@@ -758,9 +771,10 @@ export class NotesPage {
     }
 
     /** Совмещает галочки с DOM черновика до смены версии заметки в Store. */
-    function applyPendingSnapshot(note: ReadonlyState<Note> | null): void {
+    function applyPendingSnapshot(note: ReadonlyState<Note> | null, leaving = false): void {
       const snapshot = pendingSnapshot;
       if (!snapshot || !note || snapshot.id !== editor.noteId || snapshot.id !== note.id) return;
+
       if (snapshot.version <= (note.version ?? 0)) {
         pendingSnapshot = undefined;
         return;
@@ -775,11 +789,32 @@ export class NotesPage {
           const next = snapshot.tags[index];
           return tag.id === next.id && tag.name === next.name && tag.color === next.color;
         });
-      const changes = sameMetadata ? getChecklistChanges(note.blocks, snapshot.blocks) : null;
+
+      const changes =
+        sameMetadata && snapshot.order_version === undefined
+          ? getChecklistChanges(note.blocks, snapshot.blocks)
+          : null;
+
       const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
-      if (editorRendered && !changes && !canRefreshRemote()) return;
+      let patched = false;
+
+      if (editorRendered && !changes && !leaving && !canRefreshRemote()) {
+        if (
+          !sameMetadata ||
+          editor.hasPendingChanges() ||
+          tagPicker.isBusy() ||
+          page.querySelector(".modal:not([hidden]), dialog[open]") ||
+          mainRegion.querySelector('[data-voice-input-toggle][aria-pressed="true"]')
+        ) {
+          return;
+        }
+
+        patched = editor.patchRemoteBlocks(snapshot.blocks);
+        if (!patched) return;
+      }
 
       pendingSnapshot = undefined;
+
       if (editorRendered && changes?.size) {
         for (const block of mainRegion.querySelectorAll<HTMLElement>("[data-block-id]")) {
           const checked = changes.get(block.dataset.blockId ?? "");
@@ -790,10 +825,14 @@ export class NotesPage {
       }
 
       noteActions.receiveNoteSnapshot(snapshot);
-      if (editorRendered && !changes && content) {
+      editor.syncOperationBase();
+
+      if (editorRendered && !changes && !patched && content) {
         renderRemoteContent(snapshot.id);
       } else if (!editorRendered) {
         mainKey = "";
+      } else if (patched) {
+        observeBreadcrumbs();
       }
     }
 
@@ -1011,6 +1050,7 @@ export class NotesPage {
         return;
       }
       panel.hidden = !open;
+      if (!open) panel.querySelector("details[open]")?.removeAttribute("open");
       button.classList.toggle("icon-button_active", open);
       button.setAttribute("aria-expanded", String(open));
     }
@@ -1309,7 +1349,7 @@ export class NotesPage {
      * останавливает голосовой ввод.
      */
     function onPageKeyDown(event: KeyboardEvent): void {
-      if (event.key !== "Escape") {
+      if (event.key !== "Escape" || event.defaultPrevented) {
         return;
       }
 

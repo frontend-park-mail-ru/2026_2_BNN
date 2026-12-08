@@ -123,6 +123,7 @@ interface RemoveAttachmentOptions {
   attachmentId: string | undefined;
   beforeRemove: () => void;
   scheduleSave: () => void;
+  finishSaving: () => Promise<boolean>;
 }
 
 /**
@@ -136,12 +137,13 @@ export async function removeAttachment({
   attachmentId,
   beforeRemove,
   scheduleSave,
+  finishSaving,
 }: RemoveAttachmentOptions): Promise<void> {
   beforeRemove();
   block.remove();
   scheduleSave();
 
-  if (attachmentId) {
+  if (attachmentId && (await finishSaving())) {
     await noteActions.deleteAttachment(attachmentId).catch(() => null);
   }
 }

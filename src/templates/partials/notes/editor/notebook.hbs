@@ -9,11 +9,11 @@
             Загрузить версию с сервера
         </button>
         <div class="notebook__actions">
-            <button class="icon-button" type="button" data-add-block aria-label="Добавить блок" title="Добавить блок">
+            <button class="icon-button" type="button" data-add-block aria-label="Добавить блок" data-tooltip="Добавить блок">
                 {{> icon name="plus"}}
             </button>
             {{#if canUseVoiceInput}}
-                <button class="icon-button" type="button" aria-label="Голосовой ввод" aria-pressed="false" title="Голосовой ввод" data-voice-input-toggle>
+                <button class="icon-button" type="button" aria-label="Голосовой ввод" aria-pressed="false" data-tooltip="Голосовой ввод" data-voice-input-toggle>
                     {{> icon name="mic"}}
                 </button>
             {{/if}}
@@ -23,6 +23,7 @@
             <details class="share-menu" data-share-menu>
                 <summary class="icon-button share-menu__toggle" aria-label="Поделиться">
                     {{> icon name="share"}}
+                    <span class="share-menu__label">Поделиться</span>
                 </summary>
                 <div class="note-menu__panel share-menu__panel">
                     <p class="share-menu__title">Поделиться</p>
@@ -45,19 +46,19 @@
                     <p class="share-menu__title share-menu__role" data-collaboration-role-label hidden></p>
                 </div>
             </details>
-            <button class="icon-button" type="button" aria-label="Удалить" title="Удалить заметку" data-delete-open>
+            <button class="icon-button" type="button" aria-label="Удалить" data-tooltip="Удалить заметку" data-delete-open>
                 {{> icon name="trash"}}
             </button>
             <div class="note-menu" data-note-menu>
-                <button class="icon-button" type="button" aria-label="Действия с заметкой" aria-haspopup="menu" aria-expanded="false" data-note-menu-toggle>
+                <button class="icon-button" type="button" aria-label="Действия с заметкой" aria-expanded="false" data-note-menu-toggle>
                     {{> icon name="menu"}}
                 </button>
-                <div class="note-menu__panel" role="menu" data-note-menu-panel hidden>
+                <div class="note-menu__panel" data-note-menu-panel hidden>
                 </div>
             </div>
         </div>
     </div>
-    <div class="notebook__scroll-area">
+    <div class="scroll-area">
         <div class="notebook__content">
             {{> note-content}}
         </div>

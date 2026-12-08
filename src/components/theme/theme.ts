@@ -12,10 +12,6 @@ const THEME_ICONS: Record<Theme, string> = {
 };
 
 const THEME_ASSETS = {
-  logo: {
-    light: "/assets/icons/logo-shape.svg",
-    dark: "/assets/icons/logo-shape-dark.svg",
-  },
   avatar: {
     light: "/assets/images/avatar-default.svg",
     dark: "/assets/images/avatar-default-dark.svg",
@@ -23,10 +19,10 @@ const THEME_ASSETS = {
 } as const;
 
 /**
- * Возвращает логотип или дефолтный аватар для активной темы приложения.
+ * Возвращает дефолтный аватар для активной темы приложения.
  * Цвет зашит в файл: картинка через `img` не видит `data-theme` на странице.
  *
- * @param kind `logo` или `avatar`.
+ * @param kind Тип изображения.
  * @returns Путь к SVG текущей темы.
  */
 export function themeAsset(kind: keyof typeof THEME_ASSETS): string {
@@ -34,16 +30,14 @@ export function themeAsset(kind: keyof typeof THEME_ASSETS): string {
 }
 
 /**
- * Меняет уже показанные логотип и дефолтный аватар. Загруженный аватар не трогает.
+ * Меняет уже показанный дефолтный аватар.
  *
  * @param theme Целевая тема.
  */
 function syncThemeAssets(theme: Theme): void {
   document.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
     const src = image.currentSrc || image.src;
-    if (usesAsset(src, "logo")) {
-      image.src = THEME_ASSETS.logo[theme];
-    } else if (usesAsset(src, "avatar")) {
+    if (usesAsset(src, "avatar")) {
       image.src = THEME_ASSETS.avatar[theme];
     }
   });

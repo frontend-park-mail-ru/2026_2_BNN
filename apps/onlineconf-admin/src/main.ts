@@ -1,10 +1,10 @@
 import type { ApiError } from "./api/api";
-import faviconUrl from "../../../public/assets/icons/logo-auth.svg";
-import lightLogoUrl from "../../../public/assets/icons/logo-shape.svg";
+import faviconUrl from "../../../public/assets/icons/bnn-favicon.svg";
+import lightLogoUrl from "../../../public/assets/icons/bnn-wordmark.svg";
 import lightAvatarUrl from "../../../public/assets/images/avatar-default.svg";
 import darkAvatarUrl from "../../../public/assets/images/avatar-default-dark.svg";
 import { safeResourceUrl } from "../../../src/utils/url";
-import darkLogoUrl from "../../../public/assets/icons/logo-shape-dark.svg";
+import darkLogoUrl from "../../../public/assets/icons/bnn-wordmark-dark.svg";
 import { transitionTheme } from "../../../src/components/theme/transition";
 import spriteUrl from "../../../public/assets/icons/ui/sprite.svg";
 import layout from "./templates/layout.hbs";
@@ -17,7 +17,10 @@ import { mountKeyEditor } from "./pages/key-editor";
 import { mountKeyHistory } from "./pages/key-history";
 import { mountAdmins } from "./pages/admins";
 import { mountRolloutPlans } from "./pages/rollout-plans";
+import { initTooltips } from "../../../src/components/tooltips";
 import "./styles/styles.scss";
+
+initTooltips();
 
 const favicon = document.createElement("link");
 favicon.rel = "icon";

@@ -17,6 +17,7 @@ export function normalizeNote(note: ApiNote): Note {
       typeof note.version === "number" && Number.isSafeInteger(note.version) && note.version > 0
         ? note.version
         : null,
+    orderVersion: note.order_version ?? null,
     role:
       note.role === "owner" || note.role === "editor" || note.role === "viewer" ? note.role : null,
     parentId: note.parent_note_id ?? null,

@@ -84,6 +84,7 @@ function createDraft(): Note {
   return {
     id: "new",
     version: null,
+    orderVersion: null,
     role: null,
     parentId: null,
     title: "",
@@ -238,7 +239,6 @@ export function buildNotesView(
 
   return {
     themeIcon: getThemeIcon(),
-    logoSrc: themeAsset("logo"),
     userLogin: getProfileLogin(profile),
     avatarUrl: api.avatarUrl(profile?.avatar ?? null) || themeAsset("avatar"),
 

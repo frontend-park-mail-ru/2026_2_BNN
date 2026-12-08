@@ -122,7 +122,7 @@ export function connectNoteSocket(
 
   async function connect(checkAccess = false): Promise<void> {
     try {
-      if (checkAccess) await api.getNote(noteId, lifetime.signal);
+      if (checkAccess) await api.getFreshNote(noteId, lifetime.signal);
 
       if (stopped) return;
 
