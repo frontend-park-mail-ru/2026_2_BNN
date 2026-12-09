@@ -16,6 +16,7 @@ import {
 } from "@/pages/notes/attachments";
 import { toBlockView } from "@/pages/notes/editor/block-view";
 import { placeCaret } from "@/pages/notes/editor/caret";
+import { readImageSize } from "@/pages/notes/editor/image-preview";
 import type { EditorDocument } from "@/pages/notes/editor/document";
 /**
  * Загружает файлы в блоки и удаляет вложения, пока редактор открыт.
@@ -138,6 +139,7 @@ export function createAttachmentInput(options: {
       ...toBlockView({ id: block.dataset.blockId ?? "", content }),
       isUploading: true,
     });
+    const imageSize = type === "image" ? readImageSize(file) : null;
     const trailing = uploading.nextElementSibling
       ? null
       : insertBlockAfter(uploading, "text")?.closest<HTMLElement>("[data-block]");
@@ -220,6 +222,15 @@ export function createAttachmentInput(options: {
 
     const view = toBlockView({ id: blockId, content });
     const result = replaceBlock(uploading, uploadError ? { ...view, uploadError } : view);
+    const preview = result.querySelector<HTMLElement>("[data-image-state]");
+    if (preview && imageSize) {
+      void imageSize.then((size) => {
+        if (!size || !preview.isConnected) return;
+        const width = Math.min(size.width, 560, (420 * size.width) / size.height);
+        preview.style.setProperty("--image-preview-width", `${width}px`);
+        preview.style.setProperty("--image-preview-ratio", `${size.width} / ${size.height}`);
+      });
+    }
     timerSave();
     return result;
   }

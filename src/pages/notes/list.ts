@@ -4,6 +4,7 @@ import * as tagActions from "@/flux/tags/tag-actions";
 import { tagStore } from "@/flux/tags/tag-store";
 import type { PageContext } from "@/router";
 import { buildNotesView, isFavoritesPath } from "@/pages/notes/view";
+import { mountTagLayout } from "@/pages/notes/tag-layout";
 
 /** Список и фильтр обновляются независимо от DOM открытой заметки. */
 export function mountNotesList(options: {
@@ -14,6 +15,7 @@ export function mountNotesList(options: {
   getTitle: () => string | undefined;
 }) {
   const { region } = options;
+  const tagLayout = mountTagLayout(region);
   let collapsed = false;
   const collapsedNotes = new Set<string>();
   let frame = 0;
@@ -65,9 +67,24 @@ export function mountNotesList(options: {
   /** Перерисовывает список из store и возвращает заголовок открытой заметки. */
   function render(): void {
     if (disposed) return;
+    const tagViewport = region.querySelector(".tag-filter__viewport");
+    const tagScrollTop = tagViewport?.scrollTop ?? 0;
+    const active = document.activeElement;
+    const focusedTag =
+      active instanceof HTMLElement && tagViewport?.contains(active)
+        ? active.dataset.tagFilter
+        : undefined;
     region.innerHTML = Handlebars.partials["notes-list"](
       buildNotesView(options.context, options.getNoteId(), collapsed)
     );
+    tagLayout.refresh();
+    const nextTagViewport = region.querySelector(".tag-filter__viewport");
+    if (nextTagViewport) nextTagViewport.scrollTop = tagScrollTop;
+    if (focusedTag) {
+      nextTagViewport
+        ?.querySelector<HTMLElement>(`[data-tag-filter="${CSS.escape(focusedTag)}"]`)
+        ?.focus({ preventScroll: true });
+    }
     const title = options.getTitle();
     if (title !== undefined) updateTitle(title);
     region.querySelectorAll<HTMLButtonElement>("[data-note-tree-toggle]").forEach(syncBranch);
@@ -175,6 +192,7 @@ export function mountNotesList(options: {
       disposed = true;
       unsubscribeNotes();
       unsubscribeTags();
+      tagLayout.destroy();
       window.cancelAnimationFrame(frame);
     },
   };

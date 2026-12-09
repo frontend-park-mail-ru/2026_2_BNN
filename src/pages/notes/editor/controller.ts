@@ -9,6 +9,7 @@ import { createBlockMenu } from "@/pages/notes/editor/block-menu";
 import { cutAfterCaret, placeCaret } from "@/pages/notes/editor/caret";
 import { LIST_TYPES, SAVE_STATUS } from "@/pages/notes/editor/constants";
 import { createEditorDocument } from "@/pages/notes/editor/document";
+import { mountImagePreviews } from "@/pages/notes/editor/image-preview";
 import { validateBlockLength, validateTitleLength } from "@/pages/notes/editor/length-validation";
 import {
   fragmentFromClipboard,
@@ -695,6 +696,7 @@ export function createNoteEditor(options: EditorOptions) {
 
   const events = new AbortController();
   const signal = events.signal;
+  mountImagePreviews(mainRegion, signal);
   const unsubscribeRuntime = runtimeConfigStore.subscribe(() => {
     menu.syncAttachmentOptions();
     syncVoiceInput();
