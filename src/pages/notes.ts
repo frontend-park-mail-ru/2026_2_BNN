@@ -100,6 +100,7 @@ export class NotesPage {
     let frame = 0;
     let redirecting = false;
     let childToDelete: string | null = null;
+    let sidebarDeleteId: string | null = null;
     let pendingSnapshot: NoteSnapshot | undefined;
     let noteSocket: ReturnType<typeof connectNoteSocket> | null = null;
     let socketNoteId: string | undefined;
@@ -110,7 +111,9 @@ export class NotesPage {
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
     );
-    mountMobileSidebar(page, events.signal);
+    const closeMobileSidebar = mountMobileSidebar(page, events.signal);
+    const sidebarActions = page.querySelector<HTMLDialogElement>("[data-sidebar-note-dialog]")!;
+    let sidebarTarget: { id: string; href: string } | undefined;
 
     const pathObserver = new ResizeObserver(syncBreadcrumbWidth);
 
@@ -137,9 +140,7 @@ export class NotesPage {
       const source = compactEditor.matches ? actions : panel;
       const destination = compactEditor.matches ? panel : actions;
       const before = compactEditor.matches ? null : menu;
-      for (const action of source.querySelectorAll(
-        ":scope > .icon-button, :scope > [data-share-menu]"
-      )) {
+      for (const action of source.querySelectorAll(":scope > .icon-button")) {
         destination.insertBefore(action, before);
       }
       setNoteMenu(false);
@@ -233,20 +234,19 @@ export class NotesPage {
         list.replaceDraft(id);
       },
     });
-    const shareMenu = mountShareMenu({
-      page,
-      getNoteId: () => editor.noteId,
-      getTitle: () => mainRegion.querySelector<HTMLElement>("[data-note-title]")?.textContent ?? "",
-      showToast,
-    });
-    const canManageCollaboration = () => getNote(editor.noteId)?.role === "owner";
+    const canManageCollaboration = (id: string) => getNote(id)?.role === "owner";
     const collaboration = mountCollaborationDialog({
       canManage: canManageCollaboration,
       page,
-      getNoteId: () => editor.noteId,
       isActive,
       showToast,
       onUnauthorized: goToLogin,
+    });
+    const shareMenu = mountShareMenu({
+      page,
+      getRole: (id) => getNote(id)?.role,
+      onCollaborate: (id) => collaboration?.open(id),
+      showToast,
     });
     const destroyProfile = mountProfile(page, {
       onUnauthorized: goToLogin,
@@ -301,6 +301,7 @@ export class NotesPage {
           return false;
 
         shareMenu.close();
+        sidebarActions.close();
         collaboration?.close();
         closeNoteSocket();
         context = next;
@@ -337,7 +338,7 @@ export class NotesPage {
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
           syncFavoriteButton();
-          syncCollaborationButton();
+          shareMenu.syncRole();
           syncSubnoteAccess();
           editor.syncReadOnly();
           observeBreadcrumbs();
@@ -583,7 +584,13 @@ export class NotesPage {
           }
 
           if (message.type === "access_revoked" || message.type === "note_deleted") {
-            if (message.type === "note_deleted" && instance.deleting && !childToDelete) return;
+            if (
+              message.type === "note_deleted" &&
+              instance.deleting &&
+              !childToDelete &&
+              (!sidebarDeleteId || sidebarDeleteId === editor.noteId)
+            )
+              return;
             closeUnavailableNote(
               id,
               message.type === "note_deleted" ? "Заметка удалена" : "Доступ к заметке отозван"
@@ -670,22 +677,6 @@ export class NotesPage {
       });
     }
 
-    function syncCollaborationButton(): void {
-      const button = mainRegion.querySelector<HTMLButtonElement>("[data-collaboration-open]");
-      if (button) button.hidden = !canManageCollaboration();
-      const label = mainRegion.querySelector<HTMLElement>("[data-collaboration-role-label]");
-      if (!label) return;
-      const role = getNote(editor.noteId)?.role;
-      const text =
-        role === "editor"
-          ? "Доступ на редактирование"
-          : role === "viewer"
-            ? "Доступ на просмотр"
-            : "";
-      if (label.textContent !== text) label.textContent = text;
-      label.hidden = !text;
-    }
-
     function syncSubnoteAccess(): void {
       const state = notesStore.getState();
       const links = mainRegion.querySelectorAll<HTMLAnchorElement>("[data-child-note-id]");
@@ -739,8 +730,7 @@ export class NotesPage {
      * Переключает избранное у открытой заметки.
      * Если список избранного не загрузился, сначала повторяет его загрузку.
      */
-    async function toggleOpenedFavorite(): Promise<void> {
-      const id = editor.noteId;
+    async function toggleFavorite(id: string | undefined): Promise<void> {
       if (!id || id === "new") return;
       if (notesStore.getState().favoritesStatus === "error") {
         await noteActions.loadFavorites();
@@ -751,8 +741,7 @@ export class NotesPage {
       try {
         await noteActions.toggleFavorite(id);
       } catch {
-        if (isActive() && editor.noteId === id)
-          showToast("Не удалось изменить отметку избранного", true);
+        if (isActive()) showToast("Не удалось изменить отметку избранного", true);
       }
     }
 
@@ -886,7 +875,7 @@ export class NotesPage {
       }
 
       syncFavoriteButton();
-      syncCollaborationButton();
+      shareMenu.syncRole();
       syncSubnoteAccess();
       editor.syncReadOnly();
       if (getNote(id)?.role === "viewer") tagPicker.close();
@@ -1065,13 +1054,17 @@ export class NotesPage {
     /**
      * Показывает подтверждение удаления заметки.
      */
-    function openDeleteDialog(childId: string | null = null): void {
+    function openDeleteDialog(
+      childId: string | null = null,
+      sidebarId: string | null = null
+    ): void {
       if (instance.deleting) return;
 
       childToDelete = childId;
+      sidebarDeleteId = sidebarId;
       setNoteMenu(false);
 
-      const targetId = childId ?? instance.noteId;
+      const targetId = sidebarId ?? childId ?? instance.noteId;
       const note = notesStore.getState().notes.find((item) => item.id === targetId);
       const title = note?.title || "Без названия";
 
@@ -1097,6 +1090,7 @@ export class NotesPage {
 
       deleteDialog.hidden = true;
       childToDelete = null;
+      sidebarDeleteId = null;
     }
 
     /**
@@ -1112,6 +1106,69 @@ export class NotesPage {
       deleteDialog
         .querySelector("[data-delete]")
         ?.classList.toggle("modal__button_loading", deleting);
+    }
+
+    function openSidebarActions(button: HTMLElement): void {
+      const id = button.dataset.sidebarNoteActions;
+      const href = button.dataset.noteHref;
+      const note = getNote(id);
+      if (!id || !href || !note || id === "new") return;
+      sidebarTarget = { id, href };
+      sidebarActions.querySelector("[data-sidebar-note-title]")!.textContent =
+        note.title || "Без названия";
+      const { favoriteIds, favoritesStatus, pendingFavoriteIds } = notesStore.getState();
+      sidebarActions.querySelector("[data-sidebar-favorite-label]")!.textContent =
+        favoriteIds.includes(id) ? "Убрать из избранного" : "Добавить в избранное";
+      sidebarActions.querySelector<HTMLButtonElement>(
+        '[data-sidebar-action="favorite"]'
+      )!.disabled = favoritesStatus === "loading" || pendingFavoriteIds.includes(id);
+      sidebarActions.querySelector<HTMLButtonElement>('[data-sidebar-action="subnote"]')!.disabled =
+        note.role === "viewer";
+      sidebarActions.querySelector<HTMLButtonElement>('[data-sidebar-action="delete"]')!.disabled =
+        note.role === "viewer" || note.role === "editor";
+      sidebarActions.showModal();
+    }
+
+    async function appendSidebarSubnote(id: string, href: string): Promise<void> {
+      closeMobileSidebar();
+      if (editor.noteId !== id) await navigate(href);
+      if (!isActive() || editor.noteId !== id) return;
+      if (!getNote(id)?.isLoaded) await noteActions.loadNote(id);
+      if (!isActive() || editor.noteId !== id || !getNote(id)?.isLoaded) return;
+      syncPage();
+      editor.appendSubnote();
+    }
+
+    function runSidebarAction(action: string): void {
+      if (!sidebarTarget) return;
+      const { id, href } = sidebarTarget;
+      const note = getNote(id);
+      sidebarActions.close();
+      sidebarTarget = undefined;
+      if (!note) return;
+      switch (action) {
+        case "subnote":
+          if (note.role !== "viewer") {
+            void appendSidebarSubnote(id, href).catch(() => {
+              if (isActive()) showToast("Не удалось открыть родительскую заметку", true);
+            });
+          }
+          break;
+        case "favorite":
+          void toggleFavorite(id);
+          break;
+        case "share":
+          shareMenu.open(id, note.title || "Без названия");
+          break;
+        case "delete": {
+          if (note.role === "editor" || note.role === "viewer") return;
+          const isLinkedChild = Array.from(
+            mainRegion.querySelectorAll<HTMLElement>("[data-child-note-id]")
+          ).some((link) => link.dataset.childNoteId === id);
+          openDeleteDialog(isLinkedChild ? id : null, id);
+          break;
+        }
+      }
     }
 
     /**
@@ -1131,11 +1188,15 @@ export class NotesPage {
      * Удаляет открытую заметку и возвращает к списку.
      */
     async function deleteNote(): Promise<void> {
-      if (instance.deleting || getNote(editor.noteId)?.role === "viewer") {
+      const childId = childToDelete;
+      const id = sidebarDeleteId ?? childId ?? instance.noteId;
+      const parentId = getNote(id)?.parentId;
+      if (instance.deleting || (!childId && !sidebarDeleteId && getNote(id)?.role === "viewer")) {
         return;
       }
       setDeleting(true);
-      if (!(await finishEditing())) {
+      const backgroundDelete = !!sidebarDeleteId && id !== instance.noteId && !childId;
+      if (!backgroundDelete && !(await finishEditing())) {
         setDeleting(false);
         showDeleteError("Не удалось сохранить последние изменения. Повторите попытку.");
         return;
@@ -1144,8 +1205,6 @@ export class NotesPage {
         return;
       }
 
-      const childId = childToDelete;
-      const id = childId ?? instance.noteId;
       const index = notesStore.getState().notes.findIndex((note) => note.id === id);
       try {
         if (id && id !== "new") {
@@ -1166,6 +1225,24 @@ export class NotesPage {
           );
           return;
         }
+      }
+
+      if (backgroundDelete) {
+        let linkRemoved = true;
+        if (parentId && id && parentId !== editor.noteId) {
+          try {
+            await noteActions.removeSubnoteLink(parentId, id);
+          } catch {
+            linkRemoved = false;
+          }
+        }
+        if (!isActive()) return;
+        setDeleting(false);
+        closeDeleteDialog();
+        if (linkRemoved) showToast("Заметка удалена");
+        else
+          showToast("Подзаметка удалена, но ссылку в родительской заметке не удалось убрать", true);
+        return;
       }
 
       if (childId) {
@@ -1265,6 +1342,20 @@ export class NotesPage {
         return;
       }
 
+      const rowActions = target.closest<HTMLElement>("[data-sidebar-note-actions]");
+      if (rowActions) {
+        openSidebarActions(rowActions);
+        return;
+      }
+      if (sidebarActions.contains(target)) {
+        if (target === sidebarActions || target.closest("[data-note-action-close]")) {
+          sidebarActions.close();
+        }
+        const action = target.closest<HTMLElement>("[data-sidebar-action]")?.dataset.sidebarAction;
+        if (action) runSidebarAction(action);
+        return;
+      }
+
       const reload = target.closest<HTMLButtonElement>("[data-note-reload]");
       if (reload) {
         void reloadConflictingNote(reload);
@@ -1294,7 +1385,15 @@ export class NotesPage {
       }
 
       if (target.closest("[data-note-favorite]")) {
-        void toggleOpenedFavorite();
+        void toggleFavorite(editor.noteId);
+        return;
+      }
+
+      if (target.closest("[data-share-open]")) {
+        shareMenu.open(
+          editor.noteId,
+          mainRegion.querySelector("[data-note-title]")?.textContent?.trim() || "Без названия"
+        );
         return;
       }
 
@@ -1356,7 +1455,7 @@ export class NotesPage {
      * останавливает голосовой ввод.
      */
     function onPageKeyDown(event: KeyboardEvent): void {
-      if (event.key !== "Escape" || event.defaultPrevented) {
+      if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
         return;
       }
 

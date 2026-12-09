@@ -1,5 +1,5 @@
 /** Переключает уже отрисованное дерево между выдвижной панелью и обычным сайдбаром. */
-export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): void {
+export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () => void {
   const sidebar = page.querySelector<HTMLElement>("#notes-sidebar")!;
   const toggle = page.querySelector<HTMLButtonElement>(".header__drawer")!;
   const close = sidebar.querySelector<HTMLButtonElement>(".sidebar__close")!;
@@ -49,7 +49,11 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): void
   page.addEventListener(
     "keydown",
     (event) => {
-      if (!backdrop.hidden && event.key === "Escape") {
+      if (
+        !backdrop.hidden &&
+        event.key === "Escape" &&
+        !page.querySelector("dialog[open], [data-delete-dialog]:not([hidden])")
+      ) {
         event.stopImmediatePropagation();
         dismiss();
       }
@@ -57,4 +61,7 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): void
     { signal }
   );
   mobile.addEventListener("change", () => setOpen(false), { signal });
+  return () => {
+    if (!backdrop.hidden) dismiss();
+  };
 }

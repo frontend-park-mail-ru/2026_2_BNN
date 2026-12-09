@@ -1215,6 +1215,9 @@
     width: min(420px, 100%);
     padding: 28px 28px 22px;
     border-radius: 24px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
     @include raised-panel;
   }
 
@@ -1415,6 +1418,45 @@
 @include theme-transition.circle;
 
 .note-tree {
+  &__actions {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--light-text);
+    font: inherit;
+    letter-spacing: 1px;
+    cursor: pointer;
+
+    &[data-sidebar-note-actions="new"] {
+      display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      opacity: 0;
+
+      .note-tree__row:hover &,
+      .note-tree__row:focus-within & {
+        opacity: 1;
+      }
+    }
+
+    @media (pointer: coarse) {
+      flex-basis: 36px;
+      min-height: 36px;
+    }
+  }
+
   --note-tree-gap: 5px;
 
   &__item + &__item {
@@ -1946,8 +1988,7 @@
     }
   }
 
-  [data-note-menu-panel] > .icon-button,
-  [data-note-menu-panel] .share-menu__toggle {
+  [data-note-menu-panel] > .icon-button {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -1961,7 +2002,7 @@
     .icon {
       flex-shrink: 0;
     }
-    &:not(.share-menu__toggle)::after {
+    &::after {
       content: attr(aria-label);
     }
     &[data-delete-open] {
@@ -1973,22 +2014,6 @@
     &[data-voice-input-toggle]::after {
       content: "Голос";
     }
-  }
-
-  [data-note-menu-panel] .share-menu__label {
-    display: inline;
-  }
-
-  [data-note-menu-panel] .share-menu__panel {
-    position: static;
-    width: 100%;
-    padding: 4px 0 4px 8px;
-    box-shadow: none;
-    border: 0;
-  }
-
-  [data-note-menu-panel] .share-menu__title:first-child {
-    display: none;
   }
 
   .block-menu {
@@ -2099,6 +2124,7 @@
   margin: auto;
   padding: 28px;
   overflow-y: auto;
+  overflow-wrap: anywhere;
   border: none;
   border-radius: 32px;
   color: var(--text);
@@ -2328,62 +2354,63 @@
   }
 }
 
-.share-menu {
-  position: relative;
+.note-action-dialog {
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 16px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border: 0;
+  border-radius: 24px;
+  color: var(--text);
+  @include raised-panel;
 
-  &__label {
-    display: none;
+  &::backdrop {
+    background-color: rgb(15 33 64 / 35%);
   }
 
-  &__toggle {
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
+  &__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
   }
 
-  &[open] > &__toggle {
-    background-color: var(--accent-soft);
+  &__heading > .icon-button {
+    flex-shrink: 0;
   }
 
-  &__panel {
-    width: 260px;
-    min-width: 0;
-    max-width: calc(100vw - 32px);
-  }
-
-  &__title {
-    margin: 4px 14px 8px;
-    color: var(--light-text);
-    font-size: 12px;
-  }
-
-  &__access {
-    background-color: var(--dark-bg);
+  &__danger {
+    color: var(--danger);
   }
 
   &__role {
-    margin-top: 8px;
+    margin: 8px 12px 0;
+    color: var(--light-text);
+    font-size: 13px;
   }
 
-  &__panel .block-menu__item {
+  > .block-menu__item {
     display: flex;
     align-items: center;
     gap: 12px;
-
-    & + .block-menu__item {
-      margin-block-start: 4px;
-    }
+    min-height: 44px;
+    margin-top: 4px;
+    white-space: normal;
 
     &[hidden] {
       display: none;
     }
 
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .icon {
       flex-shrink: 0;
-      width: 20px;
-      height: 20px;
     }
   }
 }
@@ -2409,10 +2436,6 @@
     height: auto;
     min-height: 36px;
   }
-}
-
-:root[data-theme="dark"] .share-menu[open] > .share-menu__toggle {
-  color: var(--bg);
 }
 
 .collaboration-dialog__link-section {

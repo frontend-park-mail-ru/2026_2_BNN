@@ -755,6 +755,18 @@ export function createNoteEditor(options: EditorOptions) {
       noteId = id;
     },
     handleClick,
+    appendSubnote(): void {
+      if (!canEdit() || pendingSubnote) return;
+      const body = mainRegion.querySelector("[data-note-body]");
+      const last = body?.querySelector<HTMLElement>(":scope > [data-block]:last-child");
+      if (!last) return;
+      const text = last.querySelector<HTMLElement>("[data-block-text]");
+      const slot =
+        last.dataset.blockType === "text" && text?.textContent?.trim() === ""
+          ? last
+          : insertBlockAfter(last, "text")?.closest<HTMLElement>("[data-block]");
+      if (slot) startSubnote(slot);
+    },
     escape,
     resetSelection,
     syncReadOnly() {

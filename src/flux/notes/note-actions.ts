@@ -431,6 +431,24 @@ export async function deleteNote(id: string): Promise<void> {
   dispatcher.dispatch({ type: "notes/deleted", id });
 }
 
+/** Убирает ссылку на удалённую подзаметку из закрытой родительской заметки. */
+export async function removeSubnoteLink(parentId: string, childId: string): Promise<void> {
+  const parent = await inCurrentSession(api.getFreshNote(parentId));
+  const blocks = parent.blocks?.filter(
+    ({ content }) => content.type !== "subnote" || content.childNoteId !== childId
+  );
+  if (!blocks || blocks.length === parent.blocks?.length) return;
+  if (!parent.version) throw new Error("Сервер не вернул версию родительской заметки");
+  const updated = await inCurrentSession(
+    api.updateNote(parentId, {
+      expected_version: parent.version,
+      title: parent.title,
+      blocks: blocks.map(({ id, content }) => ({ id, content })),
+    })
+  );
+  receiveNoteSnapshot({ ...updated, tags: updated.tags ?? parent.tags });
+}
+
 /**
  * Сообщает store, на каком этапе автосохранение.
  *

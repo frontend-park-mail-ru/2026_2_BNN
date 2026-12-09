@@ -20,32 +20,9 @@
             <button class="icon-button icon-button_favorite" type="button" aria-label="Избранное" aria-pressed="false" data-note-favorite disabled>
                 {{> icon name="heart"}}
             </button>
-            <details class="share-menu" data-share-menu>
-                <summary class="icon-button share-menu__toggle" aria-label="Поделиться">
-                    {{> icon name="share"}}
-                    <span class="share-menu__label">Поделиться</span>
-                </summary>
-                <div class="note-menu__panel share-menu__panel">
-                    <p class="share-menu__title">Поделиться</p>
-                    <button class="block-menu__item" type="button" data-share-provider="telegram">
-                        {{> icon name="telegram" size="s"}}
-                        Telegram
-                    </button>
-                    <button class="block-menu__item" type="button" data-share-provider="vk">
-                        {{> icon name="vk" size="s"}}
-                        VK
-                    </button>
-                    <button class="block-menu__item" type="button" data-share-provider="whatsapp">
-                        {{> icon name="whatsapp" size="s"}}
-                        WhatsApp
-                    </button>
-                    <button class="block-menu__item share-menu__access" type="button" data-collaboration-open hidden>
-                        {{> icon name="collaboration" size="s"}}
-                        Совместный доступ
-                    </button>
-                    <p class="share-menu__title share-menu__role" data-collaboration-role-label hidden></p>
-                </div>
-            </details>
+            <button class="icon-button" type="button" aria-haspopup="dialog" aria-label="Поделиться" data-share-open>
+                {{> icon name="share"}}
+            </button>
             <button class="icon-button" type="button" aria-label="Удалить" data-tooltip="Удалить заметку" data-delete-open>
                 {{> icon name="trash"}}
             </button>
