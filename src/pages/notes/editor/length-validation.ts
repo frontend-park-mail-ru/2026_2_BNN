@@ -32,7 +32,6 @@ function showLengthError(field: HTMLElement, message: string): boolean {
     hint.className = "notebook__length-error";
     hint.id = `note-length-error-${++nextMessageId}`;
     hint.setAttribute("data-length-error", "");
-    hint.setAttribute("role", "status");
     field.after(hint);
     field.setAttribute("aria-describedby", hint.id);
   }

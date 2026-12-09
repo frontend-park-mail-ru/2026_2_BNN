@@ -98,6 +98,7 @@ export function createNoteEditor(options: EditorOptions) {
     getNoteTagIds: options.getNoteTagIds,
     isActive,
     canEdit,
+    onLengthValidated: renderSaveStatus,
     onUnauthorized: options.goToLogin,
     onSnapshot: options.onSnapshot,
   });
@@ -671,8 +672,13 @@ export function createNoteEditor(options: EditorOptions) {
   /** Обновляет подпись «Сохраняется…», «Сохранено» или «Не сохранено». */
   function renderSaveStatus(): void {
     const status = notesStore.getState().saveStatus;
-    const hasLengthError = mainRegion.querySelector("[data-length-error]") !== null;
-    const visibleStatus = hasLengthError && status !== "conflict" ? "error" : status;
+    const lengthError = mainRegion.querySelector("[data-length-error]")?.textContent ?? "";
+    const lengthSummary = mainRegion.querySelector<HTMLElement>("[data-length-summary]");
+    if (lengthSummary) {
+      lengthSummary.hidden = !lengthError;
+      if (lengthSummary.textContent !== lengthError) lengthSummary.textContent = lengthError;
+    }
+    const visibleStatus = lengthError && status !== "conflict" ? "error" : status;
     const label = mainRegion.querySelector<HTMLElement>("[data-save-status]");
     if (label) {
       label.textContent = SAVE_STATUS[visibleStatus];

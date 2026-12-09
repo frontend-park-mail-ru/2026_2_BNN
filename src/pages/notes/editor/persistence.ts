@@ -17,6 +17,7 @@ export function createEditorPersistence(options: {
   getNoteTagIds: () => string[];
   isActive: () => boolean;
   canEdit: () => boolean;
+  onLengthValidated: () => void;
   onUnauthorized: () => Promise<void>;
   onSnapshot: (note: Note) => void;
 }) {
@@ -66,6 +67,7 @@ export function createEditorPersistence(options: {
         const changed = content && (!saved || !sameContent(content, saved));
         if (!validateBlockLength(field, changed ? content : null)) valid = false;
       }
+      options.onLengthValidated();
       if (!valid) {
         noteActions.setSaveStatus("error");
         return false;
