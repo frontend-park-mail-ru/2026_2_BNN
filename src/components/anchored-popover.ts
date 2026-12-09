@@ -1,6 +1,7 @@
 /** Позиционирует всплывающее окно рядом с кнопкой в пределах экрана. */
 export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
   let anchor: HTMLElement | null = null;
+  let originalControls: string | null = null;
   const viewport = window.visualViewport;
 
   function close(restoreFocus = false): void {
@@ -8,12 +9,16 @@ export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
     anchor = null;
     panel.hidden = true;
     previous?.setAttribute("aria-expanded", "false");
+    if (previous && panel.id) {
+      if (originalControls === null) previous.removeAttribute("aria-controls");
+      else previous.setAttribute("aria-controls", originalControls);
+    }
     if (restoreFocus && previous?.isConnected) previous.focus({ preventScroll: true });
   }
 
   function position(): void {
     if (!anchor) return;
-    if (!anchor.isConnected) {
+    if (!anchor.isConnected || !anchor.getClientRects().length) {
       close();
       return;
     }
@@ -70,11 +75,14 @@ export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
     open(trigger: HTMLElement): void {
       close();
       anchor = trigger;
+      originalControls = trigger.getAttribute("aria-controls");
+      if (panel.id) anchor.setAttribute("aria-controls", panel.id);
       anchor.setAttribute("aria-expanded", "true");
       panel.hidden = false;
       position();
       panel.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true });
     },
     close,
+    reposition: position,
   };
 }

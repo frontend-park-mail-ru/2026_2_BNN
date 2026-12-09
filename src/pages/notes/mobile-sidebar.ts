@@ -53,7 +53,7 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
         !backdrop.hidden &&
         event.key === "Escape" &&
         !page.querySelector(
-          "dialog[open], [data-delete-dialog]:not([hidden]), [data-sidebar-note-popover]:not([hidden])"
+          "dialog[open], [data-delete-dialog]:not([hidden]), [data-sidebar-note-popover]:not([hidden]), [data-share-popover]:not([hidden])"
         )
       ) {
         event.stopImmediatePropagation();

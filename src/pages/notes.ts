@@ -117,7 +117,7 @@ export class NotesPage {
     const sidebarPopover = mountAnchoredPopover(sidebarActions, events.signal);
     const accessDialog = page.querySelector<HTMLDialogElement>("[data-note-access-dialog]")!;
     let displayedAccessError: string | undefined;
-    let sidebarTarget: { id: string; href: string } | undefined;
+    let sidebarTarget: { id: string; href: string; button: HTMLElement } | undefined;
 
     const pathObserver = new ResizeObserver(syncBreadcrumbWidth);
 
@@ -205,6 +205,7 @@ export class NotesPage {
       region: listRegion,
       onRender: () => {
         sidebarPopover.close();
+        shareMenu.syncRole();
         observeScrollAreas();
       },
       get context() {
@@ -1128,6 +1129,10 @@ export class NotesPage {
     }
 
     function openSidebarActions(button: HTMLElement): void {
+      if (shareMenu.isAnchor(button)) {
+        shareMenu.close(true);
+        return;
+      }
       if (sidebarPopover.isAnchor(button)) {
         sidebarPopover.close(true);
         return;
@@ -1136,7 +1141,7 @@ export class NotesPage {
       const href = button.dataset.noteHref;
       const note = getNote(id);
       if (!id || !href || !note || id === "new") return;
-      sidebarTarget = { id, href };
+      sidebarTarget = { id, href, button };
       sidebarActions.querySelector("[data-sidebar-note-title]")!.textContent =
         note.title || "Без названия";
       const { favoriteIds, favoritesStatus, pendingFavoriteIds } = notesStore.getState();
@@ -1164,7 +1169,7 @@ export class NotesPage {
 
     function runSidebarAction(action: string): void {
       if (!sidebarTarget) return;
-      const { id, href } = sidebarTarget;
+      const { id, href, button } = sidebarTarget;
       const note = getNote(id);
       sidebarPopover.close(true);
       sidebarTarget = undefined;
@@ -1181,7 +1186,7 @@ export class NotesPage {
           void toggleFavorite(id);
           break;
         case "share":
-          shareMenu.open(id, note.title || "Без названия");
+          shareMenu.open(button, id, note.title || "Без названия");
           break;
         case "delete": {
           if (note.role === "editor" || note.role === "viewer") return;
@@ -1409,15 +1414,25 @@ export class NotesPage {
         return;
       }
 
-      if (target.closest("[data-share-open]")) {
+      const shareButton = target.closest<HTMLElement>("[data-share-open]");
+      if (shareButton) {
+        const anchor = shareButton.closest("[data-note-menu-panel]")
+          ? (mainRegion.querySelector<HTMLElement>("[data-note-menu-toggle]") ?? shareButton)
+          : shareButton;
         shareMenu.open(
+          anchor,
           editor.noteId,
           mainRegion.querySelector("[data-note-title]")?.textContent?.trim() || "Без названия"
         );
         return;
       }
 
-      if (target.closest("[data-note-menu-toggle]")) {
+      const noteMenuToggle = target.closest<HTMLElement>("[data-note-menu-toggle]");
+      if (noteMenuToggle) {
+        if (shareMenu.isAnchor(noteMenuToggle)) {
+          shareMenu.close(true);
+          return;
+        }
         const panel = mainRegion.querySelector<HTMLElement>("[data-note-menu-panel]");
         setNoteMenu(panel?.hidden === true);
         return;
@@ -1502,6 +1517,11 @@ export class NotesPage {
       if (sidebarPopover.isOpen()) {
         event.preventDefault();
         sidebarPopover.close(true);
+        return;
+      }
+      if (shareMenu.isOpen()) {
+        event.preventDefault();
+        shareMenu.close(true);
         return;
       }
 

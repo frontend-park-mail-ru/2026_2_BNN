@@ -1,24 +1,32 @@
 import type { NoteRole } from "@/types/note";
+import { mountAnchoredPopover } from "@/components/anchored-popover";
 
-/** Открывает один диалог публикации из редактора или из списка заметок. */
+/** Открывает одно меню публикации из редактора или списка заметок. */
 export function mountShareMenu(options: {
   page: HTMLElement;
   getRole: (id: string) => NoteRole | null | undefined;
   onCollaborate: (id: string) => void;
   showToast: (message: string) => void;
 }) {
-  const dialog = options.page.querySelector<HTMLDialogElement>("[data-share-dialog]")!;
-  const collaboration = dialog.querySelector<HTMLButtonElement>("[data-collaboration-open]")!;
-  const label = dialog.querySelector<HTMLElement>("[data-collaboration-role-label]")!;
+  const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
+  const collaboration = panel.querySelector<HTMLButtonElement>("[data-collaboration-open]")!;
+  const label = panel.querySelector<HTMLElement>("[data-collaboration-role-label]")!;
   const events = new AbortController();
+  const popover = mountAnchoredPopover(panel, events.signal);
   let note: { id: string; title: string } | undefined;
 
-  function close(): void {
-    dialog.close();
+  function close(restoreFocus = false): void {
+    popover.close(restoreFocus);
     note = undefined;
   }
 
   function syncRole(): void {
+    if (!popover.isOpen()) return;
+    renderRole();
+    popover.reposition();
+  }
+
+  function renderRole(): void {
     const role = note && options.getRole(note.id);
     collaboration.hidden = role !== "owner";
     const text =
@@ -31,28 +39,28 @@ export function mountShareMenu(options: {
     label.hidden = !text;
   }
 
-  function open(id: string | undefined, title: string): void {
+  function open(anchor: HTMLElement, id: string | undefined, title: string): void {
+    if (popover.isAnchor(anchor)) {
+      close(true);
+      return;
+    }
     if (!id || id === "new") {
       options.showToast("Сначала сохраните заметку");
       return;
     }
     note = { id, title };
-    syncRole();
-    if (!dialog.open) dialog.showModal();
+    renderRole();
+    popover.open(anchor);
   }
 
-  dialog.addEventListener(
+  panel.addEventListener(
     "click",
     ({ target }) => {
       if (!(target instanceof Element)) return;
-      if (target === dialog || target.closest("[data-note-action-close]")) {
-        close();
-        return;
-      }
       if (!note) return;
       const { id, title } = note;
       if (target.closest("[data-collaboration-open]")) {
-        close();
+        close(true);
         if (options.getRole(id) === "owner") options.onCollaborate(id);
         return;
       }
@@ -72,23 +80,17 @@ export function mountShareMenu(options: {
         destination.searchParams.set("url", noteUrl.href);
         if (provider === "telegram") destination.searchParams.set("text", title);
       }
-      close();
+      close(true);
       window.open(destination.href, "_blank", "noopener,noreferrer");
     },
     { signal: events.signal }
   );
-  dialog.addEventListener(
-    "close",
-    () => {
-      if (!dialog.open) note = undefined;
-    },
-    { signal: events.signal }
-  );
-
   return {
     open,
     close,
     syncRole,
+    isOpen: popover.isOpen,
+    isAnchor: popover.isAnchor,
     destroy(): void {
       events.abort();
       close();

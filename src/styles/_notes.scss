@@ -2375,7 +2375,7 @@
   gap: 10px;
   min-width: 0;
   text-align: start;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 
   &::after {
     content: "";
@@ -2659,7 +2659,8 @@
 }
 
 .collaboration-dialog__member {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
@@ -2674,13 +2675,21 @@
     object-fit: cover;
   }
 
-  span {
-    flex: 1;
+  > span {
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
   > .collaboration-dialog__role {
-    max-width: 58%;
+    width: max-content;
+  }
+
+  @media (max-width: 430px) {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    > .collaboration-dialog__role {
+      grid-column: 2;
+      justify-self: start;
+    }
   }
 }
