@@ -1,5 +1,5 @@
-/** Keeps the sidebar actions next to their trigger, outside the scrolling list. */
-export function mountSidebarPopover(panel: HTMLElement, signal: AbortSignal) {
+/** Позиционирует всплывающее окно рядом с кнопкой в пределах экрана. */
+export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
   let anchor: HTMLElement | null = null;
   const viewport = window.visualViewport;
 

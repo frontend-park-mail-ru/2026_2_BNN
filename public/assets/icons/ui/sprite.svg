@@ -2,7 +2,7 @@
   <symbol id="shared-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M17 8v-1l-5-5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h5m2-19v5h5M7 11h5M7 15h2"/>
     <circle cx="15" cy="12" r="2.1"/>
-    <path d="M11 21v-1a4 4 0 0 1 8 0v1m.4-10.9a2 2 0 0 1 0 3.8M21 21v-1a4 4 0 0 0-1.2-2.8"/>
+    <path d="M11 21v-1a4 4 0 0 1 8 0v1"/>
   </symbol>
   <symbol id="arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 19V5m-6 6 6-6 6 6"/>

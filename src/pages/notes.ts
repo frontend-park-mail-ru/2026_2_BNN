@@ -14,7 +14,7 @@ import { router, navigate, type PageContext } from "@/router";
 import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controller";
 import { getNotesElements } from "@/pages/notes/elements";
 import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
-import { mountSidebarPopover } from "@/pages/notes/sidebar-popover";
+import { mountAnchoredPopover } from "@/components/anchored-popover";
 import { buildNotesView, isFavoritesPath, noteIdFor } from "@/pages/notes/view";
 import { getNote } from "@/pages/notes/selectors";
 import { mountNotesList } from "@/pages/notes/list";
@@ -114,7 +114,7 @@ export class NotesPage {
     );
     const closeMobileSidebar = mountMobileSidebar(page, events.signal);
     const sidebarActions = page.querySelector<HTMLElement>("[data-sidebar-note-popover]")!;
-    const sidebarPopover = mountSidebarPopover(sidebarActions, events.signal);
+    const sidebarPopover = mountAnchoredPopover(sidebarActions, events.signal);
     const accessDialog = page.querySelector<HTMLDialogElement>("[data-note-access-dialog]")!;
     let displayedAccessError: string | undefined;
     let sidebarTarget: { id: string; href: string } | undefined;

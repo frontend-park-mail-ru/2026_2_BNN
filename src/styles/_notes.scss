@@ -1464,34 +1464,54 @@
 
 .note-tree {
   &__actions {
+    position: relative;
+    isolation: isolate;
     display: grid;
     place-items: center;
     flex: 0 0 28px;
     min-height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: inherit;
     background: transparent;
     color: var(--light-text);
     font: inherit;
     letter-spacing: 1px;
     cursor: pointer;
 
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
     &[data-sidebar-note-actions="new"] {
       display: none;
     }
 
     &:hover,
-    &:focus-visible {
-      background: var(--accent-soft);
+    &:focus-visible,
+    &[aria-expanded="true"] {
       color: var(--ink);
+
+      &::before {
+        background: var(--accent-soft);
+      }
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
     }
 
     @media (hover: hover) and (pointer: fine) {
       opacity: 0;
 
       .note-tree__row:hover &,
-      .note-tree__row:focus-within & {
+      .note-tree__row:focus-within &,
+      &[aria-expanded="true"] {
         opacity: 1;
       }
     }
@@ -1544,6 +1564,8 @@
 
         &::before,
         > .card > .card__title,
+        > .note-tree__actions::before,
+        > .note-tree__actions > span,
         > .note-tree__leaf > .icon,
         > .note-tree__toggle > .icon,
         > .note-tree__toggle > .note-tree__arrow {
@@ -2346,68 +2368,86 @@
   }
 }
 
-@supports (appearance: base-select) and selector(::picker(select)) {
-  .collaboration-dialog__role {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+.role-picker__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
 
-    &,
-    &::picker(select) {
-      appearance: base-select;
-    }
+  &::after {
+    content: "";
+    flex: 0 0 7px;
+    block-size: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    color: var(--light-text);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 160ms ease;
+  }
 
-    &::picker(select) {
-      box-sizing: border-box;
-      max-width: calc(100vw - 24px);
-      margin-block: 6px;
-      padding: 5px;
-      border: 1px solid var(--dark-bg);
-      border-radius: 16px;
-      color: var(--text);
-      @include raised-panel;
-    }
+  &[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+}
 
-    &::picker-icon {
+.role-picker__options {
+  position: fixed;
+  z-index: 1;
+  width: 208px;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  @include raised-panel;
+
+  &:not([hidden]) {
+    display: grid;
+    gap: 4px;
+  }
+}
+
+.role-picker__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--button-bg);
+
+    &::after {
       content: "";
-      box-sizing: border-box;
-      flex: 0 0 7px;
-      block-size: 7px;
-      margin-inline-start: auto;
+      flex: 0 0 5px;
+      height: 9px;
+      margin-inline-end: 2px;
       border: solid currentColor;
       border-width: 0 1.5px 1.5px 0;
-      color: var(--light-text);
-      transform: translateY(-2px) rotate(45deg);
+      transform: rotate(45deg);
     }
+  }
 
-    &:open::picker-icon {
-      transform: translateY(2px) rotate(-135deg);
-    }
+  &:hover,
+  &:focus-visible {
+    background: var(--dark-bg);
+  }
 
-    option {
-      align-items: center;
-      min-height: 38px;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      white-space: normal;
-
-      &:checked,
-      &:hover,
-      &:focus-visible {
-        background-color: var(--button-bg);
-      }
-
-      &[value="remove"] {
-        color: var(--danger);
-      }
-
-      &::checkmark {
-        order: 1;
-        margin-inline-start: auto;
-        color: var(--text);
-      }
-    }
+  &[data-role-value="remove"] {
+    color: var(--danger);
   }
 }
 
@@ -2508,8 +2548,22 @@
   }
 }
 
-.note-access-dialog .modal__actions {
-  flex-wrap: wrap;
+.note-access-dialog {
+  width: min(460px, calc(100% - 24px));
+  padding: clamp(16px, 4vw, 24px);
+
+  .modal__text {
+    max-width: none;
+  }
+
+  .modal__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal__button {
+    padding-inline: clamp(12px, 3vw, 22px);
+  }
 }
 
 .notebook__actions [hidden] {
@@ -2626,7 +2680,7 @@
     overflow-wrap: anywhere;
   }
 
-  select {
-    max-width: 55%;
+  > .collaboration-dialog__role {
+    max-width: 58%;
   }
 }

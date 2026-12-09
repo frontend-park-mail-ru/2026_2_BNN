@@ -1,4 +1,5 @@
 import { api, ApiError, type NoteCollaborator } from "@/api";
+import { mountRolePicker } from "@/pages/notes/collaboration/role-picker";
 
 /**
  * Диалог участников: список, приглашение по логину и смена роли.
@@ -43,6 +44,8 @@ export function mountCollaborationDialog(options: {
     return null;
 
   const events = new AbortController();
+  const roles = mountRolePicker(dialog, events.signal);
+  roles.decorate(roleSelect);
   let pending = false;
   let version = 0;
   let listRequest = 0;
@@ -55,6 +58,7 @@ export function mountCollaborationDialog(options: {
 
   const close = (): void => {
     version += 1;
+    roles.close();
     dialog.close();
   };
 
@@ -78,8 +82,10 @@ export function mountCollaborationDialog(options: {
       select.dataset.login = item.login;
       select.dataset.userId = item.user_id;
       select.setAttribute("aria-label", `Доступ пользователя ${item.login}`);
+      roles.decorate(select);
       content.append(fragment);
     }
+    roles.close();
     members.replaceChildren(content);
   };
 
@@ -122,6 +128,7 @@ export function mountCollaborationDialog(options: {
 
     pending = true;
     select.disabled = true;
+    roles.sync(select);
     showError("");
     try {
       if (action === "remove") await api.removeCollaborator(id, userId);
@@ -132,6 +139,7 @@ export function mountCollaborationDialog(options: {
       else {
         select.dataset.role = action;
         select.value = action;
+        roles.sync(select);
       }
       await loadMembers(id);
     } catch (error) {
@@ -144,6 +152,7 @@ export function mountCollaborationDialog(options: {
     } finally {
       pending = false;
       select.disabled = false;
+      roles.sync(select);
     }
   };
 
@@ -196,6 +205,7 @@ export function mountCollaborationDialog(options: {
     pending = true;
     input.readOnly = true;
     roleSelect.disabled = true;
+    roles.sync(roleSelect);
     submit.disabled = true;
     submit.textContent = "Отправляем…";
     showError("");
@@ -224,6 +234,7 @@ export function mountCollaborationDialog(options: {
       pending = false;
       input.readOnly = false;
       roleSelect.disabled = false;
+      roles.sync(roleSelect);
       submit.disabled = false;
       submit.textContent = "Отправить";
     }
@@ -234,6 +245,7 @@ export function mountCollaborationDialog(options: {
     version += 1;
     openedNoteId = id;
     form.reset();
+    roles.sync(roleSelect);
     const url = new URL(`/notes/${encodeURIComponent(id)}`, window.location.origin);
     link.href = url.href;
     link.textContent = url.href;
