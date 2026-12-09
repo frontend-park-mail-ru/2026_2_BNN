@@ -14,6 +14,7 @@ import { router, navigate, type PageContext } from "@/router";
 import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controller";
 import { getNotesElements } from "@/pages/notes/elements";
 import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
+import { mountSidebarPopover } from "@/pages/notes/sidebar-popover";
 import { buildNotesView, isFavoritesPath, noteIdFor } from "@/pages/notes/view";
 import { getNote } from "@/pages/notes/selectors";
 import { mountNotesList } from "@/pages/notes/list";
@@ -112,7 +113,10 @@ export class NotesPage {
       () => getNote(editor.noteId)?.version ?? null
     );
     const closeMobileSidebar = mountMobileSidebar(page, events.signal);
-    const sidebarActions = page.querySelector<HTMLDialogElement>("[data-sidebar-note-dialog]")!;
+    const sidebarActions = page.querySelector<HTMLElement>("[data-sidebar-note-popover]")!;
+    const sidebarPopover = mountSidebarPopover(sidebarActions, events.signal);
+    const accessDialog = page.querySelector<HTMLDialogElement>("[data-note-access-dialog]")!;
+    let displayedAccessError: string | undefined;
     let sidebarTarget: { id: string; href: string } | undefined;
 
     const pathObserver = new ResizeObserver(syncBreadcrumbWidth);
@@ -159,6 +163,11 @@ export class NotesPage {
           content.scrollTop + content.clientHeight < content.scrollHeight - 1
         );
       }
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      const toTop = mainRegion.querySelector<HTMLButtonElement>("[data-note-scroll-top]");
+      if (content && toTop) {
+        toTop.hidden = content.scrollTop < Math.max(320, content.clientHeight * 0.75);
+      }
     }
 
     const scrollObserver = new ResizeObserver(syncScrollHints);
@@ -194,7 +203,10 @@ export class NotesPage {
     observeBreadcrumbs();
     const list = mountNotesList({
       region: listRegion,
-      onRender: observeScrollAreas,
+      onRender: () => {
+        sidebarPopover.close();
+        observeScrollAreas();
+      },
       get context() {
         return context;
       },
@@ -301,7 +313,9 @@ export class NotesPage {
           return false;
 
         shareMenu.close();
-        sidebarActions.close();
+        accessDialog.close();
+        displayedAccessError = undefined;
+        sidebarPopover.close();
         collaboration?.close();
         closeNoteSocket();
         context = next;
@@ -505,23 +519,37 @@ export class NotesPage {
       }
     }
 
-    function closeUnavailableNote(id: string, message: string): void {
-      redirecting = true;
+    function showUnavailableNote(id: string, reason: "forbidden" | "missing"): void {
       closeNoteSocket();
+      shareMenu.close();
       collaboration?.close();
       closeDeleteDialog();
       tagPicker.close();
-      editor.resetSelection();
+      editor.escape();
       editor.clearSave();
       mainRegion.replaceChildren();
-      noteActions.forgetNote(id);
-      pendingToast = message;
-      history.replaceState(
-        null,
-        "",
-        isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all"
-      );
-      void router();
+      editorRendered = false;
+      mainKey = "";
+      noteActions.forgetNote(id, reason);
+      syncPage();
+    }
+
+    function syncAccessDialog(id: string | undefined, reason: string | null | undefined): void {
+      if (!id || (reason !== "forbidden" && reason !== "missing")) {
+        accessDialog.close();
+        displayedAccessError = undefined;
+        return;
+      }
+      const key = `${id}:${reason}`;
+      if (displayedAccessError === key) return;
+      displayedAccessError = key;
+      accessDialog.querySelector("[data-note-access-title]")!.textContent =
+        reason === "forbidden" ? "Нет доступа к заметке" : "Заметка недоступна";
+      accessDialog.querySelector("#note-access-help")!.textContent =
+        reason === "forbidden"
+          ? "Проверьте, под каким аккаунтом вы вошли. Попросите владельца проверить вашу роль или выдать доступ по логину."
+          : "Проверьте ссылку. Если заметка существует, попросите владельца проверить вашу роль или выдать вам доступ.";
+      if (!accessDialog.open) accessDialog.showModal();
     }
 
     function queueSnapshot(value: unknown): void {
@@ -591,10 +619,7 @@ export class NotesPage {
               (!sidebarDeleteId || sidebarDeleteId === editor.noteId)
             )
               return;
-            closeUnavailableNote(
-              id,
-              message.type === "note_deleted" ? "Заметка удалена" : "Доступ к заметке отозван"
-            );
+            showUnavailableNote(id, message.type === "note_deleted" ? "missing" : "forbidden");
             return;
           }
 
@@ -672,7 +697,7 @@ export class NotesPage {
             return;
           }
 
-          closeUnavailableNote(id, "Заметка удалена или доступ к ней закрыт");
+          showUnavailableNote(id, status === 403 ? "forbidden" : "missing");
         },
       });
     }
@@ -854,13 +879,6 @@ export class NotesPage {
       applyPendingSnapshot(getNote(id));
       const note = getNote(id);
       const load = id ? state.noteLoads[id] : undefined;
-      if (load?.error === "missing" && !instance.deleting) {
-        redirecting = true;
-        history.replaceState(null, "", "/notes");
-        void router();
-        return;
-      }
-
       if (!editorRendered) {
         const key = mainRenderKey(id);
         if (key !== mainKey) {
@@ -873,6 +891,7 @@ export class NotesPage {
           focusPendingTitle();
         }
       }
+      syncAccessDialog(id, load?.error);
 
       syncFavoriteButton();
       shareMenu.syncRole();
@@ -1109,6 +1128,10 @@ export class NotesPage {
     }
 
     function openSidebarActions(button: HTMLElement): void {
+      if (sidebarPopover.isAnchor(button)) {
+        sidebarPopover.close(true);
+        return;
+      }
       const id = button.dataset.sidebarNoteActions;
       const href = button.dataset.noteHref;
       const note = getNote(id);
@@ -1126,7 +1149,7 @@ export class NotesPage {
         note.role === "viewer";
       sidebarActions.querySelector<HTMLButtonElement>('[data-sidebar-action="delete"]')!.disabled =
         note.role === "viewer" || note.role === "editor";
-      sidebarActions.showModal();
+      sidebarPopover.open(button);
     }
 
     async function appendSidebarSubnote(id: string, href: string): Promise<void> {
@@ -1143,7 +1166,7 @@ export class NotesPage {
       if (!sidebarTarget) return;
       const { id, href } = sidebarTarget;
       const note = getNote(id);
-      sidebarActions.close();
+      sidebarPopover.close(true);
       sidebarTarget = undefined;
       if (!note) return;
       switch (action) {
@@ -1348,9 +1371,6 @@ export class NotesPage {
         return;
       }
       if (sidebarActions.contains(target)) {
-        if (target === sidebarActions || target.closest("[data-note-action-close]")) {
-          sidebarActions.close();
-        }
         const action = target.closest<HTMLElement>("[data-sidebar-action]")?.dataset.sidebarAction;
         if (action) runSidebarAction(action);
         return;
@@ -1424,7 +1444,28 @@ export class NotesPage {
       }
 
       if (target.closest("[data-retry]")) {
+        if (accessDialog.contains(target)) {
+          accessDialog.close();
+          displayedAccessError = undefined;
+        }
         retryLoad();
+        return;
+      }
+
+      if (target === accessDialog || target.closest("[data-note-access-close]")) {
+        accessDialog.close();
+        return;
+      }
+
+      if (target.closest("[data-note-scroll-top]")) {
+        const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+        content?.focus({ preventScroll: true });
+        content?.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
         return;
       }
 
@@ -1456,6 +1497,11 @@ export class NotesPage {
      */
     function onPageKeyDown(event: KeyboardEvent): void {
       if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
+        return;
+      }
+      if (sidebarPopover.isOpen()) {
+        event.preventDefault();
+        sidebarPopover.close(true);
         return;
       }
 

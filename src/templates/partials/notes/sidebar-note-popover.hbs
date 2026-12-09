@@ -1,12 +1,8 @@
-<dialog class="note-action-dialog" data-sidebar-note-dialog aria-labelledby="sidebar-note-dialog-title">
-    <div class="note-action-dialog__heading">
-        <h2 class="modal__title" id="sidebar-note-dialog-title" data-sidebar-note-title></h2>
-        <button class="icon-button" type="button" aria-label="Закрыть" data-note-action-close>
-            {{> icon name="close" size="s"}}
-        </button>
-    </div>
+<div class="note-action-dialog note-action-dialog_popover" id="sidebar-note-popover"
+     data-sidebar-note-popover role="group" aria-labelledby="sidebar-note-popover-title" hidden>
+    <p class="note-action-dialog__role" id="sidebar-note-popover-title" data-sidebar-note-title></p>
     <button class="block-menu__item" type="button" data-sidebar-action="subnote">{{> icon name="plus"}} Добавить подзаметку</button>
     <button class="block-menu__item" type="button" data-sidebar-action="favorite">{{> icon name="heart"}} <span data-sidebar-favorite-label>Добавить в избранное</span></button>
     <button class="block-menu__item" type="button" data-sidebar-action="share">{{> icon name="share"}} Поделиться</button>
     <button class="block-menu__item note-action-dialog__danger" type="button" data-sidebar-action="delete">{{> icon name="trash"}} Удалить</button>
-</dialog>
+</div>

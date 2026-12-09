@@ -494,8 +494,9 @@ export function applyNoteRole(id: string, role: NoteStateItem["role"]): void {
  *
  * @param id Идентификатор заметки.
  */
-export function forgetNote(id: string): void {
+export function forgetNote(id: string, reason?: "forbidden" | "missing"): void {
   dispatcher.dispatch({ type: "notes/deleted", id });
+  if (reason) dispatcher.dispatch({ type: "notes/note-load-failed", id, error: reason });
   if ("caches" in window) {
     void window.caches
       .open("bnn-api")

@@ -770,7 +770,14 @@ export function createNoteEditor(options: EditorOptions) {
     escape,
     resetSelection,
     syncReadOnly() {
-      const readOnly = !canEdit();
+      const role = getNote(noteId)?.role;
+      const readOnly = role === "viewer";
+      const roleBadge = mainRegion.querySelector<HTMLElement>("[data-note-access-role]");
+      const roleLabel = roleBadge?.querySelector("[data-note-access-role-label]");
+      const roleText =
+        role === "viewer" ? "Только просмотр" : role === "editor" ? "Можно редактировать" : "";
+      if (roleBadge) roleBadge.hidden = !roleText;
+      if (roleLabel && roleLabel.textContent !== roleText) roleLabel.textContent = roleText;
       if (readOnly && !mainRegion.hasAttribute("data-note-readonly")) resetSelection();
       mainRegion.toggleAttribute("data-note-readonly", readOnly);
       for (const field of mainRegion.querySelectorAll<HTMLElement>(

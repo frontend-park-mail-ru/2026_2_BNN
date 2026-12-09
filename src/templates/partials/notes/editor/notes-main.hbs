@@ -31,6 +31,10 @@
                 <h2 class="notebook__message-title">Нет доступа к заметке</h2>
                 <p class="notebook__message-text">Попросите владельца добавить вас по логину, затем откройте эту ссылку снова.</p>
                 <button class="notebook__action notebook__action_secondary" type="button" data-retry>Проверить доступ</button>
+            {{else if isNoteMissing}}
+                <h2 class="notebook__message-title">Заметка недоступна</h2>
+                <p class="notebook__message-text">Проверьте ссылку и уточните у владельца, есть ли у вас доступ.</p>
+                <button class="notebook__action notebook__action_secondary" type="button" data-retry>Проверить доступ</button>
             {{else}}
                 <h2 class="notebook__message-title">{{#if isNoteError}}Не удалось загрузить заметку{{else}}Не удалось загрузить заметки{{/if}}</h2>
                 <p class="notebook__message-text">Технические неполадки, попробуйте позже</p>

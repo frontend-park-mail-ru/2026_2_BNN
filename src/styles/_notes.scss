@@ -630,6 +630,51 @@
     scrollbar-gutter: stable;
   }
 
+  &__to-top.icon-button {
+    position: absolute;
+    inset-inline-end: 20px;
+    inset-block-end: 12px;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: var(--raised-panel-bg);
+    box-shadow: var(--raised-panel-shadow);
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--dark-bg);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__access-role {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 10px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--dark-bg);
+    color: var(--text);
+    font: 14px/1.35 var(--font-input);
+
+    > .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   &__voice-input-interim::after {
     content: attr(data-voice-input-interim);
     color: var(--light-text);
@@ -1518,6 +1563,18 @@
       padding: 8px 6px;
       background: transparent;
     }
+
+    .card__shared-icon {
+      display: flex;
+      flex-shrink: 0;
+      margin-inline-start: 4px;
+      color: var(--light-text);
+
+      > .icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
   }
 
   &__leaf,
@@ -2366,6 +2423,35 @@
   color: var(--text);
   @include raised-panel;
 
+  &_popover {
+    position: fixed;
+    z-index: 15;
+    width: 248px;
+    margin: 0;
+    padding: 8px;
+    border-radius: 16px;
+    overscroll-behavior: contain;
+    transform-origin: top right;
+
+    &[data-opens-above] {
+      transform-origin: bottom right;
+      --popover-offset: 4px;
+    }
+
+    &:not([hidden]) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: sidebar-popover-in 160ms ease-out both;
+      }
+    }
+
+    .note-action-dialog__role {
+      margin: 4px 12px 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
   &::backdrop {
     background-color: rgb(15 33 64 / 35%);
   }
@@ -2413,6 +2499,17 @@
       flex-shrink: 0;
     }
   }
+}
+
+@keyframes sidebar-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--popover-offset, -4px)) scale(0.98);
+  }
+}
+
+.note-access-dialog .modal__actions {
+  flex-wrap: wrap;
 }
 
 .notebook__actions [hidden] {

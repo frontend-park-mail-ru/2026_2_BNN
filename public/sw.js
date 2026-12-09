@@ -4,7 +4,7 @@ const API_CACHE = "bnn-api";
 const SHELL_FILES = [
   "/templates.compiled.js",
   "/vendor/handlebars.runtime.min.js",
-  "/assets/icons/ui/sprite.svg",
+  "/assets/icons/ui/sprite.svg?v=2",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
   "/assets/icons/bnn-wordmark-dark.svg",

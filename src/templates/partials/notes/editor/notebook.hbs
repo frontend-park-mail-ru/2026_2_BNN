@@ -36,8 +36,11 @@
         </div>
     </div>
     <div class="scroll-area">
-        <div class="notebook__content">
+        <div class="notebook__content" tabindex="-1">
             {{> note-content}}
         </div>
+        <button class="icon-button notebook__to-top" type="button" data-note-scroll-top aria-label="К началу заметки" data-tooltip="К началу заметки" hidden>
+            {{> icon name="arrow-up" size="s"}}
+        </button>
     </div>
 </article>

@@ -11,12 +11,13 @@
                 {{> icon name="file"}}<span class="note-tree__arrow" aria-hidden="true"></span>
             </button>
         {{else}}
-            <span class="note-tree__leaf" aria-hidden="true">{{> icon name="file"}}</span>
+            <span class="note-tree__leaf" aria-hidden="true">{{#if isShared}}{{> icon name="shared-file"}}{{else}}{{> icon name="file"}}{{/if}}</span>
         {{/if}}
 
         {{> notecard}}
         <button class="note-tree__actions" type="button" aria-label="Действия с заметкой «{{title}}»"
-                aria-haspopup="dialog" data-sidebar-note-actions="{{id}}" data-note-href="{{href}}">
+                aria-controls="sidebar-note-popover" aria-expanded="false"
+                data-sidebar-note-actions="{{id}}" data-note-href="{{href}}">
             <span aria-hidden="true">•••</span>
         </button>
     </div>
