@@ -1,4 +1,5 @@
 import { api, ApiError } from "@/api";
+import { blockContentBytes, MAX_BLOCK_CONTENT_BYTES } from "@/pages/notes/editor/length-validation";
 import type { BlockContent, Note, NoteBlock } from "@/types/note";
 
 type Block = { id: string; content: BlockContent; version: number | null };
@@ -126,12 +127,13 @@ function plan(base: Base, draft: DraftBlock[]): Batch | null {
   const stable = stableOrder(base.blocks, draft);
 
   function add(operation: Operation): boolean {
-    const size = encoder.encode(JSON.stringify(operation)).length;
-    if (
-      "content" in operation &&
-      encoder.encode(JSON.stringify(operation.content)).length > 1_048_576
-    ) {
-      throw new ApiError("Содержимое блока превышает 1 МиБ", 413);
+    let size = encoder.encode(JSON.stringify(operation)).length;
+    if ("content" in operation) {
+      const contentSize = blockContentBytes(operation.content);
+      if (contentSize > MAX_BLOCK_CONTENT_BYTES) {
+        throw new ApiError("Содержимое блока превышает 1 МиБ", 413);
+      }
+      size += contentSize - encoder.encode(JSON.stringify(operation.content)).length;
     }
     if (operations.length === 100 || bytes + size + 1 > 2_090_000) return false;
 

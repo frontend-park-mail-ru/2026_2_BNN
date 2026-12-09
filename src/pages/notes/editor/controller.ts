@@ -7,8 +7,9 @@ import { createVoiceInputView } from "@/pages/notes/voice-input/view";
 import { createAttachmentInput } from "@/pages/notes/editor/attachment-input";
 import { createBlockMenu } from "@/pages/notes/editor/block-menu";
 import { cutAfterCaret, placeCaret } from "@/pages/notes/editor/caret";
-import { LIST_TYPES, SAVE_STATUS, TITLE_MAX_LENGTH } from "@/pages/notes/editor/constants";
+import { LIST_TYPES, SAVE_STATUS } from "@/pages/notes/editor/constants";
 import { createEditorDocument } from "@/pages/notes/editor/document";
+import { validateBlockLength, validateTitleLength } from "@/pages/notes/editor/length-validation";
 import {
   fragmentFromClipboard,
   useFormatTags,
@@ -150,8 +151,21 @@ export function createNoteEditor(options: EditorOptions) {
   }
 
   /** Планирует автосохранение после изменения в редакторе. */
-  function timerSave(): void {
+  function timerSave(editedField?: HTMLElement): void {
+    const fields = new Set(
+      mainRegion.querySelectorAll<HTMLElement>("[data-note-title], [data-block-text][aria-invalid]")
+    );
+    if (editedField) fields.add(editedField);
+    for (const field of fields) {
+      if (field.matches("[data-note-title]")) {
+        validateTitleLength(field, readTitle());
+        continue;
+      }
+      const block = field.closest<HTMLElement>("[data-block]");
+      if (block) validateBlockLength(field, editorDocument.readBlock(block));
+    }
     autosave.schedule();
+    renderSaveStatus();
   }
 
   /** Планирует создание подзаметки после `/`. */
@@ -434,17 +448,9 @@ export function createNoteEditor(options: EditorOptions) {
       return;
     }
 
+    if (event instanceof InputEvent && event.isComposing) return;
+
     if (target.matches("[data-note-title]")) {
-      if (event instanceof InputEvent && event.isComposing) {
-        return;
-      }
-
-      const characters = Array.from(target.textContent ?? "");
-      if (characters.length > TITLE_MAX_LENGTH) {
-        target.textContent = characters.slice(0, TITLE_MAX_LENGTH).join("");
-        placeCaret(target, true);
-      }
-
       showTitleInList(readTitle());
     }
 
@@ -463,18 +469,19 @@ export function createNoteEditor(options: EditorOptions) {
         });
         clearMarked();
       }
-      if (block && target.innerText.trim() === "/") {
+      if (block && target.textContent?.trim() === "/") {
         openBlockMenu(block);
       } else {
         closeBlockMenu();
       }
     }
 
-    if (target.closest("[data-note-title], [data-block-text]")) {
+    const field = target.closest<HTMLElement>("[data-note-title], [data-block-text]");
+    if (field) {
       if (target.textContent === "") {
         target.replaceChildren();
       }
-      timerSave();
+      timerSave(field);
     }
   }
 
@@ -509,7 +516,7 @@ export function createNoteEditor(options: EditorOptions) {
       selection.removeAllRanges();
       selection.addRange(range);
       marker.remove();
-      timerSave();
+      timerSave(target.closest<HTMLElement>("[data-block-text]") ?? undefined);
       return;
     }
 
@@ -664,12 +671,14 @@ export function createNoteEditor(options: EditorOptions) {
   /** Обновляет подпись «Сохраняется…», «Сохранено» или «Не сохранено». */
   function renderSaveStatus(): void {
     const status = notesStore.getState().saveStatus;
+    const hasLengthError = mainRegion.querySelector("[data-length-error]") !== null;
+    const visibleStatus = hasLengthError && status !== "conflict" ? "error" : status;
     const label = mainRegion.querySelector<HTMLElement>("[data-save-status]");
     if (label) {
-      label.textContent = SAVE_STATUS[status];
+      label.textContent = SAVE_STATUS[visibleStatus];
       label.classList.toggle(
         "notebook__save-status_error",
-        status === "error" || status === "conflict"
+        visibleStatus === "error" || visibleStatus === "conflict"
       );
     }
     const reload = mainRegion.querySelector<HTMLButtonElement>("[data-note-reload]");

@@ -659,6 +659,7 @@
 
   &__title {
     margin: var(--space-m) 0 0;
+    overflow-wrap: anywhere;
     font-size: 28px;
     font-weight: 700;
     line-height: 1.25;
@@ -672,6 +673,17 @@
     gap: 6px;
     margin-top: var(--space-s);
     counter-reset: item;
+  }
+
+  &__length-error {
+    width: fit-content;
+    max-width: 100%;
+    margin: 6px 0 0;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--error) 11%, var(--bg));
+    color: var(--error);
+    font: 14px/1.35 var(--font-input);
   }
 
   &__insert-paragraph {
@@ -730,6 +742,15 @@
     gap: 10px;
     line-height: 1.5;
     position: relative;
+
+    &:has(> .notebook__length-error) {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    > .notebook__length-error {
+      flex-basis: 100%;
+    }
 
     &_marked .notebook__text {
       border-radius: 4px;

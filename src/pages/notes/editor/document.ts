@@ -1,6 +1,5 @@
 import type { BlockContent, BlockInput, BlockType, NoteBlock } from "@/types/note";
 import { toBlockView, type BlockView } from "@/pages/notes/editor/block-view";
-import { TITLE_MAX_LENGTH } from "@/pages/notes/editor/constants";
 import { renderInlineHtml, serializeInline } from "@/pages/notes/editor/inline-format";
 /**
  * Читает и меняет блоки в DOM редактора, не обращаясь к сети.
@@ -20,9 +19,7 @@ export function createEditorDocument(
    */
   function readTitle(): string {
     const title = mainRegion.querySelector<HTMLElement>("[data-note-title]");
-    return Array.from((title?.textContent ?? "").trim())
-      .slice(0, TITLE_MAX_LENGTH)
-      .join("");
+    return (title?.textContent ?? "").trim();
   }
 
   /** Текст блока без хвостового переноса, который contenteditable добавляет сам. */
