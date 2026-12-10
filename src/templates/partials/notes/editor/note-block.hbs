@@ -43,7 +43,14 @@
             </span>
         {{else if url}}
             {{#if isImage}}
-                <img class="notebook__image" src="{{url}}" alt="{{text}}" loading="lazy">
+                <div class="notebook__image-frame" data-image-state="loading">
+                    <div class="skeleton notebook__image-placeholder" aria-hidden="true"></div>
+                    <img class="notebook__image" src="{{url}}" alt="{{text}}" loading="lazy" decoding="async">
+                    <div class="notebook__image-error">
+                        <span>Не удалось показать изображение.</span>
+                        <button class="modal__button modal__button_ghost" type="button" data-image-retry>Повторить</button>
+                    </div>
+                </div>
             {{else}}
                 <a class="notebook__file" href="{{url}}" target="_blank" rel="noopener" download="{{text}}">
                     <span class="notebook__file-icon">

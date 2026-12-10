@@ -159,6 +159,7 @@ button {
 
   &__profile {
     width: min(360px, calc(100% - 32px));
+    overflow-wrap: anywhere;
     padding: var(--space-m);
     border: 0;
     border-radius: var(--card-rad);

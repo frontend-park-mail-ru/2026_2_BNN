@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - tech-rk4
 
 jobs:
   BNN-Deploy:

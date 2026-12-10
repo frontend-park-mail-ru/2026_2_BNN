@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import Handlebars from "handlebars";
+import { optimizePublicImages } from "../../scripts/optimize-images.mts";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -10,6 +11,7 @@ export default defineConfig({
   base: "/onlineconf/",
   publicDir: false,
   plugins: [
+    optimizePublicImages(path.resolve(root, "../.."), "onlineconf"),
     {
       name: "onlineconf-templates",
       transform(source, id) {

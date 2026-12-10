@@ -11,6 +11,9 @@
     {{> profile-dialog}}
     {{> tags-dialog}}
     {{> collaboration-dialog}}
+    {{> sidebar-note-popover}}
+    {{> share-popover}}
+    {{> note-access-dialog}}
     <div class="format-bar" data-format-bar hidden>
         <div class="format-bar__types">
             <button class="format-bar__button format-bar__type-toggle" type="button" data-selection-type-toggle aria-label="Тип блока" aria-expanded="false">
@@ -35,8 +38,8 @@
     </div>
     <div class="toast" data-toast hidden>
         <span class="toast__icon toast__icon_ok">{{> icon name="check" size="s"}}</span>
-        <span class="toast__icon toast__icon_error">{{> icon name="close" size="s"}}</span>
-        <span class="toast__text" data-toast-text></span>
+        <span class="toast__icon toast__icon_error">{{> icon name="alert" size="s"}}</span>
+        <span class="toast__text" data-toast-text role="status"></span>
         <button class="toast__close" type="button" aria-label="Закрыть" data-toast-close>
             {{> icon name="close" size="s"}}
         </button>

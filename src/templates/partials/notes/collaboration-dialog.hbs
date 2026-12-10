@@ -19,14 +19,14 @@
         <button class="modal__button" type="submit" data-collaboration-submit>
             Отправить
         </button>
-        <label class="collaboration-dialog__permission">
+        <div class="collaboration-dialog__permission">
             <span>Доступ:</span>
 
-            <select class="collaboration-dialog__role" name="role" data-collaboration-role>
+            <select class="collaboration-dialog__role" name="role" aria-label="Роль приглашённого" data-collaboration-role>
                 <option value="viewer" selected>Просмотр</option>
                 <option value="editor">Редактирование</option>
             </select>
-        </label>
+        </div>
     </form>
     <section class="collaboration-dialog__link-section" aria-labelledby="collaboration-link-title">
         <h3 class="collaboration-dialog__section-title" id="collaboration-link-title">Ссылка на заметку</h3>
