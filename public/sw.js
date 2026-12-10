@@ -1,9 +1,10 @@
 const STATIC_CACHE = "bnn-static-__BUILD_ID__";
 const API_CACHE = "bnn-api";
+const HANDLEBARS_RUNTIME_URL =
+  "https://cdn.jsdelivr.net/npm/handlebars@4.7.10/dist/handlebars.runtime.min.js";
+const TEMPLATES_URL = "/templates.compiled.js";
 
 const SHELL_FILES = [
-  "/templates.compiled.js",
-  "/vendor/handlebars.runtime.min.js",
   "/assets/icons/ui/sprite.svg?v=3",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
@@ -125,6 +126,14 @@ async function precache() {
   const html = await page.clone().text();
   const assets = await collectAssets(html);
 
+  await cache.add(
+    new Request(HANDLEBARS_RUNTIME_URL, {
+      mode: "cors",
+      credentials: "omit",
+      cache: "reload",
+    })
+  );
+  await cache.add(new Request(TEMPLATES_URL, { cache: "reload" }));
   await cache.put("/", page);
   await putPaths(cache, [...SHELL_FILES, ...assets]);
 }
@@ -140,16 +149,14 @@ async function removeOldCaches() {
 
 /**
  * Отдаёт ответ из кэша. Если его нет, идёт в сеть и сохраняет ответ 200.
- * Для перехода без сети пробует сохранённую страницу `/`.
  *
  * @param request Исходный запрос.
  * @param cacheName Имя кэша.
- * @param cacheKey Ключ. У переходов это всегда `/`.
  * @returns Ответ из кэша, сети или заглушка 503.
  */
-async function fromCache(request, cacheName, cacheKey = request) {
+async function fromCache(request, cacheName) {
   const cache = await caches.open(cacheName).catch(() => null);
-  const cached = await cache?.match(cacheKey, { ignoreVary: true }).catch(() => null);
+  const cached = await cache?.match(request, { ignoreVary: true }).catch(() => null);
   if (cached) {
     return cached;
   }
@@ -157,21 +164,29 @@ async function fromCache(request, cacheName, cacheKey = request) {
   try {
     const response = await fetch(request);
     if (response.status === 200) {
-      await cache?.put(cacheKey, response.clone()).catch(() => {});
+      await cache?.put(request, response.clone()).catch(() => {});
     }
     return response;
   } catch {
-    const fresh = await cache?.match(cacheKey, { ignoreVary: true }).catch(() => null);
-    if (fresh) {
-      return fresh;
-    }
-    if (request.mode === "navigate") {
-      const shell = await cache?.match("/", { ignoreVary: true }).catch(() => null);
-      if (shell) {
-        return shell;
-      }
-    }
-    return offlineResponse(request);
+    const fresh = await cache?.match(request, { ignoreVary: true }).catch(() => null);
+    return fresh ?? offlineResponse(request);
+  }
+}
+
+/**
+ * Загружает свежий ресурс, сохраняя офлайн-копии HTML и шаблонов одной сборки.
+ *
+ * @param request Исходный запрос.
+ * @param cacheKey Путь ресурса в статическом кэше.
+ * @returns Ответ сети или офлайн-копия.
+ */
+async function networkOrPrecached(request, cacheKey) {
+  try {
+    return await fetch(request);
+  } catch {
+    const cache = await caches.open(STATIC_CACHE).catch(() => null);
+    const cached = await cache?.match(cacheKey, { ignoreVary: true }).catch(() => null);
+    return cached ?? offlineResponse(request);
   }
 }
 
@@ -239,6 +254,11 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
+  if (request.method === "GET" && url.href === HANDLEBARS_RUNTIME_URL) {
+    event.respondWith(fromCache(request, STATIC_CACHE));
+    return;
+  }
+
   if (
     url.origin !== self.location.origin ||
     url.pathname === "/onlineconf" ||
@@ -272,6 +292,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const cacheKey = request.mode === "navigate" ? "/" : request;
-  event.respondWith(fromCache(request, STATIC_CACHE, cacheKey));
+  if (request.mode === "navigate") {
+    event.respondWith(networkOrPrecached(request, "/"));
+    return;
+  }
+
+  if (url.pathname === TEMPLATES_URL) {
+    event.respondWith(networkOrPrecached(request, TEMPLATES_URL));
+    return;
+  }
+
+  event.respondWith(fromCache(request, STATIC_CACHE));
 });
