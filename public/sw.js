@@ -5,6 +5,8 @@ const HANDLEBARS_RUNTIME_URL =
 const TEMPLATES_URL = "/templates.compiled.js";
 
 const SHELL_FILES = [
+  "/manifest.webmanifest",
+  "/assets/icons/pwa/icon-maskable.svg",
   "/assets/icons/ui/sprite.svg?v=3",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
