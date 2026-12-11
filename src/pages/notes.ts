@@ -11,6 +11,7 @@ import * as uiActions from "@/flux/ui/ui-actions";
 import { uiStore } from "@/flux/ui/ui-store";
 import { router, navigate, type PageContext } from "@/router";
 import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controller";
+import { mountNoteAppearance } from "@/pages/notes/appearance";
 import { getNotesElements } from "@/pages/notes/elements";
 import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
 import { buildNotesView, isFavoritesPath, noteIdFor } from "@/pages/notes/view";
@@ -105,6 +106,7 @@ export class NotesPage {
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
     const events = new AbortController();
+    const appearance = mountNoteAppearance(mainRegion, events.signal);
     const remoteCursors = createRemoteCursors(
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
@@ -142,6 +144,7 @@ export class NotesPage {
         destination.insertBefore(action, before);
       }
       setNoteMenu(false);
+      appearance.close();
     }
 
     compactEditor.addEventListener("change", syncEditorActions, { signal: events.signal });
@@ -335,6 +338,7 @@ export class NotesPage {
           nav.innerHTML = Handlebars.partials["note-path"](view);
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
+          appearance.sync(getNote(editor.noteId));
           syncFavoriteButton();
           syncCollaborationButton();
           syncSubnoteAccess();
@@ -883,6 +887,7 @@ export class NotesPage {
         }
       }
 
+      appearance.sync(note);
       syncFavoriteButton();
       syncCollaborationButton();
       syncSubnoteAccess();
@@ -1258,6 +1263,12 @@ export class NotesPage {
         return;
       }
 
+      if (appearance.handleClick(target)) {
+        setNoteMenu(false);
+        shareMenu.close();
+        return;
+      }
+
       const reload = target.closest<HTMLButtonElement>("[data-note-reload]");
       if (reload) {
         void reloadConflictingNote(reload);
@@ -1350,6 +1361,11 @@ export class NotesPage {
      */
     function onPageKeyDown(event: KeyboardEvent): void {
       if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+
+      if (appearance.close(true)) {
+        event.preventDefault();
         return;
       }
 

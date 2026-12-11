@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="300" viewBox="0 0 600 120" color="#73B0FF" fill="currentColor">
+  <rect width="600" height="120" fill="white"/>
+  <rect width="600" height="120" opacity=".20"/>
+  <rect x="198" y="-110" width="72" height="300" rx="36" transform="rotate(32 234 60)" opacity="0.16"/>
+  <rect x="279" y="-110" width="72" height="300" rx="36" transform="rotate(32 315 60)" opacity="0.25"/>
+  <rect x="360" y="-110" width="72" height="300" rx="36" transform="rotate(32 396 60)" opacity="0.33999999999999997"/>
+</svg>

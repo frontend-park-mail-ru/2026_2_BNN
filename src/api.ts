@@ -586,8 +586,56 @@ class Api {
     return note;
   }
 
+  async saveNoteIcon(
+    id: string,
+    icon: File | { id: string; background: string } | null
+  ): Promise<Note> {
+    const form = icon instanceof File ? new FormData() : null;
+    if (form && icon instanceof File) form.append("icon", icon);
+    const note = await this.request<Note>(
+      `/api/notes/${encodeURIComponent(id)}/icon`,
+      {
+        method: form ? "PUT" : icon ? "PATCH" : "DELETE",
+        body: form ?? (icon ? JSON.stringify(icon) : undefined),
+      },
+      {
+        403: "Нет доступа к изменению иконки",
+        404: "Заметка или сервис оформления недоступны",
+        413: "Файл иконки больше 5 МБ",
+        415: "Выберите изображение JPEG, PNG или WebP",
+      }
+    );
+    if (note?.id !== id || !Object.hasOwn(note, "note_icon")) {
+      throw new Error("Сервер не подтвердил изменение иконки");
+    }
+    return note;
+  }
+
   async getFreshNote(id: string, signal?: AbortSignal): Promise<Note> {
     return this.getNote(id, signal, "no-store");
+  }
+
+  /** Загружает новую обложку или удаляет текущую отдельным запросом. */
+  async saveNoteCover(id: string, file: File | null): Promise<Note> {
+    const body = file ? new FormData() : undefined;
+    if (file) body?.append("header", file);
+
+    const note = await this.request<Note>(
+      `/api/notes/${encodeURIComponent(id)}/header`,
+      { method: file ? "PUT" : "DELETE", body },
+      {
+        400: "Не удалось прочитать файл обложки",
+        401: "Войдите снова, чтобы изменить обложку",
+        403: "Нет доступа к изменению обложки",
+        404: "Заметка не найдена или доступ к ней закрыт",
+        413: "Файл обложки больше 5 МБ",
+        415: "Выберите изображение JPEG, PNG или WebP",
+      }
+    );
+    if (!note || note.id !== id) {
+      throw new ApiError("Сервер не подтвердил изменение обложки", 500);
+    }
+    return note;
   }
 
   async applyNoteOperations(id: string, body: string): Promise<{ version: number }> {

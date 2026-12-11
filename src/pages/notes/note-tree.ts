@@ -3,6 +3,9 @@ interface NoteTreeSource {
   readonly id: string;
   readonly parentId: string | null;
   readonly title: string;
+  readonly icon: string;
+  readonly iconUrl?: string;
+  readonly iconBackground?: string;
 }
 
 /** Узел дерева для шаблона списка: ссылка, заголовок и вложенные заметки. */
@@ -12,6 +15,9 @@ export interface NoteTreeItem {
   title: string;
   isActive: boolean;
   children: NoteTreeItem[];
+  icon: string;
+  iconUrl?: string;
+  iconBackground?: string;
 }
 
 /** Сколько уровней вложенности можно создать. Корень считается нулевым. */
@@ -67,6 +73,9 @@ export function buildNoteTree(
       title: note.title || "Без названия",
       isActive: note.id === activeId,
       children: [],
+      icon: note.icon,
+      iconUrl: note.iconUrl,
+      iconBackground: note.iconBackground,
     });
   }
 

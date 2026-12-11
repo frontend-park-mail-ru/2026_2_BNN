@@ -14,6 +14,10 @@ export interface NoteStateItem {
   text: string;
   tags: Tag[];
   tagsLoaded: boolean;
+  icon: string;
+  iconUrl?: string;
+  iconBackground?: string;
+  headerUrl: string;
 }
 
 /** Статус загрузки списка заметок. */
