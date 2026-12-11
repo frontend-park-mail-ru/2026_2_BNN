@@ -397,6 +397,28 @@ export function receiveNoteSnapshot(snapshot: Note): void {
   putNote(note);
 }
 
+export async function saveNoteIcon(
+  id: string,
+  selection: Parameters<typeof api.saveNoteIcon>[1]
+): Promise<void> {
+  const saved = await inCurrentSession(api.saveNoteIcon(id, selection));
+  const current = notesStore.getState().notes.find((note) => note.id === id);
+  if (!current) return;
+  const { icon, iconUrl, iconBackground } = normalizeNote(saved);
+  putNote({ ...copyNote(current), icon, iconUrl, iconBackground });
+}
+
+/** Обновляет обложку по ответу отдельной ручки, сохраняя актуальные блоки и версию редактора. */
+export async function saveNoteCover(id: string, file: File | null): Promise<void> {
+  const saved = await inCurrentSession(api.saveNoteCover(id, file));
+  const current = notesStore.getState().notes.find((note) => note.id === id);
+  if (!current) return;
+
+  const { headerUrl } = normalizeNote(saved);
+  if (file && !headerUrl) throw new Error("Сервер не вернул адрес новой обложки");
+  putNote({ ...copyNote(current), headerUrl });
+}
+
 /**
  * Загружает файл блока. Результат отбрасывается, если сессия сменилась во время запроса.
  *
@@ -453,6 +475,10 @@ function putNote(note: NoteStateItem): void {
 function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
   return (
     previous.title === note.title &&
+    previous.icon === note.icon &&
+    previous.iconUrl === note.iconUrl &&
+    previous.iconBackground === note.iconBackground &&
+    previous.headerUrl === note.headerUrl &&
     previous.parentId === note.parentId &&
     JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&
     JSON.stringify(previous.tags) === JSON.stringify(note.tags)

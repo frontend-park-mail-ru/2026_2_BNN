@@ -13,6 +13,11 @@ import { isSpeechSupported } from "@/pages/notes/voice-input/speech";
 import { matchesTagFilter } from "@/pages/notes/tag-filter";
 import { getTags, getActiveTagIds, findNote, tagsByIds } from "@/pages/notes/selectors";
 import { buildNoteTree, filterNoteTree } from "@/pages/notes/note-tree";
+import {
+  NOTE_COVER_PRESETS,
+  NOTE_ICON_PRESETS,
+  APPEARANCE_COLORS,
+} from "@/pages/notes/cover-presets";
 
 const WELCOME_TITLE = "добро пожаловать";
 
@@ -93,6 +98,8 @@ function createDraft(): Note {
     text: "",
     tags: [],
     tagsLoaded: true,
+    icon: "",
+    headerUrl: "",
   };
 }
 
@@ -267,6 +274,11 @@ export function buildNotesView(
     isFilterLoading: missingFilterTags && state.detailsStatus !== "error",
     isFilterIncomplete: missingFilterTags && state.detailsStatus === "error",
     hasNote: hasNote,
+    noteIcon: currentNote?.icon ?? "",
+    noteHeader: currentNote?.headerUrl ?? "",
+    coverPresets: NOTE_COVER_PRESETS,
+    iconPresets: NOTE_ICON_PRESETS,
+    appearanceColors: APPEARANCE_COLORS,
     canUseVoiceInput: isSpeechSupported(),
     title: title,
     displayTitle: displayTitle,

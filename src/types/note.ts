@@ -50,6 +50,12 @@ export interface Note {
   blocks?: NoteBlock[];
   /** Есть только в ответах на одну заметку. */
   tags?: Tag[];
+  icon?: string | null;
+  note_icon?: NoteIcon | null;
+  header?: string | null;
   created_at: string;
   updated_at: string;
 }
+
+export type NoteIcon =
+  { kind: "preset"; id: string; background: string } | { kind: "image"; url: string };

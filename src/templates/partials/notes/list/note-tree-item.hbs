@@ -8,10 +8,27 @@
                 aria-expanded="true"
                 aria-label="Свернуть вложенные заметки"
             >
-                {{> icon name="file"}}<span class="note-tree__arrow" aria-hidden="true"></span>
+                {{#if iconUrl}}
+                    <img class="icon note-tree__emoji note-custom-icon" src="{{iconUrl}}" alt=""
+                         {{#if iconBackground}}style="background-color:{{iconBackground}}"{{/if}}>
+                {{else if icon}}
+                    <span class="icon note-tree__emoji" aria-hidden="true">{{icon}}</span>
+                {{else}}
+                    {{> icon name="file"}}
+                {{/if}}
+                <span class="note-tree__arrow" aria-hidden="true"></span>
             </button>
         {{else}}
-            <span class="note-tree__leaf" aria-hidden="true">{{> icon name="file"}}</span>
+            <span class="note-tree__leaf" aria-hidden="true">
+                {{#if iconUrl}}
+                    <img class="icon note-tree__emoji note-custom-icon" src="{{iconUrl}}" alt=""
+                         {{#if iconBackground}}style="background-color:{{iconBackground}}"{{/if}}>
+                {{else if icon}}
+                    <span class="icon note-tree__emoji">{{icon}}</span>
+                {{else}}
+                    {{> icon name="file"}}
+                {{/if}}
+            </span>
         {{/if}}
 
         {{> notecard}}
