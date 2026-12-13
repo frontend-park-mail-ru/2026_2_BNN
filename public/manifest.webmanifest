@@ -16,7 +16,19 @@
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/pwa/icon-maskable.svg",
+      "src": "/assets/icons/pwa/bnn-pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/pwa/bnn-pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/pwa/bnn-pwa-maskable.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

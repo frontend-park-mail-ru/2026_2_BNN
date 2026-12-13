@@ -6,7 +6,10 @@ const TEMPLATES_URL = "/templates.compiled.js";
 
 const SHELL_FILES = [
   "/manifest.webmanifest",
-  "/assets/icons/pwa/icon-maskable.svg",
+  "/assets/icons/pwa/bnn-apple-touch-icon-180.png",
+  "/assets/icons/pwa/bnn-pwa-192.png",
+  "/assets/icons/pwa/bnn-pwa-512.png",
+  "/assets/icons/pwa/bnn-pwa-maskable.svg",
   "/assets/icons/ui/sprite.svg?v=3",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
@@ -128,13 +131,18 @@ async function precache() {
   const html = await page.clone().text();
   const assets = await collectAssets(html);
 
-  await cache.add(
-    new Request(HANDLEBARS_RUNTIME_URL, {
-      mode: "cors",
-      credentials: "omit",
-      cache: "reload",
-    })
-  );
+  try {
+    await cache.add(
+      new Request(HANDLEBARS_RUNTIME_URL, {
+        mode: "cors",
+        credentials: "omit",
+        cache: "reload",
+      })
+    );
+  } catch (error) {
+    console.warn("Не удалось закэшировать Handlebars Runtime с CDN", error);
+  }
+
   await cache.add(new Request(TEMPLATES_URL, { cache: "reload" }));
   await cache.put("/", page);
   await putPaths(cache, [...SHELL_FILES, ...assets]);
