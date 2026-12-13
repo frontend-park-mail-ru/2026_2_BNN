@@ -9,8 +9,11 @@
                 aria-label="Свернуть вложенные заметки"
             >
                 {{#if iconUrl}}
-                    <img class="icon note-tree__emoji note-custom-icon" src="{{iconUrl}}" alt=""
-                         {{#if iconBackground}}style="background-color:{{iconBackground}}"{{/if}}>
+                    <img
+                        class="icon note-tree__emoji note-custom-icon"
+                        src="{{iconUrl}}"
+                        alt=""
+                    >
                 {{else if icon}}
                     <span class="icon note-tree__emoji" aria-hidden="true">{{icon}}</span>
                 {{else}}
@@ -21,8 +24,11 @@
         {{else}}
             <span class="note-tree__leaf" aria-hidden="true">
                 {{#if iconUrl}}
-                    <img class="icon note-tree__emoji note-custom-icon" src="{{iconUrl}}" alt=""
-                         {{#if iconBackground}}style="background-color:{{iconBackground}}"{{/if}}>
+                    <img
+                        class="icon note-tree__emoji note-custom-icon"
+                        src="{{iconUrl}}"
+                        alt=""
+                    >
                 {{else if icon}}
                     <span class="icon note-tree__emoji">{{icon}}</span>
                 {{else}}

@@ -41,7 +41,7 @@ const SERVER_ERROR_MESSAGE = "Ошибка сервера, попробуйте 
 const TECHNICAL_ERROR_MESSAGE = "Технические неполадки, попробуйте позже";
 const CSRF_COOKIE = "bnn_csrf";
 const CSRF_HEADER = "X-CSRF-Token";
-const MUTATING_METHODS = new Set(["POST", "PUT", "DELETE"]);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
  * Читает куку, которую бэкенд отдаёт не как HttpOnly, чтобы её можно было вернуть в заголовке.
@@ -72,7 +72,7 @@ function readCookie(name: string): string {
  *
  * @param method Метод запроса.
  * @param headers Уже собранные заголовки.
- * @returns Заголовки с CSRF-токеном для POST, PUT и DELETE.
+ * @returns Заголовки с CSRF-токеном для POST, PUT, PATCH и DELETE.
  */
 function withCsrf(method: string, headers: Record<string, string>): Record<string, string> {
   if (!MUTATING_METHODS.has(method.toUpperCase())) {
