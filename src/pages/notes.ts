@@ -143,6 +143,11 @@ export class NotesPage {
       )) {
         destination.insertBefore(action, before);
       }
+      const favorite = destination.querySelector("[data-note-favorite]");
+      const appearanceButton = compactEditor.matches
+        ? panel.querySelector("[data-appearance-mobile]")
+        : actions.querySelector("[data-note-appearance-menu]");
+      if (favorite && appearanceButton) favorite.after(appearanceButton);
       setNoteMenu(false);
       appearance.close();
     }
@@ -167,6 +172,17 @@ export class NotesPage {
       "scroll",
       (event) => {
         if (event.target instanceof Element && event.target.matches(".scroll-area > *"))
+          syncScrollHints();
+      },
+      { capture: true, signal: events.signal }
+    );
+    mainRegion.addEventListener(
+      "toggle",
+      (event) => {
+        if (
+          event.target instanceof HTMLDetailsElement &&
+          event.target.matches("[data-appearance-colors]")
+        )
           syncScrollHints();
       },
       { capture: true, signal: events.signal }

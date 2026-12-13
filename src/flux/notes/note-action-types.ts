@@ -17,7 +17,10 @@ export interface NoteStateItem {
   icon: string;
   iconUrl?: string;
   iconBackground?: string;
+  iconPresetId?: string;
   headerUrl: string;
+  coverPresetId?: string;
+  coverColor?: string;
 }
 
 /** Статус загрузки списка заметок. */

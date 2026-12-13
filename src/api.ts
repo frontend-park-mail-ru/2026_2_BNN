@@ -615,16 +615,22 @@ class Api {
     return this.getNote(id, signal, "no-store");
   }
 
-  /** Загружает новую обложку или удаляет текущую отдельным запросом. */
-  async saveNoteCover(id: string, file: File | null): Promise<Note> {
-    const body = file ? new FormData() : undefined;
-    if (file) body?.append("header", file);
+  /** Сохраняет готовую обложку, загружает фото или удаляет оформление. */
+  async saveNoteCover(
+    id: string,
+    selection: File | { preset_id: string; color: string } | null
+  ): Promise<Note> {
+    const form = selection instanceof File ? new FormData() : null;
+    if (form && selection instanceof File) form.append("header", selection);
 
     const note = await this.request<Note>(
       `/api/notes/${encodeURIComponent(id)}/header`,
-      { method: file ? "PUT" : "DELETE", body },
       {
-        400: "Не удалось прочитать файл обложки",
+        method: form ? "PUT" : selection ? "PATCH" : "DELETE",
+        body: form ?? (selection ? JSON.stringify(selection) : undefined),
+      },
+      {
+        400: "Не удалось сохранить выбранную обложку",
         401: "Войдите снова, чтобы изменить обложку",
         403: "Нет доступа к изменению обложки",
         404: "Заметка не найдена или доступ к ней закрыт",

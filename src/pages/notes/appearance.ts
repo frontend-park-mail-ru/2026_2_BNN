@@ -1,25 +1,18 @@
 import type { ReadonlyState } from "@/flux/base-store";
 import type { NoteStateItem } from "@/flux/notes/note-action-types";
-import { APPEARANCE_COLORS } from "./cover-presets";
+import { NOTE_COVER_PRESETS } from "./cover-presets";
+import { TAG_PALETTE } from "@/domain/tags";
 import { AvatarCrop } from "@/pages/profile/avatar-crop";
 import { saveNoteCover, saveNoteIcon } from "@/flux/notes/note-actions";
-import {
-  drawCoverCrop,
-  encodeCoverCrop,
-  loadCoverCrop,
-  moveCoverCrop,
-  type CoverCrop,
-} from "@/pages/notes/cover-image";
-
 /** Управляет панелью оформления и обновляет её независимо от DOM редактора. */
 export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   let noteId: string | undefined;
+  let currentNote: ReadonlyState<NoteStateItem> | null = null;
+  let pendingCover: { element: HTMLImageElement; key: string } | null = null;
   let panelVersion = 0;
   let busy = false;
-  let crop: CoverCrop | null = null;
-  let iconCrop: AvatarCrop | null = null;
+  let crop: { editor: AvatarCrop; kind: "icon" | "cover" } | null = null;
   let mobileEntry = false;
-  let drag: { pointerId: number; x: number; y: number } | null = null;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function reveal(element: HTMLElement, distance: number, duration: number): void {
@@ -36,10 +29,8 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   }
 
   function clearCrop(): void {
-    iconCrop?.destroy();
-    iconCrop = null;
+    crop?.editor.destroy();
     crop = null;
-    drag = null;
   }
 
   signal.addEventListener("abort", clearCrop, { once: true });
@@ -83,13 +74,70 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     const panel = getMenu()?.panel;
     panel
       ?.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-        "[data-cover-preset], [data-cover-choose], [data-cover-remove], [data-cover-apply], [data-cover-zoom], [data-icon-preset], [data-icon-choose], [data-icon-remove], [data-color-option]"
+        "[data-cover-preset], [data-cover-choose], [data-cover-remove], [data-cover-apply], [data-icon-preset], [data-icon-choose], [data-icon-remove], [data-color-option]"
       )
       .forEach((control) => {
         control.disabled = busy;
       });
-    if (busy) iconCrop?.lock();
-    else iconCrop?.unlock();
+    if (busy) crop?.editor.lock();
+    else crop?.editor.unlock();
+  }
+
+  function setPickerColor(picker: HTMLElement | null | undefined, color: string): void {
+    const field = picker?.querySelector<HTMLInputElement>("input");
+    const label = picker?.querySelector<HTMLElement>("[data-color-label]");
+    const choice = TAG_PALETTE.find((item) => item.color === color);
+    if (!field || !label || !choice) return;
+    field.value = choice.color;
+    label.textContent = choice.label;
+    picker?.querySelectorAll<HTMLButtonElement>("[data-color-option]").forEach((item) => {
+      item.setAttribute("aria-pressed", String(item.dataset.colorOption === color));
+    });
+  }
+
+  function syncCoverImage(
+    image: HTMLImageElement,
+    presetId: string | undefined,
+    color: string | undefined,
+    header: string
+  ): void {
+    const preset = NOTE_COVER_PRESETS.find(({ id }) => id === presetId);
+    const key = preset ? `${preset.id}:${color ?? ""}` : header;
+    image.hidden = !key;
+    if (pendingCover?.element === image && pendingCover.key === key) return;
+    pendingCover = null;
+    if (image.dataset.coverKey === key) return;
+    if (!preset || !color) {
+      image.dataset.coverKey = key;
+      const source = header || preset?.src;
+      if (source) image.src = source;
+      else image.removeAttribute("src");
+      return;
+    }
+
+    const request = { element: image, key };
+    pendingCover = request;
+    void fetch(preset.src, { signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Не удалось загрузить обложку");
+        const svg = (await response.text()).replace("#73B0FF", color.slice(0, 7));
+        if (pendingCover !== request || signal.aborted || !region.contains(image)) return;
+        image.dataset.coverKey = key;
+        image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      })
+      .catch(() => {
+        if (
+          pendingCover === request &&
+          !signal.aborted &&
+          region.contains(image) &&
+          !image.hasAttribute("src")
+        ) {
+          image.src = preset.src;
+        }
+      })
+      .finally(() => {
+        if (pendingCover === request) pendingCover = null;
+      });
   }
 
   function showScreen(screenName: string): void {
@@ -142,18 +190,11 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
 
   function handleCoverClick(target: Element, menu: HTMLElement): boolean {
     const preset = target.closest<HTMLButtonElement>("[data-cover-preset]")?.dataset.coverPreset;
-    if (preset) {
-      const color = menu.querySelector<HTMLInputElement>("[data-cover-color]")?.value;
-      void runCoverAction(async (_id, isCurrent) => {
-        const response = await fetch(preset, { signal });
-        if (!response.ok) throw new Error("Не удалось открыть готовую обложку");
-        const svg = await response.text();
-        const tint = APPEARANCE_COLORS.find((item) => item.color === color)?.color.slice(0, 7);
-        const source = new Blob([svg.replace("#73B0FF", tint ?? "#73B0FF")], {
-          type: "image/svg+xml",
-        });
-        const preview = await loadCoverCrop(source);
-        if (isCurrent()) showCrop(preview);
+    const color = menu.querySelector<HTMLInputElement>("[data-cover-color]")?.value;
+    if (preset && color) {
+      void runCoverAction(async (id, isCurrent) => {
+        await saveNoteCover(id, { preset_id: preset, color });
+        if (isCurrent()) setStatus("Обложка обновлена");
       });
       return true;
     }
@@ -171,22 +212,19 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       return true;
     }
 
-    if (target.closest("[data-cover-apply]") && (crop || iconCrop)) {
-      const selectedCrop = crop;
-      const selectedIconCrop = iconCrop;
+    if (target.closest("[data-cover-apply]") && crop) {
+      const { editor, kind } = crop;
       void runCoverAction(async (id, isCurrent) => {
-        const file = selectedCrop
-          ? await encodeCoverCrop(selectedCrop)
-          : await selectedIconCrop?.toFile(300);
+        const file = await editor.toFile(kind === "icon" ? 300 : 1500);
         if (!file) throw new Error("Не удалось подготовить изображение");
         if (file.size > 5 * 1024 * 1024) throw new Error("После обрезки файл больше 5 МБ");
         if (!isCurrent()) return;
-        if (selectedIconCrop) await saveNoteIcon(id, file);
+        if (kind === "icon") await saveNoteIcon(id, file);
         else await saveNoteCover(id, file);
         if (isCurrent()) {
           clearCrop();
-          showScreen(selectedIconCrop ? "icon" : "cover");
-          setStatus(selectedIconCrop ? "Иконка обновлена" : "Обложка обновлена");
+          showScreen(kind);
+          setStatus(kind === "icon" ? "Иконка обновлена" : "Обложка обновлена");
         }
       });
       return true;
@@ -215,15 +253,33 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (colorPicker) {
       const option = target.closest<HTMLButtonElement>("[data-color-option]");
       const field = colorPicker.querySelector<HTMLInputElement>("input");
-      const label = colorPicker.querySelector<HTMLElement>("[data-color-label]");
-      if (option && field && label && !busy) {
-        field.value = option.dataset.colorOption ?? "";
-        label.textContent = option.textContent?.trim() ?? "";
-        colorPicker.querySelectorAll("[data-color-option]").forEach((item) => {
-          item.setAttribute("aria-pressed", String(item === option));
-        });
+      const color = option?.dataset.colorOption;
+      if (color && field && !busy) {
         colorPicker.open = false;
         colorPicker.querySelector("summary")?.focus();
+        const isIcon = field.matches("[data-icon-color]");
+        const presetId = isIcon ? currentNote?.iconPresetId : currentNote?.coverPresetId;
+        const hasCustomImage = isIcon
+          ? currentNote?.iconUrl || currentNote?.icon
+          : currentNote?.headerUrl;
+        if (!presetId && hasCustomImage) {
+          setStatus(
+            isIcon
+              ? "Цвет фона доступен только для готовых иконок"
+              : "Цвет можно менять только у готовых шапок",
+            true
+          );
+        } else if (presetId) {
+          if (field.value === color) return true;
+          void runCoverAction(async (id, isCurrent) => {
+            if (isIcon) await saveNoteIcon(id, { id: presetId, background: color });
+            else await saveNoteCover(id, { preset_id: presetId, color });
+            if (isCurrent()) setStatus("Цвет обновлён");
+          });
+        } else {
+          setPickerColor(colorPicker, color);
+          setStatus("");
+        }
       }
       return true;
     }
@@ -243,7 +299,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     }
     if (target.closest("[data-crop-back]")) {
       if (!busy) {
-        const returnScreen = iconCrop ? "icon" : "cover";
+        const returnScreen = crop?.kind ?? "cover";
         clearCrop();
         showScreen(returnScreen);
       }
@@ -263,7 +319,9 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   }
 
   function sync(note: ReadonlyState<NoteStateItem> | null): void {
-    if (note?.id !== noteId) {
+    currentNote = note;
+    const noteChanged = note?.id !== noteId;
+    if (noteChanged) {
       close();
       noteId = note?.id;
     }
@@ -274,6 +332,17 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (menu) {
       if (!canEdit) close();
       menu.root.hidden = !canEdit;
+      for (const [field, color] of [
+        ["[data-icon-color]", note?.iconBackground],
+        ["[data-cover-color]", note?.coverColor],
+      ] as const) {
+        if (color || noteChanged) {
+          setPickerColor(
+            menu.panel.querySelector(field)?.closest("[data-appearance-colors]"),
+            color ?? TAG_PALETTE[0].color
+          );
+        }
+      }
     }
 
     const icon = note?.icon ?? "";
@@ -283,7 +352,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     const cover = appearance?.querySelector<HTMLImageElement>("[data-appearance-cover]");
 
     const iconUrl = note?.iconUrl;
-    if (appearance) appearance.hidden = !icon && !iconUrl && !header;
+    if (appearance) appearance.hidden = !icon && !iconUrl && !header && !note?.coverPresetId;
     if (iconElement) {
       const existing = iconElement.querySelector("img");
       const changed =
@@ -303,16 +372,12 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       iconElement.hidden = !icon && !iconUrl;
       if (changed && !iconElement.hidden) reveal(iconElement, 12, 440);
     }
-    if (cover) {
-      if (header && cover.getAttribute("src") !== header) cover.setAttribute("src", header);
-      if (!header && cover.hasAttribute("src")) cover.removeAttribute("src");
-      cover.hidden = !header;
-    }
+    if (cover) syncCoverImage(cover, note?.coverPresetId, note?.coverColor, header);
 
     const removeIcon = menu?.panel.querySelector<HTMLButtonElement>("[data-icon-remove]");
     if (removeIcon) removeIcon.hidden = !icon && !iconUrl;
     const removeCover = menu?.panel.querySelector<HTMLButtonElement>("[data-cover-remove]");
-    if (removeCover) removeCover.hidden = !header;
+    if (removeCover) removeCover.hidden = !header && !note?.coverPresetId;
     syncControls();
   }
 
@@ -330,17 +395,25 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     { capture: true, signal }
   );
 
-  function showCrop(selectedCrop: CoverCrop): void {
-    const canvas = region.querySelector<HTMLCanvasElement>("[data-cover-canvas]");
-    const zoom = region.querySelector<HTMLInputElement>("[data-cover-zoom]");
-    const title = region.querySelector<HTMLElement>("[data-crop-title]");
-    if (!canvas || !zoom || !title) return;
-    title.textContent = "Предпросмотр шапки";
-    drawCoverCrop(canvas, selectedCrop);
-    crop = selectedCrop;
-    zoom.value = "1";
+  async function openCrop(
+    source: Blob,
+    kind: "icon" | "cover",
+    isCurrent: () => boolean
+  ): Promise<void> {
+    const canvas = getMenu()?.panel.querySelector<HTMLCanvasElement>(
+      kind === "icon" ? "[data-note-icon-crop]" : "[data-cover-canvas]"
+    );
+    if (!canvas) return;
+    const editor = await AvatarCrop.open(canvas, source, kind === "icon" ? "square" : "cover");
+    if (!isCurrent()) {
+      editor?.destroy();
+      return;
+    }
+    if (!editor) throw new Error("Не удалось открыть изображение");
+    clearCrop();
+    crop = { editor, kind };
     setStatus("");
-    showScreen("crop");
+    showScreen(kind === "icon" ? "icon-crop" : "crop");
   }
 
   region.addEventListener(
@@ -358,94 +431,13 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       if (!file) return;
 
       void runCoverAction(async (_id, isCurrent) => {
-        if (isIcon) {
-          if (file.size > 5 * 1024 * 1024) throw new Error("Файл иконки больше 5 МБ");
-          if (
-            !/^(image\/(jpeg|png|webp))$/.test(file.type) &&
-            (file.type || !/\.(jpe?g|png|webp)$/i.test(file.name))
-          ) {
-            throw new Error("Выберите изображение JPEG, PNG или WebP");
-          }
-          const canvas = getMenu()?.panel.querySelector<HTMLCanvasElement>("[data-note-icon-crop]");
-          if (!canvas) return;
-          const next = await AvatarCrop.open(canvas, file, "square");
-          if (!isCurrent()) {
-            next?.destroy();
-            return;
-          }
-          if (!next) throw new Error("Не удалось открыть изображение");
-          clearCrop();
-          iconCrop = next;
-          showScreen("icon-crop");
-          setStatus("");
-          return;
-        }
-        const selectedCrop = await loadCoverCrop(file);
-        if (isCurrent()) showCrop(selectedCrop);
+        if (file.size > 5 * 1024 * 1024) throw new Error("Файл изображения больше 5 МБ");
+        const supported = file.type
+          ? /^image\/(jpeg|png|webp)$/.test(file.type)
+          : /\.(jpe?g|png|webp)$/i.test(file.name);
+        if (!supported) throw new Error("Выберите изображение JPEG, PNG или WebP");
+        await openCrop(file, isIcon ? "icon" : "cover", isCurrent);
       });
-    },
-    { signal }
-  );
-
-  region.addEventListener(
-    "input",
-    (event) => {
-      const input = event.target;
-      if (
-        !crop ||
-        busy ||
-        !(input instanceof HTMLInputElement) ||
-        !input.matches("[data-cover-zoom]")
-      )
-        return;
-      const canvas = region.querySelector<HTMLCanvasElement>("[data-cover-canvas]");
-      if (!canvas) return;
-      crop.zoom = input.valueAsNumber;
-      drawCoverCrop(canvas, crop);
-    },
-    { signal }
-  );
-
-  region.addEventListener(
-    "pointerdown",
-    (event) => {
-      const canvas = event.target;
-      if (
-        !crop ||
-        busy ||
-        !event.isPrimary ||
-        event.button !== 0 ||
-        !(canvas instanceof HTMLCanvasElement) ||
-        !canvas.matches("[data-cover-canvas]")
-      )
-        return;
-      canvas.setPointerCapture(event.pointerId);
-      drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-    },
-    { signal }
-  );
-
-  region.addEventListener(
-    "pointermove",
-    (event) => {
-      if (
-        !crop ||
-        busy ||
-        drag?.pointerId !== event.pointerId ||
-        !(event.target instanceof HTMLCanvasElement)
-      )
-        return;
-      moveCoverCrop(event.target, crop, event.clientX - drag.x, event.clientY - drag.y);
-      drag.x = event.clientX;
-      drag.y = event.clientY;
-    },
-    { signal }
-  );
-
-  region.addEventListener(
-    "lostpointercapture",
-    (event) => {
-      if (drag?.pointerId === event.pointerId) drag = null;
     },
     { signal }
   );
@@ -462,20 +454,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         picker.querySelector("summary")?.focus();
         return;
       }
-      const canvas = event.target;
-      if (
-        !crop ||
-        busy ||
-        !(canvas instanceof HTMLCanvasElement) ||
-        !canvas.matches("[data-cover-canvas]")
-      )
-        return;
-      const step = event.shiftKey ? 20 : 5;
-      const x = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
-      const y = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
-      if (!x && !y) return;
-      event.preventDefault();
-      moveCoverCrop(canvas, crop, x, y);
     },
     { signal }
   );

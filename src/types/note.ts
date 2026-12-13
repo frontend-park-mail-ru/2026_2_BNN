@@ -53,6 +53,8 @@ export interface Note {
   icon?: string | null;
   note_icon?: NoteIcon | null;
   header?: string | null;
+  cover?:
+    { kind: "preset"; preset_id: string; color: string } | { kind: "image"; url: string } | null;
   created_at: string;
   updated_at: string;
 }

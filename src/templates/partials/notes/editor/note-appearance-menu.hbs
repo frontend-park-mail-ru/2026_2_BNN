@@ -40,14 +40,16 @@
             <span id="note-icon-color-value" data-color-label>Голубой</span>
             <span class="note-color-picker__arrow" aria-hidden="true"></span>
           </summary>
-          <input type="hidden" data-icon-color value="{{appearanceColors.[0].id}}">
-          <div class="note-color-picker__options">
-            {{#each appearanceColors}}
-              <button class="block-menu__item" type="button" data-color-option="{{id}}"
-                      data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
-                {{label}}
-              </button>
-            {{/each}}
+          <input type="hidden" data-icon-color value="{{appearanceColors.[0].color}}">
+          <div class="scroll-area scroll-area_tags note-color-picker__depth">
+            <div class="note-color-picker__options">
+              {{#each appearanceColors}}
+                <button class="block-menu__item" type="button" data-color-option="{{color}}"
+                        data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                  {{label}}
+                </button>
+              {{/each}}
+            </div>
           </div>
         </details>
       </div>
@@ -68,13 +70,15 @@
             <span class="note-color-picker__arrow" aria-hidden="true"></span>
           </summary>
           <input type="hidden" data-cover-color value="{{appearanceColors.[0].color}}">
-          <div class="note-color-picker__options">
-            {{#each appearanceColors}}
-              <button class="block-menu__item" type="button" data-color-option="{{color}}"
-                      data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
-                {{label}}
-              </button>
-            {{/each}}
+          <div class="scroll-area scroll-area_tags note-color-picker__depth">
+            <div class="note-color-picker__options">
+              {{#each appearanceColors}}
+                <button class="block-menu__item" type="button" data-color-option="{{color}}"
+                        data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                  {{label}}
+                </button>
+              {{/each}}
+            </div>
           </div>
         </details>
       </div>
@@ -82,7 +86,7 @@
       <ul class="note-cover-gallery" aria-label="Готовые обложки">
         {{#each coverPresets}}
           <li>
-            <button type="button" data-cover-preset="{{src}}">
+            <button type="button" data-cover-preset="{{id}}">
               <img src="{{src}}" alt="" width="1500" height="300" loading="lazy">
               <span>{{label}}</span>
             </button>
@@ -98,17 +102,13 @@
       <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
     </div>
     <div data-appearance-screen="crop" hidden>
-      <p class="note-appearance-menu__title" data-crop-title>Обрезать обложку</p>
-      <canvas class="note-cover-crop" width="600" height="120" tabindex="0"
+      <p class="note-appearance-menu__title">Предпросмотр шапки</p>
+      <canvas class="avatar-crop__canvas" width="360" height="360" tabindex="0"
               aria-label="Предпросмотр обрезки" aria-describedby="note-cover-crop-help"
               data-cover-canvas></canvas>
       <p class="note-appearance-menu__status" id="note-cover-crop-help">
-        Перетащите фото или используйте стрелки.
+        Переместите рамку мышью или стрелками. Потяните за правый край, чтобы изменить размер.
       </p>
-      <label class="note-cover-zoom">
-        Масштаб
-        <input type="range" min="1" max="3" step="0.05" value="1" data-cover-zoom>
-      </label>
       <div class="note-cover-actions">
         <button class="modal__button modal__button_ghost" type="button" data-crop-back>Назад</button>
         <button class="modal__button" type="button" data-cover-apply>Применить</button>

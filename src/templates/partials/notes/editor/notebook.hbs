@@ -20,6 +20,7 @@
             <button class="icon-button icon-button_favorite" type="button" aria-label="Избранное" aria-pressed="false" data-note-favorite disabled>
                 {{> icon name="heart"}}
             </button>
+            {{> note-appearance-menu}}
             <details class="share-menu" data-share-menu>
                 <summary class="icon-button share-menu__toggle" aria-label="Поделиться">
                     {{> icon name="share"}}
@@ -49,7 +50,6 @@
             <button class="icon-button" type="button" aria-label="Удалить" data-tooltip="Удалить заметку" data-delete-open>
                 {{> icon name="trash"}}
             </button>
-            {{> note-appearance-menu}}
             <div class="note-menu" data-note-menu>
                 <button class="icon-button" type="button" aria-label="Действия с заметкой" aria-expanded="false" data-note-menu-toggle>
                     {{> icon name="menu"}}
@@ -61,7 +61,7 @@
                             <path d="m9 14 8.5-9a2 2 0 0 1 2.8 2.8L11 16"/>
                             <path d="M11 16a3 3 0 0 1-3 3H4l1-1.2c.6-.7.8-1.3.8-2.1a2.6 2.6 0 0 1 5.2.3Z"/>
                         </svg>
-                        Оформление заметки
+                        Оформление
                     </button>
                 </div>
             </div>

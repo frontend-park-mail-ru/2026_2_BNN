@@ -102,7 +102,7 @@ export class AvatarCrop {
     private readonly url: string,
     private readonly fileName: string,
     private readonly mime: string,
-    private readonly shape: "circle" | "square"
+    private readonly shape: "circle" | "square" | "cover"
   ) {}
 
   /**
@@ -114,8 +114,8 @@ export class AvatarCrop {
    */
   static async open(
     canvas: HTMLCanvasElement,
-    file: File,
-    shape: "circle" | "square" = "circle"
+    file: Blob,
+    shape: "circle" | "square" | "cover" = "circle"
   ): Promise<AvatarCrop | null> {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
@@ -132,7 +132,8 @@ export class AvatarCrop {
         file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp"
           ? file.type
           : "image/png";
-      const crop = new AvatarCrop(canvas, ctx, image, url, file.name || "avatar", mime, shape);
+      const fileName = file instanceof File ? file.name : "image";
+      const crop = new AvatarCrop(canvas, ctx, image, url, fileName, mime, shape);
       crop.layout();
       crop.bind();
       crop.draw();
@@ -179,26 +180,41 @@ export class AvatarCrop {
     let size = this.crop.size * scale;
     sx = clamp(sx, 0, Math.max(0, this.image.naturalWidth - 1));
     sy = clamp(sy, 0, Math.max(0, this.image.naturalHeight - 1));
-    size = Math.max(1, Math.min(size, this.image.naturalWidth - sx, this.image.naturalHeight - sy));
+    size = Math.min(
+      size,
+      this.image.naturalWidth - sx,
+      (this.image.naturalHeight - sy) * this.aspect
+    );
+    if (size <= 0) return null;
 
     const out = document.createElement("canvas");
     out.width = outputSize;
-    out.height = outputSize;
+    out.height = outputSize / this.aspect;
     const ctx = out.getContext("2d");
     if (!ctx) {
       return null;
     }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(this.image, sx, sy, size, size, 0, 0, outputSize, outputSize);
+    ctx.drawImage(this.image, sx, sy, size, size / this.aspect, 0, 0, out.width, out.height);
 
     const blob = await new Promise<Blob | null>((resolve) => {
-      out.toBlob(resolve, this.mime, 0.92);
+      out.toBlob(resolve, this.shape === "cover" ? "image/webp" : this.mime, 0.92);
     });
     if (!blob) {
       return null;
     }
-    return new File([blob], this.fileName, { type: this.mime });
+    const name =
+      this.shape === "cover"
+        ? blob.type === "image/webp"
+          ? "cover.webp"
+          : "cover.png"
+        : this.fileName;
+    return new File([blob], name, { type: blob.type });
+  }
+
+  private get aspect(): number {
+    return this.shape === "cover" ? 5 : 1;
   }
 
   /**
@@ -211,10 +227,10 @@ export class AvatarCrop {
     const w = this.image.naturalWidth * scale;
     const h = this.image.naturalHeight * scale;
     this.imageBox = { x: (VIEW - w) / 2, y: (VIEW - h) / 2, w, h };
-    const size = Math.min(w, h);
+    const size = Math.min(w, h * this.aspect);
     this.crop = {
       x: this.imageBox.x + (w - size) / 2,
-      y: this.imageBox.y + (h - size) / 2,
+      y: this.imageBox.y + (h - size / this.aspect) / 2,
       size,
     };
   }
@@ -257,10 +273,15 @@ export class AvatarCrop {
    */
   private hit(x: number, y: number): "move" | "resize" | null {
     const centerX = this.crop.x + this.crop.size / 2;
-    const centerY = this.crop.y + this.crop.size / 2;
+    const centerY = this.crop.y + this.crop.size / this.aspect / 2;
     const radius = this.crop.size / 2;
     const dx = Math.abs(x - centerX);
     const dy = Math.abs(y - centerY);
+    if (this.shape === "cover") {
+      if (Math.hypot(x - centerX - radius, y - centerY) <= 12) return "resize";
+      if (dx <= radius && dy <= radius / this.aspect) return "move";
+      return null;
+    }
     const distance = this.shape === "circle" ? Math.hypot(dx, dy) : Math.max(dx, dy);
     const edge = Math.min(14, radius / 2);
     if (Math.abs(distance - radius) <= edge) {
@@ -358,7 +379,7 @@ export class AvatarCrop {
    */
   private moveBy(start: Square, dx: number, dy: number): void {
     const maxX = this.imageBox.x + this.imageBox.w - start.size;
-    const maxY = this.imageBox.y + this.imageBox.h - start.size;
+    const maxY = this.imageBox.y + this.imageBox.h - start.size / this.aspect;
     this.crop = {
       x: clamp(start.x + dx, this.imageBox.x, maxX),
       y: clamp(start.y + dy, this.imageBox.y, maxY),
@@ -378,21 +399,23 @@ export class AvatarCrop {
       return;
     }
     const centerX = start.x + start.size / 2;
-    const centerY = start.y + start.size / 2;
+    const centerY = start.y + start.size / this.aspect / 2;
     const maxByBox = Math.min(
       (centerX - this.imageBox.x) * 2,
       (this.imageBox.x + this.imageBox.w - centerX) * 2,
-      (centerY - this.imageBox.y) * 2,
-      (this.imageBox.y + this.imageBox.h - centerY) * 2,
+      (centerY - this.imageBox.y) * 2 * this.aspect,
+      (this.imageBox.y + this.imageBox.h - centerY) * 2 * this.aspect,
       this.imageBox.w,
-      this.imageBox.h
+      this.imageBox.h * this.aspect
     );
     const size = clamp(
-      Math.max(Math.abs(x - centerX), Math.abs(y - centerY)) * 2,
+      this.shape === "cover"
+        ? start.size + (x - (this.drag?.originX ?? x)) * 2
+        : Math.max(Math.abs(x - centerX), Math.abs(y - centerY)) * 2,
       MIN_SIZE,
       maxByBox
     );
-    this.crop = { x: centerX - size / 2, y: centerY - size / 2, size };
+    this.crop = { x: centerX - size / 2, y: centerY - size / this.aspect / 2, size };
   }
 
   /**
@@ -413,16 +436,18 @@ export class AvatarCrop {
     ctx.drawImage(this.image, this.imageBox.x, this.imageBox.y, this.imageBox.w, this.imageBox.h);
 
     const centerX = this.crop.x + this.crop.size / 2;
-    const centerY = this.crop.y + this.crop.size / 2;
+    const centerY = this.crop.y + this.crop.size / this.aspect / 2;
     const radius = this.crop.size / 2;
     ctx.beginPath();
     ctx.rect(0, 0, VIEW, VIEW);
-    if (this.shape === "square") ctx.rect(this.crop.x, this.crop.y, this.crop.size, this.crop.size);
+    if (this.shape !== "circle")
+      ctx.rect(this.crop.x, this.crop.y, this.crop.size, this.crop.size / this.aspect);
     else ctx.arc(centerX, centerY, radius, 0, Math.PI * 2, true);
     ctx.fillStyle = "rgba(15, 33, 64, 0.55)";
     ctx.fill("evenodd");
     ctx.beginPath();
-    if (this.shape === "square") ctx.rect(this.crop.x, this.crop.y, this.crop.size, this.crop.size);
+    if (this.shape !== "circle")
+      ctx.rect(this.crop.x, this.crop.y, this.crop.size, this.crop.size / this.aspect);
     else ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
