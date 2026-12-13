@@ -1,6 +1,7 @@
 import type { ReadonlyState } from "@/flux/base-store";
 import type { NoteStateItem } from "@/flux/notes/note-action-types";
 import { APPEARANCE_COLORS } from "./cover-presets";
+import { AvatarCrop } from "@/pages/profile/avatar-crop";
 import { saveNoteCover, saveNoteIcon } from "@/flux/notes/note-actions";
 import {
   drawCoverCrop,
@@ -16,7 +17,8 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   let panelVersion = 0;
   let busy = false;
   let crop: CoverCrop | null = null;
-  let square = false;
+  let iconCrop: AvatarCrop | null = null;
+  let mobileEntry = false;
   let drag: { pointerId: number; x: number; y: number } | null = null;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -26,11 +28,21 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     element.animate(
       [
         { opacity: 0, transform: `translateY(${distance}px)` },
+        { opacity: 1, transform: "translateY(-2px)", offset: 0.76 },
         { opacity: 1, transform: "none" },
       ],
       { duration, easing: "cubic-bezier(.2,.7,.25,1)" }
     );
   }
+
+  function clearCrop(): void {
+    iconCrop?.destroy();
+    iconCrop = null;
+    crop = null;
+    drag = null;
+  }
+
+  signal.addEventListener("abort", clearCrop, { once: true });
 
   function getMenu() {
     const root = region.querySelector<HTMLElement>("[data-note-appearance-menu]");
@@ -44,13 +56,18 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (!menu || menu.panel.hidden) return false;
 
     panelVersion++;
-    crop = null;
-    drag = null;
+    clearCrop();
+    menu.panel.querySelector("details[open]")?.removeAttribute("open");
     menu.panel.hidden = true;
     setStatus("");
     menu.toggle.setAttribute("aria-expanded", "false");
     menu.toggle.classList.remove("icon-button_active");
-    if (restoreFocus) menu.toggle.focus();
+    if (restoreFocus) {
+      const trigger = mobileEntry
+        ? region.querySelector<HTMLElement>("[data-note-menu-toggle]")
+        : menu.toggle;
+      trigger?.focus();
+    }
     return true;
   }
 
@@ -66,11 +83,13 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     const panel = getMenu()?.panel;
     panel
       ?.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-        "[data-cover-preset], [data-cover-choose], [data-cover-remove], [data-cover-apply], [data-cover-zoom], [data-icon-preset], [data-icon-choose], [data-icon-remove], [data-icon-color], [data-cover-color]"
+        "[data-cover-preset], [data-cover-choose], [data-cover-remove], [data-cover-apply], [data-cover-zoom], [data-icon-preset], [data-icon-choose], [data-icon-remove], [data-color-option]"
       )
       .forEach((control) => {
         control.disabled = busy;
       });
+    if (busy) iconCrop?.lock();
+    else iconCrop?.unlock();
   }
 
   function showScreen(screenName: string): void {
@@ -86,7 +105,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
 
     const screen = menu.panel.querySelector<HTMLElement>("[data-appearance-screen]:not([hidden])");
     const focusTarget = screen?.querySelector<HTMLElement>(
-      "[data-cover-canvas], button:not([disabled])"
+      "[data-cover-canvas], [data-note-icon-crop], button:not([disabled])"
     );
     (focusTarget ?? menu.toggle).focus();
   }
@@ -124,7 +143,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   function handleCoverClick(target: Element, menu: HTMLElement): boolean {
     const preset = target.closest<HTMLButtonElement>("[data-cover-preset]")?.dataset.coverPreset;
     if (preset) {
-      const color = menu.querySelector<HTMLSelectElement>("[data-cover-color]")?.value;
+      const color = menu.querySelector<HTMLInputElement>("[data-cover-color]")?.value;
       void runCoverAction(async (_id, isCurrent) => {
         const response = await fetch(preset, { signal });
         if (!response.ok) throw new Error("Не удалось открыть готовую обложку");
@@ -134,7 +153,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
           type: "image/svg+xml",
         });
         const preview = await loadCoverCrop(source);
-        if (isCurrent()) showCrop(preview, false);
+        if (isCurrent()) showCrop(preview);
       });
       return true;
     }
@@ -152,19 +171,22 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       return true;
     }
 
-    if (target.closest("[data-cover-apply]") && crop) {
+    if (target.closest("[data-cover-apply]") && (crop || iconCrop)) {
       const selectedCrop = crop;
-      const isIcon = square;
+      const selectedIconCrop = iconCrop;
       void runCoverAction(async (id, isCurrent) => {
-        const file = await encodeCoverCrop(selectedCrop, isIcon);
+        const file = selectedCrop
+          ? await encodeCoverCrop(selectedCrop)
+          : await selectedIconCrop?.toFile(300);
+        if (!file) throw new Error("Не удалось подготовить изображение");
+        if (file.size > 5 * 1024 * 1024) throw new Error("После обрезки файл больше 5 МБ");
         if (!isCurrent()) return;
-        if (isIcon) await saveNoteIcon(id, file);
+        if (selectedIconCrop) await saveNoteIcon(id, file);
         else await saveNoteCover(id, file);
         if (isCurrent()) {
-          crop = null;
-          drag = null;
-          showScreen(isIcon ? "icon" : "cover");
-          setStatus(isIcon ? "Иконка обновлена" : "Обложка обновлена");
+          clearCrop();
+          showScreen(selectedIconCrop ? "icon" : "cover");
+          setStatus(selectedIconCrop ? "Иконка обновлена" : "Обложка обновлена");
         }
       });
       return true;
@@ -175,6 +197,12 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
 
   function handleClick(target: Element): boolean {
     const menu = getMenu();
+    const mobile = target.closest<HTMLButtonElement>("[data-appearance-mobile]");
+    if (menu && mobile && !mobile.hidden && !menu.root.hidden) {
+      mobileEntry = true;
+      showScreen("main");
+      return true;
+    }
     if (!menu || menu.root.hidden || !menu.root.contains(target)) {
       close();
       return false;
@@ -182,8 +210,26 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
 
     const clickedToggle = menu.toggle.contains(target);
     if (clickedToggle && close(true)) return true;
+    if (clickedToggle) mobileEntry = false;
+    const colorPicker = target.closest<HTMLDetailsElement>("[data-appearance-colors]");
+    if (colorPicker) {
+      const option = target.closest<HTMLButtonElement>("[data-color-option]");
+      const field = colorPicker.querySelector<HTMLInputElement>("input");
+      const label = colorPicker.querySelector<HTMLElement>("[data-color-label]");
+      if (option && field && label && !busy) {
+        field.value = option.dataset.colorOption ?? "";
+        label.textContent = option.textContent?.trim() ?? "";
+        colorPicker.querySelectorAll("[data-color-option]").forEach((item) => {
+          item.setAttribute("aria-pressed", String(item === option));
+        });
+        colorPicker.open = false;
+        colorPicker.querySelector("summary")?.focus();
+      }
+      return true;
+    }
+    menu.panel.querySelector("details[open]")?.removeAttribute("open");
     const iconId = target.closest<HTMLElement>("[data-icon-preset]")?.dataset.iconPreset;
-    const background = menu.root.querySelector<HTMLSelectElement>("[data-icon-color]")?.value;
+    const background = menu.root.querySelector<HTMLInputElement>("[data-icon-color]")?.value;
     if (target.closest("[data-icon-choose]")) {
       if (!busy) menu.root.querySelector<HTMLInputElement>("[data-icon-file]")?.click();
       return true;
@@ -197,9 +243,9 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     }
     if (target.closest("[data-crop-back]")) {
       if (!busy) {
-        crop = null;
-        drag = null;
-        showScreen(square ? "icon" : "cover");
+        const returnScreen = iconCrop ? "icon" : "cover";
+        clearCrop();
+        showScreen(returnScreen);
       }
       return true;
     }
@@ -210,8 +256,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       : target.closest<HTMLButtonElement>("[data-appearance-open]")?.dataset.appearanceOpen;
     if (!screenName) return true;
     if (busy) return true;
-    crop = null;
-    drag = null;
+    clearCrop();
     setStatus("");
     showScreen(screenName);
     return true;
@@ -224,6 +269,8 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     }
     const menu = getMenu();
     const canEdit = note?.isLoaded === true && (note.role === "owner" || note.role === "editor");
+    const mobileAction = region.querySelector<HTMLButtonElement>("[data-appearance-mobile]");
+    if (mobileAction) mobileAction.hidden = !canEdit;
     if (menu) {
       if (!canEdit) close();
       menu.root.hidden = !canEdit;
@@ -254,7 +301,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       }
       iconElement.style.backgroundColor = note?.iconBackground ?? "";
       iconElement.hidden = !icon && !iconUrl;
-      if (changed && !iconElement.hidden) reveal(iconElement, 5, 180);
+      if (changed && !iconElement.hidden) reveal(iconElement, 12, 440);
     }
     if (cover) {
       if (header && cover.getAttribute("src") !== header) cover.setAttribute("src", header);
@@ -277,22 +324,18 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         target.matches("[data-appearance-cover]") &&
         !target.hidden
       ) {
-        reveal(target, 7, 240);
+        reveal(target, 16, 580);
       }
     },
     { capture: true, signal }
   );
 
-  function showCrop(selectedCrop: CoverCrop, isIcon: boolean): void {
+  function showCrop(selectedCrop: CoverCrop): void {
     const canvas = region.querySelector<HTMLCanvasElement>("[data-cover-canvas]");
     const zoom = region.querySelector<HTMLInputElement>("[data-cover-zoom]");
     const title = region.querySelector<HTMLElement>("[data-crop-title]");
     if (!canvas || !zoom || !title) return;
-    square = isIcon;
-    canvas.width = isIcon ? 240 : 600;
-    canvas.height = isIcon ? 240 : 120;
-    canvas.classList.toggle("note-cover-crop_square", isIcon);
-    title.textContent = isIcon ? "Обрезать иконку" : "Предпросмотр шапки";
+    title.textContent = "Предпросмотр шапки";
     drawCoverCrop(canvas, selectedCrop);
     crop = selectedCrop;
     zoom.value = "1";
@@ -304,15 +347,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     "change",
     (event) => {
       const input = event.target;
-      if (input instanceof HTMLSelectElement && input.matches("[data-icon-color]")) {
-        const color = APPEARANCE_COLORS.find(({ id }) => id === input.value)?.color;
-        getMenu()
-          ?.panel.querySelectorAll<HTMLElement>("[data-icon-preset]")
-          .forEach((button) => {
-            button.style.backgroundColor = color ?? "";
-          });
-        return;
-      }
       if (
         !(input instanceof HTMLInputElement) ||
         !input.matches("[data-cover-file], [data-icon-file]")
@@ -324,8 +358,30 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       if (!file) return;
 
       void runCoverAction(async (_id, isCurrent) => {
+        if (isIcon) {
+          if (file.size > 5 * 1024 * 1024) throw new Error("Файл иконки больше 5 МБ");
+          if (
+            !/^(image\/(jpeg|png|webp))$/.test(file.type) &&
+            (file.type || !/\.(jpe?g|png|webp)$/i.test(file.name))
+          ) {
+            throw new Error("Выберите изображение JPEG, PNG или WebP");
+          }
+          const canvas = getMenu()?.panel.querySelector<HTMLCanvasElement>("[data-note-icon-crop]");
+          if (!canvas) return;
+          const next = await AvatarCrop.open(canvas, file, "square");
+          if (!isCurrent()) {
+            next?.destroy();
+            return;
+          }
+          if (!next) throw new Error("Не удалось открыть изображение");
+          clearCrop();
+          iconCrop = next;
+          showScreen("icon-crop");
+          setStatus("");
+          return;
+        }
         const selectedCrop = await loadCoverCrop(file);
-        if (isCurrent()) showCrop(selectedCrop, isIcon);
+        if (isCurrent()) showCrop(selectedCrop);
       });
     },
     { signal }
@@ -397,6 +453,15 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   region.addEventListener(
     "keydown",
     (event) => {
+      const picker = getMenu()?.panel.querySelector<HTMLDetailsElement>(
+        "[data-appearance-colors][open]"
+      );
+      if (event.key === "Escape" && picker) {
+        event.preventDefault();
+        picker.open = false;
+        picker.querySelector("summary")?.focus();
+        return;
+      }
       const canvas = event.target;
       if (
         !crop ||

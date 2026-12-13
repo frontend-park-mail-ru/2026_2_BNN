@@ -67,9 +67,18 @@
   &__logo {
     justify-self: start;
     display: flex;
-    border-radius: var(--button-rad);
+    align-items: center;
+    height: var(--header-control-size);
+    padding-inline: 10px;
+    border-radius: 12px;
+    background-color: var(--dark-bg);
     text-decoration: none;
     transition: opacity 0.2s ease;
+
+    .header__wordmark {
+      height: calc(var(--header-control-size) - 8px);
+      transform: translateY(-1px);
+    }
 
     &:hover {
       opacity: 0.85;
@@ -333,6 +342,8 @@
     box-sizing: border-box;
     width: min(224px, calc(100vw - 56px));
     min-width: 0;
+    max-height: 65vh;
+    overflow-y: auto;
     background: var(--bg);
 
     &:not([hidden]) {
@@ -341,16 +352,20 @@
 
     &:has(
       [data-appearance-screen="cover"]:not([hidden]),
-      [data-appearance-screen="crop"]:not([hidden])
+      [data-appearance-screen="crop"]:not([hidden]),
+      [data-appearance-screen="icon-crop"]:not([hidden])
     ) {
       width: min(288px, calc(100vw - 56px));
-      max-height: 65vh;
-      overflow-y: auto;
     }
 
     @media (max-width: 800px) {
-      inset-inline-end: -44px;
+      inset-inline-end: 0;
+      top: 8px;
     }
+  }
+
+  &__back {
+    margin: 4px 8px;
   }
 
   &__title {
@@ -375,7 +390,7 @@
   max-height: min(36vh, 220px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  margin: 4px;
+  margin: 0;
   padding: 4px;
   list-style: none;
 
@@ -448,12 +463,114 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px 8px;
+}
 
-  .modal__button {
-    height: 34px;
-    padding-inline: 12px;
-    font-size: 13px;
+.note-appearance-menu .modal__button {
+  min-height: 34px;
+  height: auto;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.note-cover-gallery-frame {
+  margin: 4px;
+}
+
+.note-color-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin: 8px;
+  font-size: 13px;
+}
+
+.note-color-picker {
+  summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
   }
+
+  &__arrow {
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  &[open] &__arrow {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  &__options {
+    display: grid;
+    gap: 2px;
+    max-height: 132px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--dark-bg);
+
+    button {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 8px;
+      font-size: 13px;
+
+      &::before {
+        content: "";
+        flex: 0 0 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--tag-color);
+      }
+
+      &[aria-pressed="true"]::after {
+        content: "✓";
+        margin-inline-start: auto;
+      }
+    }
+  }
+}
+
+.note-appearance-mobile-action {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .notebook__actions {
+    position: relative;
+  }
+
+  .note-appearance-mobile-action:not([hidden]) {
+    display: flex;
+  }
+
+  .note-appearance-menu {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 100%;
+
+    [data-appearance-toggle] {
+      display: none;
+    }
+  }
+}
+
+[data-appearance-screen="icon-crop"]:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
 }
 
 .note-appearance:not([hidden]) {
@@ -565,13 +682,14 @@
   overflow: hidden;
 
   &__nav {
+    --nav-icon-gap: var(--space-l);
     display: flex;
     flex-direction: column;
     background-color: var(--dark-bg);
     align-items: center;
     padding-top: var(--space-l);
     padding-bottom: var(--space-l);
-    gap: var(--space-xl);
+    gap: var(--nav-icon-gap);
     width: 75px;
   }
 
@@ -579,7 +697,7 @@
     margin-top: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--space-l);
+    gap: var(--nav-icon-gap);
   }
 
   &__library {
@@ -2646,11 +2764,4 @@
 .note-appearance__icon img {
   width: 75%;
   height: 75%;
-}
-
-.note-cover-crop_square {
-  display: block;
-  width: min(100%, 240px);
-  aspect-ratio: 1;
-  margin-inline: auto;
 }

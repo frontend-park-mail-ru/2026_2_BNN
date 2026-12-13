@@ -74,6 +74,16 @@ export class AvatarCrop {
   private readonly onUp = (event: PointerEvent): void => {
     this.pointerUp(event);
   };
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (this.locked) return;
+    const step = event.shiftKey ? 16 : 4;
+    const x = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+    const y = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+    if (!x && !y) return;
+    event.preventDefault();
+    this.moveBy(this.crop, x, y);
+    this.draw();
+  };
 
   /**
    * Собирает кроппер вокруг уже декодированной картинки.
@@ -91,7 +101,8 @@ export class AvatarCrop {
     private readonly image: HTMLImageElement,
     private readonly url: string,
     private readonly fileName: string,
-    private readonly mime: string
+    private readonly mime: string,
+    private readonly shape: "circle" | "square"
   ) {}
 
   /**
@@ -101,7 +112,11 @@ export class AvatarCrop {
    * @param file Выбранный JPEG, PNG или WebP.
    * @returns Кроппер или `null`, если файл не декодируется.
    */
-  static async open(canvas: HTMLCanvasElement, file: File): Promise<AvatarCrop | null> {
+  static async open(
+    canvas: HTMLCanvasElement,
+    file: File,
+    shape: "circle" | "square" = "circle"
+  ): Promise<AvatarCrop | null> {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       return null;
@@ -117,7 +132,7 @@ export class AvatarCrop {
         file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp"
           ? file.type
           : "image/png";
-      const crop = new AvatarCrop(canvas, ctx, image, url, file.name || "avatar", mime);
+      const crop = new AvatarCrop(canvas, ctx, image, url, file.name || "avatar", mime, shape);
       crop.layout();
       crop.bind();
       crop.draw();
@@ -146,6 +161,8 @@ export class AvatarCrop {
     this.canvas.removeEventListener("pointermove", this.onMove);
     this.canvas.removeEventListener("pointerup", this.onUp);
     this.canvas.removeEventListener("pointercancel", this.onUp);
+    this.canvas.removeEventListener("lostpointercapture", this.onUp);
+    this.canvas.removeEventListener("keydown", this.onKeyDown);
     delete this.canvas.dataset.cursor;
     URL.revokeObjectURL(this.url);
   }
@@ -155,7 +172,7 @@ export class AvatarCrop {
    *
    * @returns Файл для `updateAvatar` или `null`, если холст не смог собрать blob.
    */
-  async toFile(): Promise<File | null> {
+  async toFile(outputSize = OUTPUT): Promise<File | null> {
     const scale = this.image.naturalWidth / this.imageBox.w;
     let sx = (this.crop.x - this.imageBox.x) * scale;
     let sy = (this.crop.y - this.imageBox.y) * scale;
@@ -165,15 +182,15 @@ export class AvatarCrop {
     size = Math.max(1, Math.min(size, this.image.naturalWidth - sx, this.image.naturalHeight - sy));
 
     const out = document.createElement("canvas");
-    out.width = OUTPUT;
-    out.height = OUTPUT;
+    out.width = outputSize;
+    out.height = outputSize;
     const ctx = out.getContext("2d");
     if (!ctx) {
       return null;
     }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(this.image, sx, sy, size, size, 0, 0, OUTPUT, OUTPUT);
+    ctx.drawImage(this.image, sx, sy, size, size, 0, 0, outputSize, outputSize);
 
     const blob = await new Promise<Blob | null>((resolve) => {
       out.toBlob(resolve, this.mime, 0.92);
@@ -210,6 +227,8 @@ export class AvatarCrop {
     this.canvas.addEventListener("pointermove", this.onMove);
     this.canvas.addEventListener("pointerup", this.onUp);
     this.canvas.addEventListener("pointercancel", this.onUp);
+    this.canvas.addEventListener("lostpointercapture", this.onUp);
+    this.canvas.addEventListener("keydown", this.onKeyDown);
   }
 
   /**
@@ -240,11 +259,14 @@ export class AvatarCrop {
     const centerX = this.crop.x + this.crop.size / 2;
     const centerY = this.crop.y + this.crop.size / 2;
     const radius = this.crop.size / 2;
-    const distance = Math.hypot(x - centerX, y - centerY);
-    if (Math.abs(distance - radius) <= 14) {
+    const dx = Math.abs(x - centerX);
+    const dy = Math.abs(y - centerY);
+    const distance = this.shape === "circle" ? Math.hypot(dx, dy) : Math.max(dx, dy);
+    const edge = Math.min(14, radius / 2);
+    if (Math.abs(distance - radius) <= edge) {
       return "resize";
     }
-    if (distance < radius - 14) {
+    if (distance < radius - edge) {
       return "move";
     }
     return null;
@@ -305,7 +327,7 @@ export class AvatarCrop {
       return;
     }
     if (this.drag.mode === "move") {
-      this.moveBy(point.x - this.drag.originX, point.y - this.drag.originY);
+      this.moveBy(this.drag.start, point.x - this.drag.originX, point.y - this.drag.originY);
     } else {
       this.resizeTo(point.x, point.y);
     }
@@ -334,11 +356,7 @@ export class AvatarCrop {
    * @param dx Сдвиг по горизонтали от начала жеста.
    * @param dy Сдвиг по вертикали от начала жеста.
    */
-  private moveBy(dx: number, dy: number): void {
-    const start = this.drag?.start;
-    if (!start) {
-      return;
-    }
+  private moveBy(start: Square, dx: number, dy: number): void {
     const maxX = this.imageBox.x + this.imageBox.w - start.size;
     const maxY = this.imageBox.y + this.imageBox.h - start.size;
     this.crop = {
@@ -399,11 +417,13 @@ export class AvatarCrop {
     const radius = this.crop.size / 2;
     ctx.beginPath();
     ctx.rect(0, 0, VIEW, VIEW);
-    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2, true);
+    if (this.shape === "square") ctx.rect(this.crop.x, this.crop.y, this.crop.size, this.crop.size);
+    else ctx.arc(centerX, centerY, radius, 0, Math.PI * 2, true);
     ctx.fillStyle = "rgba(15, 33, 64, 0.55)";
     ctx.fill("evenodd");
     ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    if (this.shape === "square") ctx.rect(this.crop.x, this.crop.y, this.crop.size, this.crop.size);
+    else ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
     ctx.stroke();

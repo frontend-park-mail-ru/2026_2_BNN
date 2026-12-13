@@ -74,9 +74,9 @@ export function moveCoverCrop(
   drawCoverCrop(canvas, crop);
 }
 
-export async function encodeCoverCrop(crop: CoverCrop, square = false): Promise<File> {
+export async function encodeCoverCrop(crop: CoverCrop): Promise<File> {
   const canvas = document.createElement("canvas");
-  canvas.width = square ? COVER_HEIGHT : COVER_WIDTH;
+  canvas.width = COVER_WIDTH;
   canvas.height = COVER_HEIGHT;
   drawCoverCrop(canvas, crop);
 

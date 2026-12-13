@@ -33,27 +33,52 @@
           </button>
         {{/each}}
       </div>
-      <label class="note-cover-zoom">
-        Фон иконки
-        <select data-icon-color>
-          {{#each appearanceColors}}<option value="{{id}}">{{label}}</option>{{/each}}
-        </select>
-      </label>
+      <div class="note-color-field">
+        <span id="note-icon-color-label">Фон иконки</span>
+        <details class="note-color-picker" data-appearance-colors>
+          <summary class="modal__button modal__button_ghost" aria-labelledby="note-icon-color-label note-icon-color-value">
+            <span id="note-icon-color-value" data-color-label>Голубой</span>
+            <span class="note-color-picker__arrow" aria-hidden="true"></span>
+          </summary>
+          <input type="hidden" data-icon-color value="{{appearanceColors.[0].id}}">
+          <div class="note-color-picker__options">
+            {{#each appearanceColors}}
+              <button class="block-menu__item" type="button" data-color-option="{{id}}"
+                      data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                {{label}}
+              </button>
+            {{/each}}
+          </div>
+        </details>
+      </div>
       <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-icon-file hidden>
       <div class="note-cover-actions">
         <button class="modal__button" type="button" data-icon-choose>Загрузить фото</button>
         <button class="modal__button modal__button_ghost" type="button" data-icon-remove hidden>Убрать иконку</button>
       </div>
-      <button class="block-menu__item" type="button" data-appearance-open="main">Назад</button>
+      <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
     </div>
     <div data-appearance-screen="cover" hidden>
       <p class="note-appearance-menu__title">Шапка заметки</p>
-      <label class="note-cover-zoom">
-        Цвет шапки
-        <select data-cover-color>
-          {{#each appearanceColors}}<option value="{{color}}">{{label}}</option>{{/each}}
-        </select>
-      </label>
+      <div class="note-color-field">
+        <span id="note-cover-color-label">Цвет шапки</span>
+        <details class="note-color-picker" data-appearance-colors>
+          <summary class="modal__button modal__button_ghost" aria-labelledby="note-cover-color-label note-cover-color-value">
+            <span id="note-cover-color-value" data-color-label>Голубой</span>
+            <span class="note-color-picker__arrow" aria-hidden="true"></span>
+          </summary>
+          <input type="hidden" data-cover-color value="{{appearanceColors.[0].color}}">
+          <div class="note-color-picker__options">
+            {{#each appearanceColors}}
+              <button class="block-menu__item" type="button" data-color-option="{{color}}"
+                      data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                {{label}}
+              </button>
+            {{/each}}
+          </div>
+        </details>
+      </div>
+      <div class="scroll-area scroll-area_tags note-cover-gallery-frame">
       <ul class="note-cover-gallery" aria-label="Готовые обложки">
         {{#each coverPresets}}
           <li>
@@ -64,12 +89,13 @@
           </li>
         {{/each}}
       </ul>
+      </div>
       <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-cover-file hidden>
       <div class="note-cover-actions">
         <button class="modal__button" type="button" data-cover-choose>Загрузить фото</button>
         <button class="modal__button modal__button_ghost" type="button" data-cover-remove hidden>Убрать шапку</button>
       </div>
-      <button class="block-menu__item" type="button" data-appearance-open="main">Назад</button>
+      <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
     </div>
     <div data-appearance-screen="crop" hidden>
       <p class="note-appearance-menu__title" data-crop-title>Обрезать обложку</p>
@@ -83,6 +109,16 @@
         Масштаб
         <input type="range" min="1" max="3" step="0.05" value="1" data-cover-zoom>
       </label>
+      <div class="note-cover-actions">
+        <button class="modal__button modal__button_ghost" type="button" data-crop-back>Назад</button>
+        <button class="modal__button" type="button" data-cover-apply>Применить</button>
+      </div>
+    </div>
+    <div data-appearance-screen="icon-crop" hidden>
+      <p class="note-appearance-menu__title">Обрезать иконку</p>
+      <p class="avatar-crop__hint" id="note-icon-crop-help">Переместите рамку мышью или стрелками. Потяните за край, чтобы изменить размер.</p>
+      <canvas class="avatar-crop__canvas" data-note-icon-crop width="360" height="360" tabindex="0"
+              aria-label="Область иконки" aria-describedby="note-icon-crop-help"></canvas>
       <div class="note-cover-actions">
         <button class="modal__button modal__button_ghost" type="button" data-crop-back>Назад</button>
         <button class="modal__button" type="button" data-cover-apply>Применить</button>
