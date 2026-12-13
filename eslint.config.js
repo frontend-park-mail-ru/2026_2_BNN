@@ -9,7 +9,7 @@ module.exports = [
       "dist/**",
       "build/**",
       "coverage/**",
-      ".cache/public-images-*/**",
+      ".cache/**",
       "public/templates.compiled.js",
       "public/vendor/**",
     ],
