@@ -369,6 +369,10 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         iconElement.textContent = icon;
       }
       iconElement.style.backgroundColor = note?.iconBackground ?? "";
+      iconElement.classList.toggle(
+        "note-appearance__icon_photo",
+        Boolean(iconUrl && !note?.iconPresetId)
+      );
       iconElement.hidden = !icon && !iconUrl;
       if (changed && !iconElement.hidden) reveal(iconElement, 12, 440);
     }
