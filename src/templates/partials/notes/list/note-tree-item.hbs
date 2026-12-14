@@ -10,7 +10,7 @@
             >
                 {{#if iconUrl}}
                     <img
-                        class="icon note-tree__emoji note-custom-icon"
+                        class="icon note-tree__emoji note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
                         src="{{iconUrl}}"
                         alt=""
                     >
@@ -25,7 +25,7 @@
             <span class="note-tree__leaf" aria-hidden="true">
                 {{#if iconUrl}}
                     <img
-                        class="icon note-tree__emoji note-custom-icon"
+                        class="icon note-tree__emoji note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
                         src="{{iconUrl}}"
                         alt=""
                     >

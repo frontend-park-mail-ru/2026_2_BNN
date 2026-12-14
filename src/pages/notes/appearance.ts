@@ -387,6 +387,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         const image = existing ?? document.createElement("img");
         if (image.getAttribute("src") !== iconUrl) image.src = iconUrl;
         image.alt = "";
+        image.classList.toggle("note-preset-icon", Boolean(note?.iconPresetId));
         if (!existing) iconElement.replaceChildren(image);
       } else if (existing || iconElement.textContent !== icon) {
         iconElement.textContent = icon;

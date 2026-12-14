@@ -1907,6 +1907,10 @@
       width: 17px;
       height: 17px;
     }
+
+    svg.icon {
+      color: var(--text);
+    }
   }
 
   &__toggle {
@@ -3049,8 +3053,16 @@
   object-fit: contain;
 }
 
-:root[data-theme="dark"] .note-icon-gallery img {
-  filter: brightness(0) invert(1);
+:root[data-theme="dark"] {
+  .note-icon-gallery img,
+  .note-preset-icon {
+    filter: brightness(0) invert(1);
+  }
+
+  .note-tree__leaf > svg.icon,
+  .note-tree__toggle > svg.icon {
+    color: #fff;
+  }
 }
 
 @keyframes note-appearance-menu-enter {
