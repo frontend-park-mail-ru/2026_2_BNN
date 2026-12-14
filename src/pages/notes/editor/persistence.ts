@@ -3,6 +3,7 @@ import { notesStore } from "@/flux/notes/note-store";
 import * as noteActions from "@/flux/notes/note-actions";
 import { createAutosave } from "@/pages/notes/editor/autosave";
 import { SAVE_DELAY } from "@/pages/notes/editor/constants";
+import { validateBlockLength, validateTitleLength } from "@/pages/notes/editor/length-validation";
 import type { BlockContent, Note } from "@/types/note";
 import { baseFromNote, createOperationSave, sameContent } from "@/pages/notes/editor/operations";
 import type { EditorDocument } from "@/pages/notes/editor/document";
@@ -53,6 +54,23 @@ export function createEditorPersistence(options: {
       if (!options.canEdit() || hasConflict()) return false;
 
       const title = readTitle();
+      const titleField = options.mainRegion.querySelector<HTMLElement>("[data-note-title]");
+      let valid = !titleField || validateTitleLength(titleField, title);
+      const savedNote = notesStore.getState().notes.find((note) => note.id === openId);
+      const savedBlocks = new Map(savedNote?.blocks.map(({ id, content }) => [id, content]));
+      for (const field of options.mainRegion.querySelectorAll<HTMLElement>("[data-block-text]")) {
+        const block = field.closest<HTMLElement>("[data-block]");
+        if (!block) continue;
+        const content = options.document.readBlock(block);
+        const saved = savedBlocks.get(block.dataset.blockId ?? "");
+        const changed = content && (!saved || !sameContent(content, saved));
+        if (!validateBlockLength(field, changed ? content : null)) valid = false;
+      }
+      if (!valid) {
+        noteActions.setSaveStatus("error");
+        return false;
+      }
+
       const { elements, blocks, skipped } = collectBlocks();
       const tagIds = options.mainRegion.querySelector("[data-note-tags]")
         ? options.getNoteTagIds()

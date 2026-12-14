@@ -3,13 +3,18 @@ import legacy from "@vitejs/plugin-legacy";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { URL, fileURLToPath } from "node:url";
+import { optimizePublicImages } from "./scripts/optimize-images.mts";
+
+const HANDLEBARS_RUNTIME_URL =
+  "https://cdn.jsdelivr.net/npm/handlebars@4.7.10/dist/handlebars.runtime.min.js";
 
 // В dev не ставится: Vite подключает свои скрипты и websocket.
 // Скрипты и стили только со своего хоста. data: оставлен картинкам (SVG-фильтр и QR),
 // не скриптам: проверку import.meta.resolve сборка выносит в обычный файл.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self' ${HANDLEBARS_RUNTIME_URL}`,
   "style-src 'self'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
@@ -150,6 +155,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   plugins: [
+    optimizePublicImages(fileURLToPath(new URL(".", import.meta.url)), "main"),
     legacy({
       targets: ["defaults", "not IE 11"],
     }),

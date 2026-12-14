@@ -1,0 +1,13 @@
+<dialog class="note-action-dialog note-access-dialog" data-note-access-dialog aria-labelledby="note-access-title" aria-describedby="note-access-help">
+    <div class="note-action-dialog__heading">
+        <h2 class="modal__title" id="note-access-title" data-note-access-title></h2>
+        <button class="icon-button" type="button" aria-label="Закрыть" data-note-access-close>
+            {{> icon name="close" size="s"}}
+        </button>
+    </div>
+    <p class="modal__text" id="note-access-help"></p>
+    <div class="modal__actions">
+        <button class="modal__button modal__button_ghost" type="button" data-note-access-close>Закрыть</button>
+        <button class="modal__button" type="button" data-retry>Проверить доступ</button>
+    </div>
+</dialog>
