@@ -397,6 +397,35 @@ export function receiveNoteSnapshot(snapshot: Note): void {
   putNote(note);
 }
 
+export async function saveNoteIcon(
+  id: string,
+  selection: Parameters<typeof api.saveNoteIcon>[1]
+): Promise<void> {
+  const saved = await inCurrentSession(api.saveNoteIcon(id, selection));
+  const current = notesStore.getState().notes.find((note) => note.id === id);
+  if (!current) return;
+  const { icon, iconUrl, iconBackground, iconPresetId } = normalizeNote(saved);
+  putNote({ ...copyNote(current), icon, iconUrl, iconBackground, iconPresetId });
+}
+
+/** Обновляет обложку по ответу отдельной ручки, сохраняя актуальные блоки и версию редактора. */
+export async function saveNoteCover(
+  id: string,
+  selection: Parameters<typeof api.saveNoteCover>[1]
+): Promise<void> {
+  const saved = await inCurrentSession(api.saveNoteCover(id, selection));
+  const current = notesStore.getState().notes.find((note) => note.id === id);
+  if (!current) return;
+
+  const { headerUrl, coverPresetId, coverColor } = normalizeNote(saved);
+  if (selection instanceof File && !headerUrl)
+    throw new Error("Сервер не вернул адрес новой обложки");
+  if (selection && !(selection instanceof File) && (!coverPresetId || !coverColor)) {
+    throw new Error("Сервер не подтвердил цвет обложки");
+  }
+  putNote({ ...copyNote(current), headerUrl, coverPresetId, coverColor });
+}
+
 /**
  * Загружает файл блока. Результат отбрасывается, если сессия сменилась во время запроса.
  *
@@ -471,6 +500,13 @@ function putNote(note: NoteStateItem): void {
 function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
   return (
     previous.title === note.title &&
+    previous.icon === note.icon &&
+    previous.iconUrl === note.iconUrl &&
+    previous.iconBackground === note.iconBackground &&
+    previous.iconPresetId === note.iconPresetId &&
+    previous.headerUrl === note.headerUrl &&
+    previous.coverPresetId === note.coverPresetId &&
+    previous.coverColor === note.coverColor &&
     previous.parentId === note.parentId &&
     JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&
     JSON.stringify(previous.tags) === JSON.stringify(note.tags)

@@ -202,6 +202,7 @@ export default defineConfig({
       "/mcp": "http://localhost:5458",
       "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
+      "/headers": "http://localhost:9002",
     },
   },
   preview: {
@@ -212,6 +213,7 @@ export default defineConfig({
       "/mcp": "http://localhost:5458",
       "/onlineconf": { target: "http://localhost:3001", ws: true },
       "/avatars": "http://localhost:9002",
+      "/headers": "http://localhost:9002",
     },
   },
 });
