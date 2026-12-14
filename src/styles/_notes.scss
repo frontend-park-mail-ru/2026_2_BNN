@@ -3049,6 +3049,10 @@
   object-fit: contain;
 }
 
+:root[data-theme="dark"] .note-icon-gallery img {
+  filter: brightness(0) invert(1);
+}
+
 @keyframes note-appearance-menu-enter {
   from {
     opacity: 0;
