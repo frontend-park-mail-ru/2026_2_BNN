@@ -12,6 +12,7 @@ import * as uiActions from "@/flux/ui/ui-actions";
 import { uiStore } from "@/flux/ui/ui-store";
 import { router, navigate, type PageContext } from "@/router";
 import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controller";
+import { mountNoteAppearance } from "@/pages/notes/appearance";
 import { getNotesElements } from "@/pages/notes/elements";
 import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
 import { mountAnchoredPopover } from "@/components/anchored-popover";
@@ -108,6 +109,7 @@ export class NotesPage {
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
     const events = new AbortController();
+    const appearance = mountNoteAppearance(mainRegion, events.signal);
     const remoteCursors = createRemoteCursors(
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
@@ -147,7 +149,13 @@ export class NotesPage {
       for (const action of source.querySelectorAll(":scope > .icon-button")) {
         destination.insertBefore(action, before);
       }
+      const favorite = destination.querySelector("[data-note-favorite]");
+      const appearanceButton = compactEditor.matches
+        ? panel.querySelector("[data-appearance-mobile]")
+        : actions.querySelector("[data-note-appearance-menu]");
+      if (favorite && appearanceButton) favorite.after(appearanceButton);
       setNoteMenu(false);
+      appearance.close();
     }
 
     compactEditor.addEventListener("change", syncEditorActions, { signal: events.signal });
@@ -175,6 +183,17 @@ export class NotesPage {
       "scroll",
       (event) => {
         if (event.target instanceof Element && event.target.matches(".scroll-area > *"))
+          syncScrollHints();
+      },
+      { capture: true, signal: events.signal }
+    );
+    mainRegion.addEventListener(
+      "toggle",
+      (event) => {
+        if (
+          event.target instanceof HTMLDetailsElement &&
+          event.target.matches("[data-appearance-colors]")
+        )
           syncScrollHints();
       },
       { capture: true, signal: events.signal }
@@ -352,6 +371,7 @@ export class NotesPage {
           nav.innerHTML = Handlebars.partials["note-path"](view);
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
+          appearance.sync(getNote(editor.noteId));
           syncFavoriteButton();
           shareMenu.syncRole();
           syncSubnoteAccess();
@@ -894,6 +914,7 @@ export class NotesPage {
       }
       syncAccessDialog(id, load?.error);
 
+      appearance.sync(note);
       syncFavoriteButton();
       shareMenu.syncRole();
       syncSubnoteAccess();
@@ -1370,11 +1391,18 @@ export class NotesPage {
         return;
       }
 
+      if (appearance.handleClick(target)) {
+        setNoteMenu(false);
+        shareMenu.close();
+        return;
+      }
+
       const rowActions = target.closest<HTMLElement>("[data-sidebar-note-actions]");
       if (rowActions) {
         openSidebarActions(rowActions);
         return;
       }
+
       if (sidebarActions.contains(target)) {
         const action = target.closest<HTMLElement>("[data-sidebar-action]")?.dataset.sidebarAction;
         if (action) runSidebarAction(action);
@@ -1522,6 +1550,11 @@ export class NotesPage {
       if (shareMenu.isOpen()) {
         event.preventDefault();
         shareMenu.close(true);
+        return;
+      }
+
+      if (appearance.close(true)) {
+        event.preventDefault();
         return;
       }
 

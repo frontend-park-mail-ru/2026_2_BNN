@@ -5,6 +5,8 @@ interface NoteTreeSource {
   readonly id: string;
   readonly parentId: string | null;
   readonly title: string;
+  readonly icon: string;
+  readonly iconUrl?: string;
   readonly role?: NoteRole | null;
 }
 
@@ -16,6 +18,8 @@ export interface NoteTreeItem {
   isActive: boolean;
   isShared: boolean;
   children: NoteTreeItem[];
+  icon: string;
+  iconUrl?: string;
 }
 
 /** Сколько уровней вложенности можно создать. Корень считается нулевым. */
@@ -72,6 +76,8 @@ export function buildNoteTree(
       isActive: note.id === activeId,
       isShared: note.role === "viewer" || note.role === "editor",
       children: [],
+      icon: note.icon,
+      iconUrl: note.iconUrl,
     });
   }
 

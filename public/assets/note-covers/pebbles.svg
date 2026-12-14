@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="300" viewBox="0 0 600 120" color="#73B0FF" fill="currentColor">
+  <rect width="600" height="120" fill="white"/>
+  <rect width="600" height="120" opacity=".20"/>
+  <g transform="rotate(-17 300 60)">
+  <ellipse cx="56" cy="39" rx="112" ry="55" opacity="0.23"/>
+  <ellipse cx="331" cy="119" rx="108" ry="52" opacity="0.28"/>
+  <ellipse cx="514" cy="70" rx="62" ry="43" opacity="0.41"/>
+  </g>
+</svg>
