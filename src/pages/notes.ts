@@ -1,4 +1,4 @@
-import { ApiError } from "@/api";
+import { api, ApiError } from "@/api";
 import * as authActions from "@/flux/auth/auth-actions";
 import { authStore } from "@/flux/auth/auth-store";
 import type { ReadonlyState } from "@/flux/base-store";
@@ -30,6 +30,7 @@ import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
 import { rememberNotePath } from "@/utils/auth-return";
+import { markdownImportError, markdownImportWarning } from "@/pages/notes/markdown-import";
 
 /** Смонтированная страница заметок. Нужна, чтобы отличать устаревший ответ от текущего экрана. */
 interface NotesInstance {
@@ -108,6 +109,13 @@ export class NotesPage {
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
     const events = new AbortController();
+    const createTrigger = page.querySelector<HTMLButtonElement>("[data-create-menu-open]")!;
+    const createLabel = createTrigger.querySelector<HTMLElement>("[data-create-menu-label]")!;
+    const createPanel = page.querySelector<HTMLElement>("[data-create-menu]")!;
+    const markdownInput = page.querySelector<HTMLInputElement>("[data-markdown-file]")!;
+    const markdownStatus = page.querySelector<HTMLElement>("[data-markdown-status]")!;
+    const createMenu = mountAnchoredPopover(createPanel, events.signal);
+    let importingMarkdown = false;
     const remoteCursors = createRemoteCursors(
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
@@ -967,6 +975,9 @@ export class NotesPage {
     });
     const unsubscribeUi = uiStore.subscribe(renderUi);
     page.addEventListener("click", onPageClick, { signal: events.signal });
+    markdownInput.addEventListener("change", () => void importMarkdown(), {
+      signal: events.signal,
+    });
     page.addEventListener("focusout", schedulePage, { signal: events.signal });
     document.addEventListener("selectionchange", scheduleCursor, { signal: events.signal });
     mainRegion.addEventListener("input", scheduleCursor, { signal: events.signal });
@@ -1344,6 +1355,59 @@ export class NotesPage {
       void navigate("/notes/" + "new");
     }
 
+    async function importMarkdown(): Promise<void> {
+      const file = markdownInput.files?.[0];
+      markdownInput.value = "";
+      if (!file || importingMarkdown) return;
+      if (!/\.md$/i.test(file.name)) {
+        showToast(markdownImportError(415), true);
+        return;
+      }
+      if (file.size > 1024 * 1024) {
+        showToast(markdownImportError(413), true);
+        return;
+      }
+      const startPath = instance.path;
+      importingMarkdown = true;
+      createTrigger.disabled = true;
+      createTrigger.setAttribute("aria-busy", "true");
+      createTrigger.setAttribute("aria-label", "Импортируем…");
+      createLabel.textContent = "Импортируем…";
+      markdownStatus.textContent = "Импортируем Markdown…";
+      try {
+        if (!(await finishEditing())) {
+          if (isActive()) showToast("Не удалось сохранить текущую заметку. Импорт не начат.", true);
+          return;
+        }
+        if (!isActive() || instance.path !== startPath) return;
+        const { id, warnings } = await api.importMarkdown(file, events.signal);
+        if (!isActive()) return;
+        void noteActions.loadNotes({ retry: true });
+        if (instance.path !== startPath) return;
+        const path = `/notes/${id}`;
+        await navigate(path);
+        if (window.location.pathname === path && warnings.length) {
+          uiActions.showToast(markdownImportWarning(warnings), false, 12_000);
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        if (error instanceof ApiError && error.status === 401) {
+          void goToLogin();
+          return;
+        }
+        showToast(markdownImportError(error instanceof ApiError ? error.status : undefined), true);
+      } finally {
+        importingMarkdown = false;
+        if (isActive()) {
+          createTrigger.disabled = false;
+          createTrigger.removeAttribute("aria-busy");
+          createTrigger.setAttribute("aria-label", "Новая заметка");
+          createLabel.textContent = "+ Новая заметка";
+          markdownStatus.textContent = "";
+        }
+      }
+    }
+
     /**
      * Обновляет заголовок карточки в списке, не перерисовывая редактор.
      *
@@ -1494,8 +1558,19 @@ export class NotesPage {
         return;
       }
 
+      if (target.closest("[data-create-menu-open]")) {
+        if (createMenu.isOpen()) createMenu.close(true);
+        else createMenu.open(createTrigger);
+        return;
+      }
+      if (target.closest("[data-import-markdown]")) {
+        createMenu.close(true);
+        if (!importingMarkdown) markdownInput.click();
+        return;
+      }
       const newNoteButton = target.closest<HTMLButtonElement>("[data-new-note]");
       if (newNoteButton) {
+        createMenu.close();
         openDraft();
         return;
       }
@@ -1512,6 +1587,11 @@ export class NotesPage {
      */
     function onPageKeyDown(event: KeyboardEvent): void {
       if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
+        return;
+      }
+      if (createMenu.isOpen()) {
+        event.preventDefault();
+        createMenu.close(true);
         return;
       }
       if (sidebarPopover.isOpen()) {

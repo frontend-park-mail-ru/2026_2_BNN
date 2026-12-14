@@ -548,6 +548,31 @@ class Api {
     });
   }
 
+  async importMarkdown(
+    file: File,
+    signal: AbortSignal
+  ): Promise<{ id: string; warnings: string[] }> {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await this.requestResponse("/api/notes/import/markdown", {
+      method: "POST",
+      body: form,
+      signal,
+    });
+    const data: unknown = await response.json();
+    if (
+      response.status !== 201 ||
+      !isRecord(data) ||
+      typeof data.id !== "string" ||
+      !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(data.id) ||
+      !Array.isArray(data.warnings) ||
+      !data.warnings.every((code): code is string => typeof code === "string")
+    ) {
+      throw new ApiError("Сервер не подтвердил импорт Markdown", 502);
+    }
+    return { id: data.id, warnings: data.warnings };
+  }
+
   /**
    * Отправляет запрос на создание новой заметки.
    *
