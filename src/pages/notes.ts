@@ -100,6 +100,7 @@ export class NotesPage {
     let redirecting = false;
     let childToDelete: string | null = null;
     let pendingSnapshot: NoteSnapshot | undefined;
+    let isExportingPdf = false;
     let noteSocket: ReturnType<typeof connectNoteSocket> | null = null;
     let socketNoteId: string | undefined;
     let selfConnectionId: string | undefined;
@@ -1212,6 +1213,48 @@ export class NotesPage {
     function showToast(text: string, isError = false): void {
       uiActions.showToast(text, isError);
     }
+    /** Формирует и скачивает PDF открытой заметки. */
+    async function handlePdfExport(): Promise<void> {
+      shareMenu.close();
+      setNoteMenu(false);
+
+      if (isExportingPdf) {
+        showToast("PDF уже формируется");
+        return;
+      }
+
+      if (!mainRegion.querySelector("[data-note-body]")) {
+        showToast("Не удалось получить содержимое заметки", true);
+        return;
+      }
+
+      isExportingPdf = true;
+
+      try {
+        const note = editor.readNoteForExport();
+
+        showToast("Подготавливаем PDF…");
+
+        const [{ buildPdfContent }, { exportNoteToPdf }] = await Promise.all([
+          import("@/pages/notes/pdf-content"),
+          import("@/pages/notes/pdf-export"),
+        ]);
+
+        const content = await buildPdfContent(note);
+
+        await exportNoteToPdf(note.title, content);
+
+        if (isActive()) {
+          showToast("PDF сформирован");
+        }
+      } catch {
+        if (isActive()) {
+          showToast("Не удалось экспортировать заметку в PDF", true);
+        }
+      } finally {
+        isExportingPdf = false;
+      }
+    }
 
     /**
      * Сразу прячет тост страницы заметок.
@@ -1255,6 +1298,11 @@ export class NotesPage {
       const target = event.target;
 
       if (!(target instanceof Element)) {
+        return;
+      }
+
+      if (target.closest("[data-export-pdf]")) {
+        void handlePdfExport();
         return;
       }
 

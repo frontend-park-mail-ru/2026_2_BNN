@@ -743,6 +743,7 @@ export function createNoteEditor(options: EditorOptions) {
     set noteId(id: string | undefined) {
       noteId = id;
     },
+    readNoteForExport: editorDocument.readNoteForExport,
     handleClick,
     escape,
     resetSelection,
