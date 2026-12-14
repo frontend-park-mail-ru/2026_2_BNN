@@ -99,6 +99,8 @@
     width: min(164px, 100%);
     aspect-ratio: 640 / 200;
     background: var(--brand-wordmark) center / contain no-repeat;
+    // У первого n центр около 37% ширины SVG, включая росчерк и перо.
+    transform: translateX(13%);
   }
 
   &__title {
@@ -457,10 +459,6 @@
 
   .login__logo {
     width: min(128px, 100%);
-  }
-
-  .login__title {
-    font-size: 18px;
   }
 
   .login__tagline,

@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import Handlebars from "handlebars";
+import { minify } from "terser";
 
 const templatesDir = path.join(__dirname, "../src/templates");
 const partialsDir = path.join(templatesDir, "partials");
@@ -42,5 +43,21 @@ const output = `(function () {
   ${partials.join("\n  ")}
 })();\n`;
 
-fs.writeFileSync(outputFile, output, "utf-8");
-console.log(`Скомпилировано шаблонов: ${templates.length}, партиалов: ${partials.length}`);
+async function writeTemplates(): Promise<void> {
+  let code = output;
+  if (process.argv.includes("--minify")) {
+    const result = await minify(output);
+    if (!result.code) throw new Error("Terser вернул пустой файл шаблонов");
+    code = result.code;
+    console.log(
+      `templates.compiled.js: ${Buffer.byteLength(output)} → ${Buffer.byteLength(code)} байт`
+    );
+  }
+  fs.writeFileSync(outputFile, code, "utf-8");
+  console.log(`Скомпилировано шаблонов: ${templates.length}, партиалов: ${partials.length}`);
+}
+
+void writeTemplates().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

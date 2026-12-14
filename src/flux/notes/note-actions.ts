@@ -397,6 +397,35 @@ export function receiveNoteSnapshot(snapshot: Note): void {
   putNote(note);
 }
 
+export async function saveNoteIcon(
+  id: string,
+  selection: Parameters<typeof api.saveNoteIcon>[1]
+): Promise<void> {
+  const saved = await inCurrentSession(api.saveNoteIcon(id, selection));
+  const current = notesStore.getState().notes.find((note) => note.id === id);
+  if (!current) return;
+  const { icon, iconUrl, iconBackground, iconPresetId } = normalizeNote(saved);
+  putNote({ ...copyNote(current), icon, iconUrl, iconBackground, iconPresetId });
+}
+
+/** Обновляет обложку по ответу отдельной ручки, сохраняя актуальные блоки и версию редактора. */
+export async function saveNoteCover(
+  id: string,
+  selection: Parameters<typeof api.saveNoteCover>[1]
+): Promise<void> {
+  const saved = await inCurrentSession(api.saveNoteCover(id, selection));
+  const current = notesStore.getState().notes.find((note) => note.id === id);
+  if (!current) return;
+
+  const { headerUrl, coverPresetId, coverColor } = normalizeNote(saved);
+  if (selection instanceof File && !headerUrl)
+    throw new Error("Сервер не вернул адрес новой обложки");
+  if (selection && !(selection instanceof File) && (!coverPresetId || !coverColor)) {
+    throw new Error("Сервер не подтвердил цвет обложки");
+  }
+  putNote({ ...copyNote(current), headerUrl, coverPresetId, coverColor });
+}
+
 /**
  * Загружает файл блока. Результат отбрасывается, если сессия сменилась во время запроса.
  *
@@ -431,6 +460,24 @@ export async function deleteNote(id: string): Promise<void> {
   dispatcher.dispatch({ type: "notes/deleted", id });
 }
 
+/** Убирает ссылку на удалённую подзаметку из закрытой родительской заметки. */
+export async function removeSubnoteLink(parentId: string, childId: string): Promise<void> {
+  const parent = await inCurrentSession(api.getFreshNote(parentId));
+  const blocks = parent.blocks?.filter(
+    ({ content }) => content.type !== "subnote" || content.childNoteId !== childId
+  );
+  if (!blocks || blocks.length === parent.blocks?.length) return;
+  if (!parent.version) throw new Error("Сервер не вернул версию родительской заметки");
+  const updated = await inCurrentSession(
+    api.updateNote(parentId, {
+      expected_version: parent.version,
+      title: parent.title,
+      blocks: blocks.map(({ id, content }) => ({ id, content })),
+    })
+  );
+  receiveNoteSnapshot({ ...updated, tags: updated.tags ?? parent.tags });
+}
+
 /**
  * Сообщает store, на каком этапе автосохранение.
  *
@@ -453,6 +500,13 @@ function putNote(note: NoteStateItem): void {
 function sameNoteContent(previous: ReadonlyState<NoteStateItem>, note: NoteStateItem): boolean {
   return (
     previous.title === note.title &&
+    previous.icon === note.icon &&
+    previous.iconUrl === note.iconUrl &&
+    previous.iconBackground === note.iconBackground &&
+    previous.iconPresetId === note.iconPresetId &&
+    previous.headerUrl === note.headerUrl &&
+    previous.coverPresetId === note.coverPresetId &&
+    previous.coverColor === note.coverColor &&
     previous.parentId === note.parentId &&
     JSON.stringify(previous.blocks) === JSON.stringify(note.blocks) &&
     JSON.stringify(previous.tags) === JSON.stringify(note.tags)
@@ -476,8 +530,9 @@ export function applyNoteRole(id: string, role: NoteStateItem["role"]): void {
  *
  * @param id Идентификатор заметки.
  */
-export function forgetNote(id: string): void {
+export function forgetNote(id: string, reason?: "forbidden" | "missing"): void {
   dispatcher.dispatch({ type: "notes/deleted", id });
+  if (reason) dispatcher.dispatch({ type: "notes/note-load-failed", id, error: reason });
   if ("caches" in window) {
     void window.caches
       .open("bnn-api")

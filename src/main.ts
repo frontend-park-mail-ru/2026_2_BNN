@@ -6,13 +6,13 @@ import "@/styles/main.scss";
 import { initTheme } from "@/components/theme/theme";
 import { registerInlineFormatHelper } from "@/pages/notes/editor/inline-format";
 import { initUi } from "@/flux/ui/ui-actions";
-import { initRuntime } from "@/flux/runtime/runtime-actions";
 import { initTooltips } from "@/components/tooltips";
+// import { initRuntime } from "@/flux/runtime/runtime-actions";
 
 registerInlineFormatHelper();
 initUi();
 initTheme();
-initRuntime();
+// initRuntime();
 initTooltips();
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
