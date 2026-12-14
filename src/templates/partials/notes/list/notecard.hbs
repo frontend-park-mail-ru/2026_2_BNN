@@ -1,3 +1,4 @@
-<a href="{{href}}" class="card{{#if isActive}} card_active{{/if}}" data-link data-tooltip-overflow=".card__title">
+<a href="{{href}}" class="card{{#if isActive}} card_active{{/if}}" data-link data-tooltip-overflow=".card__title"{{#if isShared}} aria-description="Заметка с совместным доступом"{{/if}}>
     <h3 class="card__title">{{title}}</h3>
+    {{#if isShared}}{{#if children.length}}<span class="card__shared-icon">{{> icon name="shared-file" size="s"}}</span>{{/if}}{{/if}}
 </a>

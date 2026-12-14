@@ -9,6 +9,7 @@ module.exports = [
       "dist/**",
       "build/**",
       "coverage/**",
+      ".cache/**",
       "public/templates.compiled.js",
       "public/vendor/**",
     ],

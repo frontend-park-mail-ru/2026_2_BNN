@@ -1,11 +1,15 @@
 {{#if hasNote}}
 <div class="note-appearance" data-note-appearance {{#unless noteHeader}}{{#unless noteIcon}}hidden{{/unless}}{{/unless}}>
     <img class="note-appearance__cover" data-appearance-cover alt=""
-         {{#if noteHeader}}src="{{noteHeader}}"{{else}}hidden{{/if}}>
+        {{#if noteHeader}}src="{{noteHeader}}"{{else}}hidden{{/if}}>
     <span class="note-appearance__icon" data-appearance-icon aria-hidden="true"
-          {{#unless noteIcon}}hidden{{/unless}}>{{noteIcon}}</span>
+        {{#unless noteIcon}}hidden{{/unless}}>{{noteIcon}}
+    </span>
 </div>
 <h1 class="notebook__title" contenteditable="plaintext-only" data-note-title data-placeholder="Без названия">{{title}}</h1>
+<div class="notebook__access-role" data-note-access-role hidden>
+    {{> icon name="shared-file" size="s"}} <span data-note-access-role-label></span>
+</div>
 <div class="note-tags" data-note-tags-root>
     <div class="note-tags__list" data-note-tags>{{> note-tags}}</div>
 </div>
