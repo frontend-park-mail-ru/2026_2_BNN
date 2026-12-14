@@ -267,6 +267,7 @@ export class NotesPage {
       page,
       getRole: (id) => getNote(id)?.role,
       onCollaborate: (id) => collaboration?.open(id),
+      onExportMarkdown: downloadMarkdown,
       showToast,
     });
     const destroyProfile = mountProfile(page, {
@@ -286,6 +287,43 @@ export class NotesPage {
       const saved = await editor.beforeLeave();
       if (saved) applyPendingSnapshot(getNote(editor.noteId), true);
       return saved;
+    }
+
+    async function downloadMarkdown(id: string): Promise<void> {
+      try {
+        if (id === editor.noteId && getNote(id)?.role !== "viewer" && !(await finishEditing())) {
+          if (isActive()) showToast("Не удалось сохранить правки. Скачивание не начато.", true);
+          return;
+        }
+        if (!isActive()) return;
+        const file = await api.exportMarkdown(id, events.signal);
+        if (!isActive()) return;
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `note-${id}.md`;
+        document.body.append(link);
+        try {
+          link.click();
+        } finally {
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        const status = error instanceof ApiError ? error.status : undefined;
+        if (status === 401) {
+          void goToLogin();
+          return;
+        }
+        const message =
+          status === 403 || status === 404
+            ? "Заметка недоступна."
+            : status === 422
+              ? "Содержимое заметки не удалось преобразовать в Markdown."
+              : "Не удалось скачать заметку. Попробуйте ещё раз.";
+        showToast(message, true);
+      }
     }
     const instance: NotesInstance = {
       path: context.path,

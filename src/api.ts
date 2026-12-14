@@ -573,6 +573,20 @@ class Api {
     return { id: data.id, warnings: data.warnings };
   }
 
+  async exportMarkdown(id: string, signal: AbortSignal): Promise<Blob> {
+    const response = await this.requestResponse(
+      `/api/notes/${encodeURIComponent(id)}/export/markdown`,
+      { cache: "no-store", signal }
+    );
+    if (
+      response.status !== 200 ||
+      response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "text/markdown"
+    ) {
+      throw new ApiError("Сервер не вернул файл Markdown", 502);
+    }
+    return response.blob();
+  }
+
   /**
    * Отправляет запрос на создание новой заметки.
    *

@@ -6,11 +6,13 @@ export function mountShareMenu(options: {
   page: HTMLElement;
   getRole: (id: string) => NoteRole | null | undefined;
   onCollaborate: (id: string) => void;
+  onExportMarkdown: (id: string) => Promise<void>;
   showToast: (message: string) => void;
 }) {
   const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
   const collaboration = panel.querySelector<HTMLButtonElement>("[data-collaboration-open]")!;
   const label = panel.querySelector<HTMLElement>("[data-collaboration-role-label]")!;
+  const exportButton = panel.querySelector<HTMLButtonElement>("[data-export-markdown]")!;
   const events = new AbortController();
   const popover = mountAnchoredPopover(panel, events.signal);
   let note: { id: string; title: string } | undefined;
@@ -29,6 +31,7 @@ export function mountShareMenu(options: {
   function renderRole(): void {
     const role = note && options.getRole(note.id);
     collaboration.hidden = role !== "owner";
+    exportButton.hidden = !note || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(note.id);
     const text =
       role === "editor"
         ? "Доступ на редактирование"
@@ -37,6 +40,19 @@ export function mountShareMenu(options: {
           : "";
     if (label.textContent !== text) label.textContent = text;
     label.hidden = !text;
+  }
+
+  async function exportMarkdown(id: string): Promise<void> {
+    exportButton.disabled = true;
+    exportButton.textContent = "Скачиваем…";
+    exportButton.setAttribute("aria-busy", "true");
+    try {
+      await options.onExportMarkdown(id);
+    } finally {
+      exportButton.disabled = false;
+      exportButton.textContent = "Скачать Markdown";
+      exportButton.removeAttribute("aria-busy");
+    }
   }
 
   function open(anchor: HTMLElement, id: string | undefined, title: string): void {
@@ -59,6 +75,10 @@ export function mountShareMenu(options: {
       if (!(target instanceof Element)) return;
       if (!note) return;
       const { id, title } = note;
+      if (target.closest("[data-export-markdown]")) {
+        if (!exportButton.hidden && !exportButton.disabled) void exportMarkdown(id);
+        return;
+      }
       if (target.closest("[data-collaboration-open]")) {
         close(true);
         if (options.getRole(id) === "owner") options.onCollaborate(id);
