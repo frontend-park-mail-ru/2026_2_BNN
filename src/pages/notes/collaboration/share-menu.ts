@@ -5,8 +5,8 @@ import { mountAnchoredPopover } from "@/components/anchored-popover";
 export function mountShareMenu(options: {
   page: HTMLElement;
   getRole: (id: string) => NoteRole | null | undefined;
-  onExportPdf: (id: string) => void;
   onCollaborate: (id: string) => void;
+  onExportPdf: (id: string, title: string) => void;
   showToast: (message: string) => void;
 }) {
   const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
@@ -29,7 +29,7 @@ export function mountShareMenu(options: {
 
   function renderRole(): void {
     const role = note && options.getRole(note.id);
-    collaboration.hidden = note?.id === "new" || role !== "owner";
+    collaboration.hidden = role !== "owner";
     const text =
       role === "editor"
         ? "Доступ на редактирование"
@@ -45,7 +45,7 @@ export function mountShareMenu(options: {
       close(true);
       return;
     }
-    if (!id) {
+    if (!id || id === "new") {
       options.showToast("Сначала сохраните заметку");
       return;
     }
@@ -60,24 +60,18 @@ export function mountShareMenu(options: {
       if (!(target instanceof Element)) return;
       if (!note) return;
       const { id, title } = note;
-      if (target.closest("[data-export-pdf]")) {
-        close(true);
-        options.onExportPdf(id);
-        return;
-      }
       if (target.closest("[data-collaboration-open]")) {
         close(true);
         if (options.getRole(id) === "owner") options.onCollaborate(id);
         return;
       }
-      const provider = target.closest<HTMLElement>("[data-share-provider]")?.dataset.shareProvider;
-      if (provider !== "telegram" && provider !== "vk" && provider !== "whatsapp") return;
-
-      if (id === "new") {
+      if (target.closest("[data-export-pdf]")) {
         close(true);
-        options.showToast("Сначала сохраните заметку");
+        options.onExportPdf(id, title);
         return;
       }
+      const provider = target.closest<HTMLElement>("[data-share-provider]")?.dataset.shareProvider;
+      if (provider !== "telegram" && provider !== "vk" && provider !== "whatsapp") return;
 
       const noteUrl = new URL(`/notes/${encodeURIComponent(id)}`, window.location.origin);
       const destinations = {

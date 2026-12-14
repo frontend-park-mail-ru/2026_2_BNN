@@ -1,17 +1,6 @@
 import type { BlockContent, BlockInput, BlockType, NoteBlock } from "@/types/note";
 import { toBlockView, type BlockView } from "@/pages/notes/editor/block-view";
 import { renderInlineHtml, serializeInline } from "@/pages/notes/editor/inline-format";
-
-/** Актуальное содержимое открытой заметки для экспорта. */
-export interface NoteExportData {
-  title: string;
-  tags: {
-    name: string;
-    color: string;
-  }[];
-  blocks: BlockContent[];
-}
-
 /**
  * Читает и меняет блоки в DOM редактора, не обращаясь к сети.
  *
@@ -102,44 +91,6 @@ export function createEditorDocument(
       content.checked = check.checked;
     }
     return content;
-  }
-
-  /**
-   * Читает актуальное содержимое заметки для экспорта,
-   * не изменяя DOM редактора.
-   */
-  function readNoteForExport(): NoteExportData {
-    const title = readTitle();
-
-    const tags = Array.from(
-      mainRegion.querySelectorAll<HTMLElement>("[data-note-tags] [data-note-tag]"),
-      (tag) => ({
-        name: tag.querySelector(".tag__name")?.textContent?.trim() ?? "",
-        color: tag.dataset.tagColor ?? "",
-      })
-    );
-
-    const blocks: BlockContent[] = [];
-
-    for (const element of mainRegion.querySelectorAll<HTMLElement>(
-      "[data-note-body] [data-block]"
-    )) {
-      const content = readBlock(element);
-
-      if (!content) {
-        throw new Error("Не удалось прочитать один из блоков заметки");
-      }
-
-      if (content.type === "subnote") {
-        content.text =
-          element.querySelector(".notebook__child-note-title")?.textContent?.trim() ||
-          "Без названия";
-      }
-
-      blocks.push(content);
-    }
-
-    return { title, tags, blocks };
   }
 
   /**
@@ -236,7 +187,6 @@ export function createEditorDocument(
   return {
     readTitle,
     readBlock,
-    readNoteForExport,
     collectBlocks,
     applyBlockIds,
     insertBlockAfter,

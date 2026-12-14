@@ -30,6 +30,7 @@ import {
 import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
+import { downloadNotePdf } from "@/pages/notes/pdf-download";
 import { rememberNotePath } from "@/utils/auth-return";
 
 /** Смонтированная страница заметок. Нужна, чтобы отличать устаревший ответ от текущего экрана. */
@@ -278,8 +279,8 @@ export class NotesPage {
     const shareMenu = mountShareMenu({
       page,
       getRole: (id) => getNote(id)?.role,
-      onExportPdf: (id) => void handlePdfExport(id),
       onCollaborate: (id) => collaboration?.open(id),
+      onExportPdf: (id, title) => void handlePdfExport(id, title),
       showToast,
     });
     const destroyProfile = mountProfile(page, {
@@ -1348,20 +1349,15 @@ export class NotesPage {
       uiActions.showToast(text, isError);
     }
 
-    async function loadPdfNote(id: string) {
-      const note = await api.getFreshNote(id, events.signal);
-      return {
-        title: note.title,
-        tags: note.tags ?? [],
-        blocks: (note.blocks ?? []).map(({ content }) => {
-          if (content.type !== "subnote") return content;
-          return { ...content, text: getNote(content.childNoteId)?.title || "Без названия" };
-        }),
-      };
+    /**
+     * Сразу прячет тост страницы заметок.
+     */
+    function hideToast(): void {
+      uiActions.hideToast();
     }
 
-    /** Для открытой заметки учитывает несохранённые правки, для остальных читает выбранную заметку. */
-    async function handlePdfExport(id: string): Promise<void> {
+    /** Сохраняет изменения заметки, запрашивает PDF и запускает скачивание. */
+    async function handlePdfExport(id: string, title: string): Promise<void> {
       setNoteMenu(false);
 
       if (isExportingPdf) {
@@ -1369,44 +1365,42 @@ export class NotesPage {
         return;
       }
 
-      const fromEditor = id === editor.noteId || id === "new";
-      if (fromEditor && !mainRegion.querySelector("[data-note-body]")) {
-        showToast("Не удалось получить содержимое заметки", true);
-        return;
-      }
-
       isExportingPdf = true;
 
       try {
         showToast("Подготавливаем PDF…");
-        const note = fromEditor ? editor.readNoteForExport() : await loadPdfNote(id);
 
-        const [{ buildPdfContent }, { exportNoteToPdf }] = await Promise.all([
-          import("@/pages/notes/pdf-content"),
-          import("@/pages/notes/pdf-export"),
-        ]);
+        if (id === editor.noteId) {
+          await tagPicker.finish();
 
-        const content = await buildPdfContent(note);
+          if (!isActive() || editor.noteId !== id) return;
 
-        await exportNoteToPdf(note.title, content);
+          const saved = await editor.saveBeforeExport();
 
-        if (isActive()) {
-          showToast("PDF сформирован");
+          if (!isActive() || editor.noteId !== id) return;
+
+          if (!saved) {
+            showToast("Не удалось сохранить заметку перед экспортом", true);
+            return;
+          }
         }
-      } catch {
-        if (isActive()) {
-          showToast("Не удалось экспортировать заметку в PDF", true);
-        }
+
+        const pdf = await api.exportNotePdf(id, events.signal);
+
+        if (!isActive()) return;
+
+        downloadNotePdf(pdf, title);
+        showToast("Скачивание PDF началось");
+      } catch (error) {
+        if (!isActive() || events.signal.aborted) return;
+
+        const message =
+          error instanceof ApiError ? error.message : "Не удалось экспортировать заметку в PDF";
+
+        showToast(message, true);
       } finally {
         isExportingPdf = false;
       }
-    }
-
-    /**
-     * Сразу прячет тост страницы заметок.
-     */
-    function hideToast(): void {
-      uiActions.hideToast();
     }
 
     /**

@@ -754,7 +754,6 @@ export function createNoteEditor(options: EditorOptions) {
     set noteId(id: string | undefined) {
       noteId = id;
     },
-    readNoteForExport: editorDocument.readNoteForExport,
     handleClick,
     appendSubnote(): void {
       if (!canEdit() || pendingSubnote) return;
@@ -843,6 +842,16 @@ export function createNoteEditor(options: EditorOptions) {
       autosave.isSaving() ||
       pendingSubnote !== null ||
       attachments.hasPending(),
+
+    /**
+     * Дожидается загрузки вложений, создания подзаметок
+     * и сохранения изменений перед экспортом.
+     */
+    async saveBeforeExport(): Promise<boolean> {
+      await attachments.finish();
+      await pendingSubnote;
+      return autosave.flush();
+    },
 
     /**
      * Останавливает диктовку, дожидается загрузок и сохраняет заметку.
