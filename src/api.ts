@@ -615,6 +615,43 @@ class Api {
     return this.getNote(id, signal, "no-store");
   }
 
+  /**
+   * Запрашивает PDF-версию сохранённой заметки.
+   *
+   * @param id Идентификатор заметки.
+   * @param signal Сигнал отмены запроса.
+   * @returns Готовый PDF-файл.
+   */
+  async exportNotePdf(id: string, signal?: AbortSignal): Promise<Blob> {
+    const response = await this.requestResponse(
+      `/api/notes/${encodeURIComponent(id)}/export/pdf`,
+      {
+        method: "GET",
+        cache: "no-store",
+        signal,
+      },
+      {
+        400: "Некорректный идентификатор заметки",
+        401: "Войдите снова, чтобы экспортировать заметку",
+        403: "Нет доступа к экспорту заметки",
+        404: "Заметка или вложение не найдены",
+        422: "Не удалось обработать содержимое заметки",
+        429: "Сервис экспорта занят. Повторите попытку через несколько секунд",
+        500: "Не удалось сформировать PDF",
+        502: "Сервис формирования PDF недоступен",
+        504: "Превышено время ожидания формирования PDF",
+      }
+    );
+
+    const pdf = await response.blob();
+
+    if (pdf.type.split(";")[0].trim() !== "application/pdf" || pdf.size === 0) {
+      throw new Error("Сервер вернул некорректный PDF-файл");
+    }
+
+    return pdf;
+  }
+
   /** Сохраняет готовую обложку, загружает фото или удаляет оформление. */
   async saveNoteCover(
     id: string,
