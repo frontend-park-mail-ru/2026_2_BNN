@@ -112,12 +112,9 @@ export class NotesPage {
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
     const events = new AbortController();
-    const createTrigger = page.querySelector<HTMLButtonElement>("[data-create-menu-open]")!;
-    const createLabel = createTrigger.querySelector<HTMLElement>("[data-create-menu-label]")!;
-    const createPanel = page.querySelector<HTMLElement>("[data-create-menu]")!;
+    const importButton = page.querySelector<HTMLButtonElement>("[data-import-markdown]")!;
     const markdownInput = page.querySelector<HTMLInputElement>("[data-markdown-file]")!;
     const markdownStatus = page.querySelector<HTMLElement>("[data-markdown-status]")!;
-    const createMenu = mountAnchoredPopover(createPanel, events.signal);
     let importingMarkdown = false;
     const appearance = mountNoteAppearance(mainRegion, events.signal);
     const remoteCursors = createRemoteCursors(
@@ -1478,10 +1475,9 @@ export class NotesPage {
       }
       const startPath = instance.path;
       importingMarkdown = true;
-      createTrigger.disabled = true;
-      createTrigger.setAttribute("aria-busy", "true");
-      createTrigger.setAttribute("aria-label", "Импортируем…");
-      createLabel.textContent = "Импортируем…";
+      importButton.disabled = true;
+      importButton.setAttribute("aria-busy", "true");
+      importButton.setAttribute("aria-label", "Импортируем…");
       markdownStatus.textContent = "Импортируем Markdown…";
       try {
         if (!(await finishEditing())) {
@@ -1508,10 +1504,9 @@ export class NotesPage {
       } finally {
         importingMarkdown = false;
         if (isActive()) {
-          createTrigger.disabled = false;
-          createTrigger.removeAttribute("aria-busy");
-          createTrigger.setAttribute("aria-label", "Новая заметка");
-          createLabel.textContent = "+ Новая заметка";
+          importButton.disabled = false;
+          importButton.removeAttribute("aria-busy");
+          importButton.setAttribute("aria-label", "Импортировать Markdown");
           markdownStatus.textContent = "";
         }
       }
@@ -1674,19 +1669,12 @@ export class NotesPage {
         return;
       }
 
-      if (target.closest("[data-create-menu-open]")) {
-        if (createMenu.isOpen()) createMenu.close(true);
-        else createMenu.open(createTrigger);
-        return;
-      }
       if (target.closest("[data-import-markdown]")) {
-        createMenu.close(true);
         if (!importingMarkdown) markdownInput.click();
         return;
       }
       const newNoteButton = target.closest<HTMLButtonElement>("[data-new-note]");
       if (newNoteButton) {
-        createMenu.close();
         openDraft();
         return;
       }
@@ -1703,11 +1691,6 @@ export class NotesPage {
      */
     function onPageKeyDown(event: KeyboardEvent): void {
       if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
-        return;
-      }
-      if (createMenu.isOpen()) {
-        event.preventDefault();
-        createMenu.close(true);
         return;
       }
       if (sidebarPopover.isOpen()) {

@@ -15,11 +15,16 @@
         <div class="search__results" data-search-results hidden></div>
     </search>
     <div class="header__actions">
-        <button class="header__create header__create-toggle" type="button" data-create-menu-open
-                aria-label="Новая заметка" aria-expanded="false" aria-controls="note-create-menu">
-            <span class="header__create-label" data-create-menu-label>+ Новая заметка</span>
-            <span class="header__create-icon" aria-hidden="true">{{> icon name="plus" size="s"}}</span>
-        </button>
+        <div class="header__create-group">
+            <button class="header__import" type="button" data-import-markdown
+                    aria-label="Импортировать Markdown" data-tooltip="Импортировать Markdown">
+                {{> icon name="markdown"}}
+            </button>
+            <button class="header__create" type="button" data-new-note aria-label="Новая заметка">
+                <span class="header__create-label">+ Новая заметка</span>
+                <span class="header__create-icon" aria-hidden="true">{{> icon name="plus" size="s"}}</span>
+            </button>
+        </div>
         <div class="user-menu">
             <button class="user-menu__avatar" type="button" aria-label="Профиль пользователя" data-profile-open>
                 <img class="user-menu__image" src="{{#if avatarUrl}}{{avatarUrl}}{{else}}/assets/images/avatar-default.svg{{/if}}" alt="">

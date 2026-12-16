@@ -119,9 +119,43 @@
     display: none;
   }
 
-  &__create-toggle:disabled {
-    cursor: wait;
-    opacity: 0.75;
+  &__create-group {
+    display: flex;
+    background: var(--accent-soft);
+    border-radius: 999px;
+
+    .header__create {
+      border-radius: inherit;
+      width: auto;
+      padding-inline: 24px;
+      white-space: nowrap;
+
+      &:hover {
+        background: color-mix(in srgb, var(--accent) 85%, var(--text));
+      }
+    }
+  }
+
+  &__import {
+    display: grid;
+    place-items: center;
+    width: var(--header-control-size);
+    height: var(--header-control-size);
+    padding: 0 0 0 3px;
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--accent);
+    }
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
   }
 
   &__import-status {
@@ -357,7 +391,7 @@
 
   &__panel {
     box-sizing: border-box;
-    width: min(224px, calc(100vw - 56px));
+    width: min(244px, calc(100vw - 56px));
     min-width: 0;
     max-height: 65vh;
     overflow-y: auto;
@@ -379,10 +413,6 @@
       inset-inline-end: 0;
       top: 8px;
     }
-  }
-
-  &__back {
-    margin: 4px 8px;
   }
 
   &__title {
@@ -453,6 +483,12 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px 8px;
+
+  &_footer {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 
 .note-appearance-menu .modal__button {
@@ -1763,11 +1799,11 @@
     isolation: isolate;
     display: grid;
     place-items: center;
-    flex: 0 0 28px;
-    min-height: 28px;
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 50%;
     padding: 0;
     border: 0;
-    border-radius: inherit;
     background: transparent;
     color: var(--light-text);
     font: inherit;
@@ -1777,7 +1813,7 @@
     &::before {
       content: "";
       position: absolute;
-      inset: 2px;
+      inset: 0;
       z-index: -1;
       border-radius: inherit;
       pointer-events: none;
@@ -1813,11 +1849,18 @@
 
     @media (pointer: coarse) {
       flex-basis: 36px;
-      min-height: 36px;
+      height: 36px;
     }
   }
 
   --note-tree-gap: 5px;
+
+  @media (hover: hover) and (pointer: fine) {
+    &__row:not(:hover, :focus-within) &__actions[aria-expanded="false"] {
+      margin-inline-start: -32px;
+      pointer-events: none;
+    }
+  }
 
   &__item + &__item {
     margin-block-start: var(--note-tree-gap);
@@ -1830,7 +1873,7 @@
     align-items: center;
     min-width: 0;
     padding-inline: 4px;
-    border-radius: var(--button-rad);
+    border-radius: 14px;
 
     &::before {
       content: "";
@@ -1862,8 +1905,7 @@
         > .note-tree__actions::before,
         > .note-tree__actions > span,
         > .note-tree__leaf > .icon,
-        > .note-tree__toggle > .icon,
-        > .note-tree__toggle > .note-tree__arrow {
+        > .note-tree__toggle > .icon {
           // Move only the visuals so hovering near an edge keeps a stable hit area.
           translate: 0 var(--note-row-lift, 0px);
           scale: var(--note-row-scale, 1);
@@ -1877,7 +1919,7 @@
     > .card {
       flex: 1;
       min-width: 0;
-      padding: 8px 6px;
+      padding: 10px 6px;
       background: transparent;
     }
 
@@ -1904,8 +1946,8 @@
 
     .icon {
       grid-area: 1 / 1;
-      width: 17px;
-      height: 17px;
+      width: 19px;
+      height: 19px;
     }
 
     svg.icon {
@@ -1930,40 +1972,9 @@
     }
   }
 
-  &__arrow {
-    grid-area: 1 / 1;
-    width: 7px;
-    height: 7px;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: rotate(-45deg);
-    opacity: 0;
-  }
-
-  &__toggle[aria-expanded="true"] &__arrow {
-    transform: rotate(45deg);
-  }
-
-  @media (hover: hover) {
-    &__row:hover &__toggle {
-      .icon {
-        opacity: 0;
-      }
-      .note-tree__arrow {
-        opacity: 1;
-      }
-    }
-  }
-
-  &__toggle[aria-expanded="true"],
-  &__row:active &__toggle,
-  &__row:has(:focus-visible) &__toggle {
-    .icon {
-      opacity: 0;
-    }
-    .note-tree__arrow {
-      opacity: 1;
-    }
+  &__toggle[aria-expanded="true"] > .icon:last-child,
+  &__toggle[aria-expanded="false"] > .icon:first-child {
+    display: none;
   }
 
   &__children {
@@ -2218,7 +2229,7 @@
     gap: 6px;
   }
 
-  .header__create-toggle {
+  .header__create-group .header__create {
     display: grid;
     place-items: center;
     width: var(--header-control-size);
@@ -2233,16 +2244,6 @@
   .header__create-icon {
     display: grid;
     place-items: center;
-  }
-
-  .header__create-toggle[aria-busy="true"] .header__create-icon {
-    svg {
-      display: none;
-    }
-
-    &::after {
-      content: "…";
-    }
   }
 
   .header__drawer {
@@ -3041,14 +3042,14 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin-block-end: 10px;
+  margin: 0 8px 10px;
 }
 
-.note-icon-gallery button {
+.note-appearance-menu .note-icon-gallery button {
   display: grid;
   place-items: center;
   min-width: 0;
-  padding: 8px;
+  padding: 7px 0;
   background-color: #e6eff9;
 }
 

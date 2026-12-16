@@ -14,6 +14,7 @@ export function mountShareMenu(options: {
   const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
   const collaboration = panel.querySelector<HTMLButtonElement>("[data-collaboration-open]")!;
   const label = panel.querySelector<HTMLElement>("[data-collaboration-role-label]")!;
+  const exportLabel = panel.querySelector<HTMLElement>("[data-markdown-label]")!;
   const exportButton = panel.querySelector<HTMLButtonElement>("[data-export-markdown]")!;
   const events = new AbortController();
   const popover = mountAnchoredPopover(panel, events.signal);
@@ -49,13 +50,13 @@ export function mountShareMenu(options: {
 
   async function exportMarkdown(id: string): Promise<void> {
     exportButton.disabled = true;
-    exportButton.textContent = "Скачиваем…";
+    exportLabel.textContent = "Скачиваем…";
     exportButton.setAttribute("aria-busy", "true");
     try {
       await options.onExportMarkdown(id);
     } finally {
       exportButton.disabled = false;
-      exportButton.textContent = "Скачать Markdown";
+      exportLabel.textContent = "Скачать Markdown";
       exportButton.removeAttribute("aria-busy");
     }
   }
