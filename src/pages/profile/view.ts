@@ -11,6 +11,16 @@ import { formatJoined } from "@/pages/profile/date";
  * @param view Целевое представление.
  */
 export function showProfileView(dialog: HTMLElement, view: ProfileView): void {
+  const titles: Record<ProfileView, string> = {
+    loading: "Профиль",
+    menu: "Профиль",
+    password: "Смена пароля",
+    twoFactor: "Подключение 2FA",
+    twoFactorDisable: "Отключение 2FA",
+    avatar: "Настройка аватара",
+    aiAccess: "Токены для ИИ · MCP",
+  };
+  dialog.querySelector<HTMLElement>("#profile-title")!.textContent = titles[view];
   dialog.querySelectorAll<HTMLElement>("[data-profile-view]").forEach((node) => {
     node.hidden = node.dataset.profileView !== view;
   });

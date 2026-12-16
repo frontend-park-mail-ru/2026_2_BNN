@@ -9,6 +9,9 @@
 
   &__title {
     margin: 0;
+    min-width: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     font-size: 22px;
     font-weight: 700;
   }
@@ -469,7 +472,7 @@
     display: none !important;
   }
 
-  &__create {
+  > .profile-form__actions {
     margin-top: 0;
   }
 
@@ -562,9 +565,22 @@
     font-size: 14px;
   }
   &__create {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 0;
     padding: 16px 0;
     border-block: 1px solid var(--button-bg);
     gap: 14px;
+
+    .profile-form__field,
+    .profile-form__error {
+      margin-top: 0;
+    }
+
+    .profile-form__error:empty {
+      display: none;
+    }
   }
   [data-days] {
     background: var(--dark-bg);
@@ -638,11 +654,13 @@
     line-height: 1.55;
   }
   &__badge {
-    display: inline-block;
+    display: block;
+    width: fit-content;
     font-size: 12px;
-    padding: 3px 9px;
+    line-height: 16px;
+    padding: 3px 7px;
     border-radius: 14px;
-    margin-top: 6px;
+    margin: 5px 0 5px -7px;
     background: var(--button-bg);
   }
   [data-state="active"] &__badge {
