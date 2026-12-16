@@ -6,11 +6,42 @@
             {{> notes-main}}
         </main>
     </div>
+    <div id="note-languages" class="language-menu" role="listbox" aria-label="Языки кода" hidden></div>
+    <dialog class="note-action-dialog" data-structure-confirm aria-labelledby="structure-question">
+        <form method="dialog">
+            <h2 class="modal__title" id="structure-question"></h2>
+            <p class="modal__text">Удалённые данные нельзя будет восстановить.</p>
+            <div class="modal__actions">
+                <button class="modal__button modal__button_ghost" value="cancel" autofocus>Отмена</button>
+                <button class="modal__button" value="confirm">Удалить</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="note-action-dialog" data-run-consent aria-labelledby="run-consent-title">
+        <form method="dialog">
+            <h2 class="modal__title" id="run-consent-title">Запустить код?</h2>
+            <p class="modal__text">BNN передаст код этого блока и входные данные сервису OnlineCompiler.io. Убедитесь, что в них нет паролей, ключей и личных данных.</p>
+            <div class="modal__actions">
+                <button class="modal__button modal__button_ghost" value="cancel" autofocus>Отмена</button>
+                <button class="modal__button" value="confirm">Запустить</button>
+            </div>
+        </form>
+    </dialog>
     {{> logout-dialog}}
     {{> delete-dialog}}
     {{> profile-dialog}}
     {{> tags-dialog}}
     {{> collaboration-dialog}}
+    {{> sidebar-note-popover}}
+    {{> share-popover}}
+    <div class="note-action-dialog note-action-dialog_popover" id="note-create-menu"
+         data-create-menu role="group" aria-label="Новая заметка" hidden>
+        <button class="block-menu__item" type="button" data-new-note>Создать пустую заметку</button>
+        <button class="block-menu__item" type="button" data-import-markdown>Импортировать Markdown</button>
+    </div>
+    <input type="file" accept=".md,text/markdown" data-markdown-file hidden>
+    <span class="header__import-status" data-markdown-status role="status"></span>
+    {{> note-access-dialog}}
     <div class="format-bar" data-format-bar hidden>
         <div class="format-bar__types">
             <button class="format-bar__button format-bar__type-toggle" type="button" data-selection-type-toggle aria-label="Тип блока" aria-expanded="false">
@@ -35,8 +66,8 @@
     </div>
     <div class="toast" data-toast hidden>
         <span class="toast__icon toast__icon_ok">{{> icon name="check" size="s"}}</span>
-        <span class="toast__icon toast__icon_error">{{> icon name="close" size="s"}}</span>
-        <span class="toast__text" data-toast-text></span>
+        <span class="toast__icon toast__icon_error">{{> icon name="alert" size="s"}}</span>
+        <span class="toast__text" data-toast-text role="status"></span>
         <button class="toast__close" type="button" aria-label="Закрыть" data-toast-close>
             {{> icon name="close" size="s"}}
         </button>

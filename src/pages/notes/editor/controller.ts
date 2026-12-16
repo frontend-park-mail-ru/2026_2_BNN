@@ -1,3 +1,6 @@
+import { createStructureActions, structureKey } from "./structured";
+import { mountLanguageMenu } from "./language-menu";
+import { mountRuns } from "./code-run/controller";
 import { notesStore } from "@/flux/notes/note-store";
 import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
 import type { BlockType, Note, NoteBlock } from "@/types/note";
@@ -7,8 +10,10 @@ import { createVoiceInputView } from "@/pages/notes/voice-input/view";
 import { createAttachmentInput } from "@/pages/notes/editor/attachment-input";
 import { createBlockMenu } from "@/pages/notes/editor/block-menu";
 import { cutAfterCaret, placeCaret } from "@/pages/notes/editor/caret";
-import { LIST_TYPES, SAVE_STATUS, TITLE_MAX_LENGTH } from "@/pages/notes/editor/constants";
+import { LIST_TYPES, SAVE_STATUS } from "@/pages/notes/editor/constants";
 import { createEditorDocument } from "@/pages/notes/editor/document";
+import { mountImagePreviews } from "@/pages/notes/editor/image-preview";
+import { validateBlockLength, validateTitleLength } from "@/pages/notes/editor/length-validation";
 import {
   fragmentFromClipboard,
   useFormatTags,
@@ -49,6 +54,13 @@ export function createNoteEditor(options: EditorOptions) {
   const selectionTypeMenu = formatBar?.querySelector<HTMLElement>("[data-selection-types]");
   useFormatTags();
   const editorDocument = createEditorDocument(mainRegion, beforeReplace);
+  const structureClick = createStructureActions(
+    page,
+    editorDocument,
+    canEdit,
+    timerSave,
+    options.showToast
+  );
   const { readTitle, insertBlockAfter } = editorDocument;
   const selection = createEditorSelection({
     page,
@@ -150,8 +162,21 @@ export function createNoteEditor(options: EditorOptions) {
   }
 
   /** Планирует автосохранение после изменения в редакторе. */
-  function timerSave(): void {
+  function timerSave(editedField?: HTMLElement): void {
+    const fields = new Set(
+      mainRegion.querySelectorAll<HTMLElement>("[data-note-title], [data-block-text][aria-invalid]")
+    );
+    if (editedField) fields.add(editedField);
+    for (const field of fields) {
+      if (field.matches("[data-note-title]")) {
+        validateTitleLength(field, readTitle());
+        continue;
+      }
+      const block = field.closest<HTMLElement>("[data-block]");
+      if (block) validateBlockLength(field, editorDocument.readBlock(block));
+    }
     autosave.schedule();
+    renderSaveStatus();
   }
 
   /** Планирует создание подзаметки после `/`. */
@@ -245,6 +270,7 @@ export function createNoteEditor(options: EditorOptions) {
       return;
     }
 
+    if (target.closest("[data-structured]")) return structureKey(event);
     if (
       selectionTypeMenu &&
       !selectionTypeMenu.hidden &&
@@ -342,8 +368,11 @@ export function createNoteEditor(options: EditorOptions) {
     if (event.key === "Enter" && !event.shiftKey) {
       if (target.matches("[data-note-title]")) {
         event.preventDefault();
-        const first = mainRegion.querySelector<HTMLElement>("[data-block-text]");
-        if (first) {
+        const first = mainRegion.querySelector<HTMLElement>(
+          "[data-block-text], [data-structured] textarea"
+        );
+        if (first instanceof HTMLTextAreaElement) first.focus();
+        else if (first) {
           placeCaret(first, false);
         }
         return;
@@ -434,17 +463,21 @@ export function createNoteEditor(options: EditorOptions) {
       return;
     }
 
+    if (event instanceof InputEvent && event.isComposing) return;
+
+    const panel = target.closest<HTMLElement>("[data-structured]");
+    if (panel) {
+      if (target.closest("[data-console]")) return;
+      if (panel.querySelector("[data-run]")) runs.syncPanel(panel);
+      if (target.matches("textarea, [data-language]")) {
+        if (target instanceof HTMLTextAreaElement && target.matches(".structured__code")) {
+          target.rows = Math.min(20, Math.max(4, target.value.split("\n").length));
+        }
+        timerSave(panel);
+      }
+      return;
+    }
     if (target.matches("[data-note-title]")) {
-      if (event instanceof InputEvent && event.isComposing) {
-        return;
-      }
-
-      const characters = Array.from(target.textContent ?? "");
-      if (characters.length > TITLE_MAX_LENGTH) {
-        target.textContent = characters.slice(0, TITLE_MAX_LENGTH).join("");
-        placeCaret(target, true);
-      }
-
       showTitleInList(readTitle());
     }
 
@@ -463,18 +496,19 @@ export function createNoteEditor(options: EditorOptions) {
         });
         clearMarked();
       }
-      if (block && target.innerText.trim() === "/") {
+      if (block && target.textContent?.trim() === "/") {
         openBlockMenu(block);
       } else {
         closeBlockMenu();
       }
     }
 
-    if (target.closest("[data-note-title], [data-block-text]")) {
+    const field = target.closest<HTMLElement>("[data-note-title], [data-block-text]");
+    if (field) {
       if (target.textContent === "") {
         target.replaceChildren();
       }
-      timerSave();
+      timerSave(field);
     }
   }
 
@@ -509,7 +543,7 @@ export function createNoteEditor(options: EditorOptions) {
       selection.removeAllRanges();
       selection.addRange(range);
       marker.remove();
-      timerSave();
+      timerSave(target.closest<HTMLElement>("[data-block-text]") ?? undefined);
       return;
     }
 
@@ -570,6 +604,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @returns `true`, если клик относится к редактору.
    */
   function handleClick(target: Element): boolean {
+    if (runs.click(target) || structureClick(target)) return true;
     if (!canEdit()) return false;
     if (target.closest("[data-add-block]")) {
       if (mainRegion.querySelector("[data-block-menu]")) {
@@ -581,8 +616,22 @@ export function createNoteEditor(options: EditorOptions) {
           ? focusedBlock
           : mainRegion.querySelector<HTMLElement>("[data-note-body] > [data-block]");
       if (block) {
-        block.scrollIntoView({ block: "nearest" });
-        openBlockMenu(block, true);
+        // Для высоких таблиц и кода привязываем меню к строке под блоком.
+        let anchor = block;
+        if (block.querySelector("[data-structured]")) {
+          const following = block.nextElementSibling;
+          if (
+            following instanceof HTMLElement &&
+            following.dataset.blockType === "text" &&
+            following.querySelector("[data-block-text]")?.textContent === ""
+          ) {
+            anchor = following;
+          } else {
+            anchor = insertBlockAfter(block, "text")?.closest<HTMLElement>("[data-block]") ?? block;
+          }
+        }
+        anchor.scrollIntoView({ block: "nearest" });
+        openBlockMenu(anchor, true);
       }
       return true;
     }
@@ -664,12 +713,14 @@ export function createNoteEditor(options: EditorOptions) {
   /** Обновляет подпись «Сохраняется…», «Сохранено» или «Не сохранено». */
   function renderSaveStatus(): void {
     const status = notesStore.getState().saveStatus;
+    const hasLengthError = mainRegion.querySelector("[data-length-error]") !== null;
+    const visibleStatus = hasLengthError && status !== "conflict" ? "error" : status;
     const label = mainRegion.querySelector<HTMLElement>("[data-save-status]");
     if (label) {
-      label.textContent = SAVE_STATUS[status];
+      label.textContent = SAVE_STATUS[visibleStatus];
       label.classList.toggle(
         "notebook__save-status_error",
-        status === "error" || status === "conflict"
+        visibleStatus === "error" || visibleStatus === "conflict"
       );
     }
     const reload = mainRegion.querySelector<HTMLButtonElement>("[data-note-reload]");
@@ -686,6 +737,20 @@ export function createNoteEditor(options: EditorOptions) {
 
   const events = new AbortController();
   const signal = events.signal;
+  async function flushChanges(): Promise<boolean> {
+    await attachments.finish();
+    await pendingSubnote;
+    return autosave.flush();
+  }
+  const runs = mountRuns(
+    page,
+    mainRegion,
+    signal,
+    () => noteId,
+    async () => (await flushChanges()) && notesStore.getState().saveStatus !== "conflict"
+  );
+  const languageMenu = mountLanguageMenu(page, mainRegion, signal);
+  mountImagePreviews(mainRegion, signal);
   const unsubscribeRuntime = runtimeConfigStore.subscribe(() => {
     menu.syncAttachmentOptions();
     syncVoiceInput();
@@ -741,13 +806,36 @@ export function createNoteEditor(options: EditorOptions) {
      * @param id Идентификатор заметки.
      */
     set noteId(id: string | undefined) {
+      if (noteId !== id) runs.reset();
       noteId = id;
     },
     handleClick,
+    appendSubnote(): void {
+      if (!canEdit() || pendingSubnote) return;
+      const body = mainRegion.querySelector("[data-note-body]");
+      const last = body?.querySelector<HTMLElement>(":scope > [data-block]:last-child");
+      if (!last) return;
+      const text = last.querySelector<HTMLElement>("[data-block-text]");
+      const slot =
+        last.dataset.blockType === "text" && text?.textContent?.trim() === ""
+          ? last
+          : insertBlockAfter(last, "text")?.closest<HTMLElement>("[data-block]");
+      if (slot) startSubnote(slot);
+    },
     escape,
     resetSelection,
     syncReadOnly() {
-      const readOnly = !canEdit();
+      runs.sync();
+      languageMenu.reposition();
+      const role = getNote(noteId)?.role;
+      const readOnly = role === "viewer";
+      if (readOnly) languageMenu.close();
+      const roleBadge = mainRegion.querySelector<HTMLElement>("[data-note-access-role]");
+      const roleLabel = roleBadge?.querySelector("[data-note-access-role-label]");
+      const roleText =
+        role === "viewer" ? "Только просмотр" : role === "editor" ? "Можно редактировать" : "";
+      if (roleBadge) roleBadge.hidden = !roleText;
+      if (roleLabel && roleLabel.textContent !== roleText) roleLabel.textContent = roleText;
       if (readOnly && !mainRegion.hasAttribute("data-note-readonly")) resetSelection();
       mainRegion.toggleAttribute("data-note-readonly", readOnly);
       for (const field of mainRegion.querySelectorAll<HTMLElement>(
@@ -756,6 +844,11 @@ export function createNoteEditor(options: EditorOptions) {
         const editable = field.hasAttribute("data-note-title") ? "plaintext-only" : "true";
         const mode = readOnly ? "false" : editable;
         if (field.contentEditable !== mode) field.contentEditable = mode;
+      }
+      for (const field of mainRegion.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        "[data-structured] textarea, [data-structured] input"
+      )) {
+        if (field.readOnly !== readOnly) field.readOnly = readOnly;
       }
       for (const checkbox of mainRegion.querySelectorAll<HTMLInputElement>("[data-block-check]")) {
         checkbox.disabled = readOnly;
@@ -812,6 +905,12 @@ export function createNoteEditor(options: EditorOptions) {
       autosave.isSaving() ||
       pendingSubnote !== null ||
       attachments.hasPending(),
+
+    /**
+     * Дожидается загрузки вложений, создания подзаметок
+     * и сохранения изменений перед экспортом.
+     */
+    saveBeforeExport: flushChanges,
 
     /**
      * Останавливает диктовку, дожидается загрузок и сохраняет заметку.

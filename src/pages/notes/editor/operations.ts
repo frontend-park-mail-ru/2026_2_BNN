@@ -1,4 +1,5 @@
 import { api, ApiError } from "@/api";
+import { blockContentBytes, MAX_BLOCK_CONTENT_BYTES } from "@/pages/notes/editor/length-validation";
 import type { BlockContent, Note, NoteBlock } from "@/types/note";
 
 type Block = { id: string; content: BlockContent; version: number | null };
@@ -38,7 +39,12 @@ const positiveVersion = (value: unknown): value is number =>
 
 export function sameContent(a: BlockContent, b: BlockContent): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof BlockContent)[]);
-  return [...keys].every((key) => a[key] === b[key]);
+  return [...keys].every((key) => {
+    if (key === "rows") return JSON.stringify(a.rows) === JSON.stringify(b.rows);
+    if ((key === "text" && a.type === "table") || (key === "language" && a.type === "code"))
+      return (a[key] ?? "") === (b[key] ?? "");
+    return a[key] === b[key];
+  });
 }
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>
@@ -126,12 +132,13 @@ function plan(base: Base, draft: DraftBlock[]): Batch | null {
   const stable = stableOrder(base.blocks, draft);
 
   function add(operation: Operation): boolean {
-    const size = encoder.encode(JSON.stringify(operation)).length;
-    if (
-      "content" in operation &&
-      encoder.encode(JSON.stringify(operation.content)).length > 1_048_576
-    ) {
-      throw new ApiError("Содержимое блока превышает 1 МиБ", 413);
+    let size = encoder.encode(JSON.stringify(operation)).length;
+    if ("content" in operation) {
+      const contentSize = blockContentBytes(operation.content);
+      if (contentSize > MAX_BLOCK_CONTENT_BYTES) {
+        throw new ApiError("Содержимое блока превышает 1 МиБ", 413);
+      }
+      size += contentSize - encoder.encode(JSON.stringify(operation.content)).length;
     }
     if (operations.length === 100 || bytes + size + 1 > 2_090_000) return false;
 

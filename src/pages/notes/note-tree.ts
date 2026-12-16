@@ -1,8 +1,14 @@
+import type { NoteRole } from "@/types/note";
+
 /** Поля заметки, по которым строится дерево. Остальное содержимое списку не нужно. */
 interface NoteTreeSource {
   readonly id: string;
   readonly parentId: string | null;
   readonly title: string;
+  readonly icon: string;
+  readonly iconUrl?: string;
+  readonly iconPresetId?: string;
+  readonly role?: NoteRole | null;
 }
 
 /** Узел дерева для шаблона списка: ссылка, заголовок и вложенные заметки. */
@@ -11,7 +17,11 @@ export interface NoteTreeItem {
   href: string;
   title: string;
   isActive: boolean;
+  isShared: boolean;
   children: NoteTreeItem[];
+  icon: string;
+  iconUrl?: string;
+  iconPresetId?: string;
 }
 
 /** Сколько уровней вложенности можно создать. Корень считается нулевым. */
@@ -66,7 +76,11 @@ export function buildNoteTree(
       href: `${basePath}/${encodeURIComponent(note.id)}`,
       title: note.title || "Без названия",
       isActive: note.id === activeId,
+      isShared: note.role === "viewer" || note.role === "editor",
       children: [],
+      icon: note.icon,
+      iconUrl: note.iconUrl,
+      iconPresetId: note.iconPresetId,
     });
   }
 

@@ -1,0 +1,17 @@
+<div class="console" data-console>
+    <details data-input-panel hidden>
+        <summary>Входные данные</summary>
+        <textarea rows="2" data-stdin aria-label="Входные данные" placeholder="Введите данные до запуска программы" spellcheck="false" autocapitalize="off"></textarea>
+    </details>
+    <div data-terminal hidden>
+        <div class="console__bar">
+            <button type="button" data-fold aria-expanded="true" aria-label="Свернуть вывод">Терминал</button>
+            <span data-state role="status"></span>
+            <button type="button" data-copy-result hidden>Копировать</button>
+            <button type="button" data-close-result aria-label="Закрыть вывод">{{> icon name="close" size="s"}}</button>
+        </div>
+        <p data-stale hidden>Результат относится к предыдущей версии кода.</p>
+        <div data-output tabindex="0" aria-label="Вывод программы"></div>
+        <button type="button" data-recheck hidden>Проверить результат</button>
+    </div>
+</div>

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - import-md-files
 
 jobs:
   BNN-Deploy:

@@ -99,6 +99,8 @@
     width: min(164px, 100%);
     aspect-ratio: 640 / 200;
     background: var(--brand-wordmark) center / contain no-repeat;
+    // Компенсируем росчерк и перо небольшим оптическим смещением.
+    transform: translateX(7%);
   }
 
   &__title {
@@ -457,10 +459,6 @@
 
   .login__logo {
     width: min(128px, 100%);
-  }
-
-  .login__title {
-    font-size: 18px;
   }
 
   .login__tagline,

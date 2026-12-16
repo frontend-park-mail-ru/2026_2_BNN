@@ -1,4 +1,4 @@
-import { ApiError } from "@/api";
+import { api, ApiError } from "@/api";
 import * as authActions from "@/flux/auth/auth-actions";
 import { authStore } from "@/flux/auth/auth-store";
 import type { ReadonlyState } from "@/flux/base-store";
@@ -6,13 +6,16 @@ import type { NoteStateItem as Note } from "@/flux/notes/note-action-types";
 import { getChecklistChanges } from "@/flux/notes/checklist-changes";
 import * as noteActions from "@/flux/notes/note-actions";
 import { notesStore } from "@/flux/notes/note-store";
+import { profileStore } from "@/flux/profile/profile-store";
 import * as tagActions from "@/flux/tags/tag-actions";
 import * as uiActions from "@/flux/ui/ui-actions";
 import { uiStore } from "@/flux/ui/ui-store";
 import { router, navigate, type PageContext } from "@/router";
 import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controller";
+import { mountNoteAppearance } from "@/pages/notes/appearance";
 import { getNotesElements } from "@/pages/notes/elements";
 import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
+import { mountAnchoredPopover } from "@/components/anchored-popover";
 import { buildNotesView, isFavoritesPath, noteIdFor } from "@/pages/notes/view";
 import { getNote } from "@/pages/notes/selectors";
 import { mountNotesList } from "@/pages/notes/list";
@@ -27,7 +30,9 @@ import {
 import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
+import { downloadNotePdf } from "@/pages/notes/pdf-download";
 import { rememberNotePath } from "@/utils/auth-return";
+import { markdownImportError, markdownImportWarning } from "@/pages/notes/markdown-import";
 
 /** Смонтированная страница заметок. Нужна, чтобы отличать устаревший ответ от текущего экрана. */
 interface NotesInstance {
@@ -99,17 +104,32 @@ export class NotesPage {
     let frame = 0;
     let redirecting = false;
     let childToDelete: string | null = null;
+    let sidebarDeleteId: string | null = null;
     let pendingSnapshot: NoteSnapshot | undefined;
+    let isExportingPdf = false;
     let noteSocket: ReturnType<typeof connectNoteSocket> | null = null;
     let socketNoteId: string | undefined;
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
     const events = new AbortController();
+    const createTrigger = page.querySelector<HTMLButtonElement>("[data-create-menu-open]")!;
+    const createLabel = createTrigger.querySelector<HTMLElement>("[data-create-menu-label]")!;
+    const createPanel = page.querySelector<HTMLElement>("[data-create-menu]")!;
+    const markdownInput = page.querySelector<HTMLInputElement>("[data-markdown-file]")!;
+    const markdownStatus = page.querySelector<HTMLElement>("[data-markdown-status]")!;
+    const createMenu = mountAnchoredPopover(createPanel, events.signal);
+    let importingMarkdown = false;
+    const appearance = mountNoteAppearance(mainRegion, events.signal);
     const remoteCursors = createRemoteCursors(
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
     );
-    mountMobileSidebar(page, events.signal);
+    const closeMobileSidebar = mountMobileSidebar(page, events.signal);
+    const sidebarActions = page.querySelector<HTMLElement>("[data-sidebar-note-popover]")!;
+    const sidebarPopover = mountAnchoredPopover(sidebarActions, events.signal);
+    const accessDialog = page.querySelector<HTMLDialogElement>("[data-note-access-dialog]")!;
+    let displayedAccessError: string | undefined;
+    let sidebarTarget: { id: string; href: string; button: HTMLElement } | undefined;
 
     const pathObserver = new ResizeObserver(syncBreadcrumbWidth);
 
@@ -136,12 +156,16 @@ export class NotesPage {
       const source = compactEditor.matches ? actions : panel;
       const destination = compactEditor.matches ? panel : actions;
       const before = compactEditor.matches ? null : menu;
-      for (const action of source.querySelectorAll(
-        ":scope > .icon-button, :scope > [data-share-menu]"
-      )) {
+      for (const action of source.querySelectorAll(":scope > .icon-button")) {
         destination.insertBefore(action, before);
       }
+      const favorite = destination.querySelector("[data-note-favorite]");
+      const appearanceButton = compactEditor.matches
+        ? panel.querySelector("[data-appearance-mobile]")
+        : actions.querySelector("[data-note-appearance-menu]");
+      if (favorite && appearanceButton) favorite.after(appearanceButton);
       setNoteMenu(false);
+      appearance.close();
     }
 
     compactEditor.addEventListener("change", syncEditorActions, { signal: events.signal });
@@ -157,6 +181,11 @@ export class NotesPage {
           content.scrollTop + content.clientHeight < content.scrollHeight - 1
         );
       }
+      const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+      const toTop = mainRegion.querySelector<HTMLButtonElement>("[data-note-scroll-top]");
+      if (content && toTop) {
+        toTop.hidden = content.scrollTop < Math.max(320, content.clientHeight * 0.75);
+      }
     }
 
     const scrollObserver = new ResizeObserver(syncScrollHints);
@@ -164,6 +193,17 @@ export class NotesPage {
       "scroll",
       (event) => {
         if (event.target instanceof Element && event.target.matches(".scroll-area > *"))
+          syncScrollHints();
+      },
+      { capture: true, signal: events.signal }
+    );
+    mainRegion.addEventListener(
+      "toggle",
+      (event) => {
+        if (
+          event.target instanceof HTMLDetailsElement &&
+          event.target.matches("[data-appearance-colors]")
+        )
           syncScrollHints();
       },
       { capture: true, signal: events.signal }
@@ -192,7 +232,11 @@ export class NotesPage {
     observeBreadcrumbs();
     const list = mountNotesList({
       region: listRegion,
-      onRender: observeScrollAreas,
+      onRender: () => {
+        sidebarPopover.close();
+        shareMenu.syncRole();
+        observeScrollAreas();
+      },
       get context() {
         return context;
       },
@@ -232,20 +276,21 @@ export class NotesPage {
         list.replaceDraft(id);
       },
     });
-    const shareMenu = mountShareMenu({
-      page,
-      getNoteId: () => editor.noteId,
-      getTitle: () => mainRegion.querySelector<HTMLElement>("[data-note-title]")?.textContent ?? "",
-      showToast,
-    });
-    const canManageCollaboration = () => getNote(editor.noteId)?.role === "owner";
+    const canManageCollaboration = (id: string) => getNote(id)?.role === "owner";
     const collaboration = mountCollaborationDialog({
       canManage: canManageCollaboration,
       page,
-      getNoteId: () => editor.noteId,
       isActive,
       showToast,
       onUnauthorized: goToLogin,
+    });
+    const shareMenu = mountShareMenu({
+      page,
+      getRole: (id) => getNote(id)?.role,
+      onCollaborate: (id) => collaboration?.open(id),
+      onExportMarkdown: downloadMarkdown,
+      onExportPdf: (id, title) => void handlePdfExport(id, title),
+      showToast,
     });
     const destroyProfile = mountProfile(page, {
       onUnauthorized: goToLogin,
@@ -264,6 +309,43 @@ export class NotesPage {
       const saved = await editor.beforeLeave();
       if (saved) applyPendingSnapshot(getNote(editor.noteId), true);
       return saved;
+    }
+
+    async function downloadMarkdown(id: string): Promise<void> {
+      try {
+        if (id === editor.noteId && getNote(id)?.role !== "viewer" && !(await finishEditing())) {
+          if (isActive()) showToast("Не удалось сохранить правки. Скачивание не начато.", true);
+          return;
+        }
+        if (!isActive()) return;
+        const file = await api.exportMarkdown(id, events.signal);
+        if (!isActive()) return;
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `note-${id}.md`;
+        document.body.append(link);
+        try {
+          link.click();
+        } finally {
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        const status = error instanceof ApiError ? error.status : undefined;
+        if (status === 401) {
+          void goToLogin();
+          return;
+        }
+        const message =
+          status === 403 || status === 404
+            ? "Заметка недоступна."
+            : status === 422
+              ? "Содержимое заметки не удалось преобразовать в Markdown."
+              : "Не удалось скачать заметку. Попробуйте ещё раз.";
+        showToast(message, true);
+      }
     }
     const instance: NotesInstance = {
       path: context.path,
@@ -300,6 +382,9 @@ export class NotesPage {
           return false;
 
         shareMenu.close();
+        accessDialog.close();
+        displayedAccessError = undefined;
+        sidebarPopover.close();
         collaboration?.close();
         closeNoteSocket();
         context = next;
@@ -335,8 +420,9 @@ export class NotesPage {
           nav.innerHTML = Handlebars.partials["note-path"](view);
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
+          appearance.sync(getNote(editor.noteId));
           syncFavoriteButton();
-          syncCollaborationButton();
+          shareMenu.syncRole();
           syncSubnoteAccess();
           editor.syncReadOnly();
           observeBreadcrumbs();
@@ -368,6 +454,7 @@ export class NotesPage {
         unsubscribeNotes();
         unsubscribeAuth();
         unsubscribeUi();
+        unsubscribeProfileToast();
         list.destroy();
         searchView.destroy();
         tagPicker.destroy();
@@ -439,7 +526,7 @@ export class NotesPage {
         !tagPicker.isBusy() &&
         !page.querySelector(".modal:not([hidden]), dialog[open]") &&
         !mainRegion.querySelector(
-          '[data-note-title]:focus, [data-block-text]:focus, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
+          '[data-note-title]:focus, [data-block-text]:focus, [data-structured]:focus-within, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
         ) &&
         !(selection && !selection.isCollapsed && mainRegion.contains(selection.anchorNode))
       );
@@ -502,23 +589,37 @@ export class NotesPage {
       }
     }
 
-    function closeUnavailableNote(id: string, message: string): void {
-      redirecting = true;
+    function showUnavailableNote(id: string, reason: "forbidden" | "missing"): void {
       closeNoteSocket();
+      shareMenu.close();
       collaboration?.close();
       closeDeleteDialog();
       tagPicker.close();
-      editor.resetSelection();
+      editor.escape();
       editor.clearSave();
       mainRegion.replaceChildren();
-      noteActions.forgetNote(id);
-      pendingToast = message;
-      history.replaceState(
-        null,
-        "",
-        isFavoritesPath(context.path) ? "/notes/favorites" : "/notes/all"
-      );
-      void router();
+      editorRendered = false;
+      mainKey = "";
+      noteActions.forgetNote(id, reason);
+      syncPage();
+    }
+
+    function syncAccessDialog(id: string | undefined, reason: string | null | undefined): void {
+      if (!id || (reason !== "forbidden" && reason !== "missing")) {
+        accessDialog.close();
+        displayedAccessError = undefined;
+        return;
+      }
+      const key = `${id}:${reason}`;
+      if (displayedAccessError === key) return;
+      displayedAccessError = key;
+      accessDialog.querySelector("[data-note-access-title]")!.textContent =
+        reason === "forbidden" ? "Нет доступа к заметке" : "Заметка недоступна";
+      accessDialog.querySelector("#note-access-help")!.textContent =
+        reason === "forbidden"
+          ? "Проверьте, под каким аккаунтом вы вошли. Попросите владельца проверить вашу роль или выдать доступ по логину."
+          : "Проверьте ссылку. Если заметка существует, попросите владельца проверить вашу роль или выдать вам доступ.";
+      if (!accessDialog.open) accessDialog.showModal();
     }
 
     function queueSnapshot(value: unknown): void {
@@ -581,11 +682,14 @@ export class NotesPage {
           }
 
           if (message.type === "access_revoked" || message.type === "note_deleted") {
-            if (message.type === "note_deleted" && instance.deleting && !childToDelete) return;
-            closeUnavailableNote(
-              id,
-              message.type === "note_deleted" ? "Заметка удалена" : "Доступ к заметке отозван"
-            );
+            if (
+              message.type === "note_deleted" &&
+              instance.deleting &&
+              !childToDelete &&
+              (!sidebarDeleteId || sidebarDeleteId === editor.noteId)
+            )
+              return;
+            showUnavailableNote(id, message.type === "note_deleted" ? "missing" : "forbidden");
             return;
           }
 
@@ -663,25 +767,9 @@ export class NotesPage {
             return;
           }
 
-          closeUnavailableNote(id, "Заметка удалена или доступ к ней закрыт");
+          showUnavailableNote(id, status === 403 ? "forbidden" : "missing");
         },
       });
-    }
-
-    function syncCollaborationButton(): void {
-      const button = mainRegion.querySelector<HTMLButtonElement>("[data-collaboration-open]");
-      if (button) button.hidden = !canManageCollaboration();
-      const label = mainRegion.querySelector<HTMLElement>("[data-collaboration-role-label]");
-      if (!label) return;
-      const role = getNote(editor.noteId)?.role;
-      const text =
-        role === "editor"
-          ? "Доступ на редактирование"
-          : role === "viewer"
-            ? "Доступ на просмотр"
-            : "";
-      if (label.textContent !== text) label.textContent = text;
-      label.hidden = !text;
     }
 
     function syncSubnoteAccess(): void {
@@ -737,8 +825,7 @@ export class NotesPage {
      * Переключает избранное у открытой заметки.
      * Если список избранного не загрузился, сначала повторяет его загрузку.
      */
-    async function toggleOpenedFavorite(): Promise<void> {
-      const id = editor.noteId;
+    async function toggleFavorite(id: string | undefined): Promise<void> {
       if (!id || id === "new") return;
       if (notesStore.getState().favoritesStatus === "error") {
         await noteActions.loadFavorites();
@@ -749,8 +836,7 @@ export class NotesPage {
       try {
         await noteActions.toggleFavorite(id);
       } catch {
-        if (isActive() && editor.noteId === id)
-          showToast("Не удалось изменить отметку избранного", true);
+        if (isActive()) showToast("Не удалось изменить отметку избранного", true);
       }
     }
 
@@ -863,13 +949,6 @@ export class NotesPage {
       applyPendingSnapshot(getNote(id));
       const note = getNote(id);
       const load = id ? state.noteLoads[id] : undefined;
-      if (load?.error === "missing" && !instance.deleting) {
-        redirecting = true;
-        history.replaceState(null, "", "/notes");
-        void router();
-        return;
-      }
-
       if (!editorRendered) {
         const key = mainRenderKey(id);
         if (key !== mainKey) {
@@ -882,9 +961,11 @@ export class NotesPage {
           focusPendingTitle();
         }
       }
+      syncAccessDialog(id, load?.error);
 
+      appearance.sync(note);
       syncFavoriteButton();
-      syncCollaborationButton();
+      shareMenu.syncRole();
       syncSubnoteAccess();
       editor.syncReadOnly();
       if (getNote(id)?.role === "viewer") tagPicker.close();
@@ -949,8 +1030,16 @@ export class NotesPage {
       toast.classList.toggle("toast_error", state?.isError ?? false);
     }
 
+    const profileToastSlot = page.querySelector<HTMLElement>("[data-profile-toast-slot]");
+    const unsubscribeProfileToast = profileStore.subscribe(() => {
+      const container = profileStore.getState().open ? (profileToastSlot ?? page) : page;
+      if (toast.parentElement !== container) container.append(toast);
+    });
     const unsubscribeUi = uiStore.subscribe(renderUi);
     page.addEventListener("click", onPageClick, { signal: events.signal });
+    markdownInput.addEventListener("change", () => void importMarkdown(), {
+      signal: events.signal,
+    });
     page.addEventListener("focusout", schedulePage, { signal: events.signal });
     document.addEventListener("selectionchange", scheduleCursor, { signal: events.signal });
     mainRegion.addEventListener("input", scheduleCursor, { signal: events.signal });
@@ -1058,13 +1147,17 @@ export class NotesPage {
     /**
      * Показывает подтверждение удаления заметки.
      */
-    function openDeleteDialog(childId: string | null = null): void {
+    function openDeleteDialog(
+      childId: string | null = null,
+      sidebarId: string | null = null
+    ): void {
       if (instance.deleting) return;
 
       childToDelete = childId;
+      sidebarDeleteId = sidebarId;
       setNoteMenu(false);
 
-      const targetId = childId ?? instance.noteId;
+      const targetId = sidebarId ?? childId ?? instance.noteId;
       const note = notesStore.getState().notes.find((item) => item.id === targetId);
       const title = note?.title || "Без названия";
 
@@ -1090,6 +1183,7 @@ export class NotesPage {
 
       deleteDialog.hidden = true;
       childToDelete = null;
+      sidebarDeleteId = null;
     }
 
     /**
@@ -1105,6 +1199,77 @@ export class NotesPage {
       deleteDialog
         .querySelector("[data-delete]")
         ?.classList.toggle("modal__button_loading", deleting);
+    }
+
+    function openSidebarActions(button: HTMLElement): void {
+      if (shareMenu.isAnchor(button)) {
+        shareMenu.close(true);
+        return;
+      }
+      if (sidebarPopover.isAnchor(button)) {
+        sidebarPopover.close(true);
+        return;
+      }
+      const id = button.dataset.sidebarNoteActions;
+      const href = button.dataset.noteHref;
+      const note = getNote(id);
+      if (!id || !href || !note || id === "new") return;
+      sidebarTarget = { id, href, button };
+      sidebarActions.querySelector("[data-sidebar-note-title]")!.textContent =
+        note.title || "Без названия";
+      const { favoriteIds, favoritesStatus, pendingFavoriteIds } = notesStore.getState();
+      sidebarActions.querySelector("[data-sidebar-favorite-label]")!.textContent =
+        favoriteIds.includes(id) ? "Убрать из избранного" : "Добавить в избранное";
+      sidebarActions.querySelector<HTMLButtonElement>(
+        '[data-sidebar-action="favorite"]'
+      )!.disabled = favoritesStatus === "loading" || pendingFavoriteIds.includes(id);
+      sidebarActions.querySelector<HTMLButtonElement>('[data-sidebar-action="subnote"]')!.disabled =
+        note.role === "viewer";
+      sidebarActions.querySelector<HTMLButtonElement>('[data-sidebar-action="delete"]')!.disabled =
+        note.role === "viewer" || note.role === "editor";
+      sidebarPopover.open(button);
+    }
+
+    async function appendSidebarSubnote(id: string, href: string): Promise<void> {
+      closeMobileSidebar();
+      if (editor.noteId !== id) await navigate(href);
+      if (!isActive() || editor.noteId !== id) return;
+      if (!getNote(id)?.isLoaded) await noteActions.loadNote(id);
+      if (!isActive() || editor.noteId !== id || !getNote(id)?.isLoaded) return;
+      syncPage();
+      editor.appendSubnote();
+    }
+
+    function runSidebarAction(action: string): void {
+      if (!sidebarTarget) return;
+      const { id, href, button } = sidebarTarget;
+      const note = getNote(id);
+      sidebarPopover.close(true);
+      sidebarTarget = undefined;
+      if (!note) return;
+      switch (action) {
+        case "subnote":
+          if (note.role !== "viewer") {
+            void appendSidebarSubnote(id, href).catch(() => {
+              if (isActive()) showToast("Не удалось открыть родительскую заметку", true);
+            });
+          }
+          break;
+        case "favorite":
+          void toggleFavorite(id);
+          break;
+        case "share":
+          shareMenu.open(button, id, note.title || "Без названия");
+          break;
+        case "delete": {
+          if (note.role === "editor" || note.role === "viewer") return;
+          const isLinkedChild = Array.from(
+            mainRegion.querySelectorAll<HTMLElement>("[data-child-note-id]")
+          ).some((link) => link.dataset.childNoteId === id);
+          openDeleteDialog(isLinkedChild ? id : null, id);
+          break;
+        }
+      }
     }
 
     /**
@@ -1124,11 +1289,15 @@ export class NotesPage {
      * Удаляет открытую заметку и возвращает к списку.
      */
     async function deleteNote(): Promise<void> {
-      if (instance.deleting || getNote(editor.noteId)?.role === "viewer") {
+      const childId = childToDelete;
+      const id = sidebarDeleteId ?? childId ?? instance.noteId;
+      const parentId = getNote(id)?.parentId;
+      if (instance.deleting || (!childId && !sidebarDeleteId && getNote(id)?.role === "viewer")) {
         return;
       }
       setDeleting(true);
-      if (!(await finishEditing())) {
+      const backgroundDelete = !!sidebarDeleteId && id !== instance.noteId && !childId;
+      if (!backgroundDelete && !(await finishEditing())) {
         setDeleting(false);
         showDeleteError("Не удалось сохранить последние изменения. Повторите попытку.");
         return;
@@ -1137,8 +1306,6 @@ export class NotesPage {
         return;
       }
 
-      const childId = childToDelete;
-      const id = childId ?? instance.noteId;
       const index = notesStore.getState().notes.findIndex((note) => note.id === id);
       try {
         if (id && id !== "new") {
@@ -1159,6 +1326,24 @@ export class NotesPage {
           );
           return;
         }
+      }
+
+      if (backgroundDelete) {
+        let linkRemoved = true;
+        if (parentId && id && parentId !== editor.noteId) {
+          try {
+            await noteActions.removeSubnoteLink(parentId, id);
+          } catch {
+            linkRemoved = false;
+          }
+        }
+        if (!isActive()) return;
+        setDeleting(false);
+        closeDeleteDialog();
+        if (linkRemoved) showToast("Заметка удалена");
+        else
+          showToast("Подзаметка удалена, но ссылку в родительской заметке не удалось убрать", true);
+        return;
       }
 
       if (childId) {
@@ -1220,6 +1405,53 @@ export class NotesPage {
       uiActions.hideToast();
     }
 
+    /** Сохраняет изменения заметки, запрашивает PDF и запускает скачивание. */
+    async function handlePdfExport(id: string, title: string): Promise<void> {
+      setNoteMenu(false);
+
+      if (isExportingPdf) {
+        showToast("PDF уже формируется");
+        return;
+      }
+
+      isExportingPdf = true;
+
+      try {
+        showToast("Подготавливаем PDF…");
+
+        if (id === editor.noteId) {
+          await tagPicker.finish();
+
+          if (!isActive() || editor.noteId !== id) return;
+
+          const saved = await editor.saveBeforeExport();
+
+          if (!isActive() || editor.noteId !== id) return;
+
+          if (!saved) {
+            showToast("Не удалось сохранить заметку перед экспортом", true);
+            return;
+          }
+        }
+
+        const pdf = await api.exportNotePdf(id, events.signal);
+
+        if (!isActive()) return;
+
+        downloadNotePdf(pdf, title);
+        showToast("Скачивание PDF началось");
+      } catch (error) {
+        if (!isActive() || events.signal.aborted) return;
+
+        const message =
+          error instanceof ApiError ? error.message : "Не удалось экспортировать заметку в PDF";
+
+        showToast(message, true);
+      } finally {
+        isExportingPdf = false;
+      }
+    }
+
     /**
      * Открывает пустую заметку с локальным id `new`.
      */
@@ -1230,6 +1462,59 @@ export class NotesPage {
       }
       pendingFocusNoteId = "new";
       void navigate("/notes/" + "new");
+    }
+
+    async function importMarkdown(): Promise<void> {
+      const file = markdownInput.files?.[0];
+      markdownInput.value = "";
+      if (!file || importingMarkdown) return;
+      if (!/\.md$/i.test(file.name)) {
+        showToast(markdownImportError(415), true);
+        return;
+      }
+      if (file.size > 1024 * 1024) {
+        showToast(markdownImportError(413), true);
+        return;
+      }
+      const startPath = instance.path;
+      importingMarkdown = true;
+      createTrigger.disabled = true;
+      createTrigger.setAttribute("aria-busy", "true");
+      createTrigger.setAttribute("aria-label", "Импортируем…");
+      createLabel.textContent = "Импортируем…";
+      markdownStatus.textContent = "Импортируем Markdown…";
+      try {
+        if (!(await finishEditing())) {
+          if (isActive()) showToast("Не удалось сохранить текущую заметку. Импорт не начат.", true);
+          return;
+        }
+        if (!isActive() || instance.path !== startPath) return;
+        const { id, warnings } = await api.importMarkdown(file, events.signal);
+        if (!isActive()) return;
+        void noteActions.loadNotes({ retry: true });
+        if (instance.path !== startPath) return;
+        const path = `/notes/${id}`;
+        await navigate(path);
+        if (window.location.pathname === path && warnings.length) {
+          uiActions.showToast(markdownImportWarning(warnings), false, 12_000);
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        if (error instanceof ApiError && error.status === 401) {
+          void goToLogin();
+          return;
+        }
+        showToast(markdownImportError(error instanceof ApiError ? error.status : undefined), true);
+      } finally {
+        importingMarkdown = false;
+        if (isActive()) {
+          createTrigger.disabled = false;
+          createTrigger.removeAttribute("aria-busy");
+          createTrigger.setAttribute("aria-label", "Новая заметка");
+          createLabel.textContent = "+ Новая заметка";
+          markdownStatus.textContent = "";
+        }
+      }
     }
 
     /**
@@ -1255,6 +1540,24 @@ export class NotesPage {
       const target = event.target;
 
       if (!(target instanceof Element)) {
+        return;
+      }
+
+      if (appearance.handleClick(target)) {
+        setNoteMenu(false);
+        shareMenu.close();
+        return;
+      }
+
+      const rowActions = target.closest<HTMLElement>("[data-sidebar-note-actions]");
+      if (rowActions) {
+        openSidebarActions(rowActions);
+        return;
+      }
+
+      if (sidebarActions.contains(target)) {
+        const action = target.closest<HTMLElement>("[data-sidebar-action]")?.dataset.sidebarAction;
+        if (action) runSidebarAction(action);
         return;
       }
 
@@ -1287,11 +1590,29 @@ export class NotesPage {
       }
 
       if (target.closest("[data-note-favorite]")) {
-        void toggleOpenedFavorite();
+        void toggleFavorite(editor.noteId);
         return;
       }
 
-      if (target.closest("[data-note-menu-toggle]")) {
+      const shareButton = target.closest<HTMLElement>("[data-share-open]");
+      if (shareButton) {
+        const anchor = shareButton.closest("[data-note-menu-panel]")
+          ? (mainRegion.querySelector<HTMLElement>("[data-note-menu-toggle]") ?? shareButton)
+          : shareButton;
+        shareMenu.open(
+          anchor,
+          editor.noteId,
+          mainRegion.querySelector("[data-note-title]")?.textContent?.trim() || "Без названия"
+        );
+        return;
+      }
+
+      const noteMenuToggle = target.closest<HTMLElement>("[data-note-menu-toggle]");
+      if (noteMenuToggle) {
+        if (shareMenu.isAnchor(noteMenuToggle)) {
+          shareMenu.close(true);
+          return;
+        }
         const panel = mainRegion.querySelector<HTMLElement>("[data-note-menu-panel]");
         setNoteMenu(panel?.hidden === true);
         return;
@@ -1318,7 +1639,28 @@ export class NotesPage {
       }
 
       if (target.closest("[data-retry]")) {
+        if (accessDialog.contains(target)) {
+          accessDialog.close();
+          displayedAccessError = undefined;
+        }
         retryLoad();
+        return;
+      }
+
+      if (target === accessDialog || target.closest("[data-note-access-close]")) {
+        accessDialog.close();
+        return;
+      }
+
+      if (target.closest("[data-note-scroll-top]")) {
+        const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
+        content?.focus({ preventScroll: true });
+        content?.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
         return;
       }
 
@@ -1332,8 +1674,19 @@ export class NotesPage {
         return;
       }
 
+      if (target.closest("[data-create-menu-open]")) {
+        if (createMenu.isOpen()) createMenu.close(true);
+        else createMenu.open(createTrigger);
+        return;
+      }
+      if (target.closest("[data-import-markdown]")) {
+        createMenu.close(true);
+        if (!importingMarkdown) markdownInput.click();
+        return;
+      }
       const newNoteButton = target.closest<HTMLButtonElement>("[data-new-note]");
       if (newNoteButton) {
+        createMenu.close();
         openDraft();
         return;
       }
@@ -1349,7 +1702,27 @@ export class NotesPage {
      * останавливает голосовой ввод.
      */
     function onPageKeyDown(event: KeyboardEvent): void {
-      if (event.key !== "Escape" || event.defaultPrevented) {
+      if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
+        return;
+      }
+      if (createMenu.isOpen()) {
+        event.preventDefault();
+        createMenu.close(true);
+        return;
+      }
+      if (sidebarPopover.isOpen()) {
+        event.preventDefault();
+        sidebarPopover.close(true);
+        return;
+      }
+      if (shareMenu.isOpen()) {
+        event.preventDefault();
+        shareMenu.close(true);
+        return;
+      }
+
+      if (appearance.close(true)) {
+        event.preventDefault();
         return;
       }
 

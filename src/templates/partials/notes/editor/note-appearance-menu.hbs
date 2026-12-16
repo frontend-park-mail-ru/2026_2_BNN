@@ -1,0 +1,136 @@
+<div class="note-appearance-menu" data-note-appearance-menu hidden>
+  <button
+    class="icon-button"
+    type="button"
+    aria-label="Оформление заметки"
+    aria-expanded="false"
+    aria-controls="note-appearance-panel"
+    data-tooltip="Оформление заметки"
+    data-appearance-toggle
+  >
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m9 14 8.5-9a2 2 0 0 1 2.8 2.8L11 16"/>
+      <path d="M11 16a3 3 0 0 1-3 3H4l1-1.2c.6-.7.8-1.3.8-2.1a2.6 2.6 0 0 1 5.2.3Z"/>
+    </svg>
+  </button>
+  <div class="note-menu__panel note-appearance-menu__panel"
+       id="note-appearance-panel" data-appearance-panel hidden>
+    <div data-appearance-screen="main">
+      <button class="block-menu__item" type="button" data-appearance-open="icon">
+        Иконка заметки
+      </button>
+      <button class="block-menu__item" type="button" data-appearance-open="cover">
+        Шапка заметки
+      </button>
+    </div>
+    <div data-appearance-screen="icon" hidden>
+      <p class="note-appearance-menu__title">Иконка заметки</p>
+      <div class="note-icon-gallery" aria-label="Готовые иконки">
+        {{#each iconPresets}}
+          <button type="button" class="modal__button modal__button_ghost" data-icon-preset="{{id}}" aria-label="{{label}}" data-tooltip="{{label}}">
+            <img class="icon" src="{{src}}" alt="">
+          </button>
+        {{/each}}
+      </div>
+      <div class="note-color-field">
+        <span id="note-icon-color-label">Фон иконки</span>
+        <details class="note-color-picker" data-appearance-colors>
+          <summary class="modal__button modal__button_ghost" aria-labelledby="note-icon-color-label note-icon-color-value">
+            <span id="note-icon-color-value" data-color-label>Голубой</span>
+            <span class="note-color-picker__arrow" aria-hidden="true"></span>
+          </summary>
+          <input type="hidden" data-icon-color value="{{appearanceColors.[0].color}}">
+          <div class="scroll-area scroll-area_tags note-color-picker__depth">
+            <div class="note-color-picker__options">
+              {{#each appearanceColors}}
+                <button class="block-menu__item" type="button" data-color-option="{{color}}"
+                        data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                  {{label}}
+                </button>
+              {{/each}}
+            </div>
+          </div>
+        </details>
+      </div>
+      <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-icon-file hidden>
+      <div class="note-cover-actions">
+        <button class="modal__button" type="button" data-icon-choose>Загрузить фото</button>
+        <button class="modal__button modal__button_ghost" type="button" data-icon-remove hidden>Убрать иконку</button>
+      </div>
+      <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
+    </div>
+    <div data-appearance-screen="cover" hidden>
+      <p class="note-appearance-menu__title">Шапка заметки</p>
+      <div class="note-color-field">
+        <span id="note-cover-color-label">Цвет шапки</span>
+        <details class="note-color-picker" data-appearance-colors>
+          <summary class="modal__button modal__button_ghost" aria-labelledby="note-cover-color-label note-cover-color-value">
+            <span id="note-cover-color-value" data-color-label>Голубой</span>
+            <span class="note-color-picker__arrow" aria-hidden="true"></span>
+          </summary>
+          <input type="hidden" data-cover-color value="{{appearanceColors.[0].color}}">
+          <div class="scroll-area scroll-area_tags note-color-picker__depth">
+            <div class="note-color-picker__options">
+              {{#each appearanceColors}}
+                <button class="block-menu__item" type="button" data-color-option="{{color}}"
+                        data-tag-color="{{color}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                  {{label}}
+                </button>
+              {{/each}}
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="scroll-area scroll-area_tags note-cover-gallery-frame">
+      <ul class="note-cover-gallery" aria-label="Готовые обложки">
+        {{#each coverPresets}}
+          <li>
+            <button type="button" data-cover-preset="{{id}}">
+              <img src="{{src}}" alt="" width="1500" height="300" loading="lazy">
+              <span>{{label}}</span>
+            </button>
+          </li>
+        {{/each}}
+      </ul>
+      </div>
+      <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-cover-file hidden>
+      <div class="note-cover-actions">
+        <button class="modal__button" type="button" data-cover-choose>Загрузить фото</button>
+        <button class="modal__button modal__button_ghost" type="button" data-cover-remove hidden>Убрать шапку</button>
+      </div>
+      <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
+    </div>
+    <div data-appearance-screen="crop" hidden>
+      <p class="note-appearance-menu__title">Предпросмотр шапки</p>
+      <canvas class="avatar-crop__canvas" width="360" height="360" tabindex="0"
+              aria-label="Предпросмотр обрезки" aria-describedby="note-cover-crop-help"
+              data-cover-canvas></canvas>
+      <p class="note-appearance-menu__status" id="note-cover-crop-help">
+        Переместите рамку мышью или стрелками. Потяните за правый край, чтобы изменить размер.
+      </p>
+      <div class="note-cover-actions">
+        <button class="modal__button modal__button_ghost" type="button" data-crop-back>Назад</button>
+        <button class="modal__button" type="button" data-cover-apply>Применить</button>
+      </div>
+    </div>
+    <div data-appearance-screen="icon-crop" hidden>
+      <p class="note-appearance-menu__title">Обрезать иконку</p>
+      <p class="avatar-crop__hint" id="note-icon-crop-help">Переместите рамку мышью или стрелками. Потяните за край, чтобы изменить размер.</p>
+      <canvas class="avatar-crop__canvas" data-note-icon-crop width="360" height="360" tabindex="0"
+              aria-label="Область иконки" aria-describedby="note-icon-crop-help"></canvas>
+      <div class="note-cover-actions">
+        <button class="modal__button modal__button_ghost" type="button" data-crop-back>Назад</button>
+        <button class="modal__button" type="button" data-cover-apply>Применить</button>
+      </div>
+    </div>
+    <p class="note-appearance-menu__status" role="status" data-cover-status hidden></p>
+  </div>
+  <dialog class="note-action-dialog" data-appearance-remove-dialog aria-labelledby="appearance-remove-title">
+    <h2 class="modal__title" id="appearance-remove-title"></h2>
+    <div class="modal__actions">
+      <button class="modal__button modal__button_ghost" type="button" data-appearance-remove-cancel autofocus>Отмена</button>
+      <button class="modal__button modal__button_danger" type="button" data-appearance-remove-confirm>Убрать</button>
+    </div>
+  </dialog>
+</div>

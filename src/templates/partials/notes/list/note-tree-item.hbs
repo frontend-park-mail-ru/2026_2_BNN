@@ -8,13 +8,41 @@
                 aria-expanded="true"
                 aria-label="Свернуть вложенные заметки"
             >
-                {{> icon name="file"}}<span class="note-tree__arrow" aria-hidden="true"></span>
+                {{#if iconUrl}}
+                    <img
+                        class="icon note-tree__emoji note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
+                        src="{{iconUrl}}"
+                        alt=""
+                    >
+                {{else if icon}}
+                    <span class="icon note-tree__emoji" aria-hidden="true">{{icon}}</span>
+                {{else}}
+                    {{> icon name="file"}}
+                {{/if}}
+                <span class="note-tree__arrow" aria-hidden="true"></span>
             </button>
         {{else}}
-            <span class="note-tree__leaf" aria-hidden="true">{{> icon name="file"}}</span>
+            <span class="note-tree__leaf" aria-hidden="true">
+                {{#if iconUrl}}
+                    <img
+                        class="icon note-tree__emoji note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
+                        src="{{iconUrl}}"
+                        alt=""
+                    >
+                {{else if icon}}
+                    <span class="icon note-tree__emoji">{{icon}}</span>
+                {{else}}
+                    {{#if isShared}}{{> icon name="shared-file"}}{{else}}{{> icon name="file"}}{{/if}}
+                {{/if}}
+            </span>
         {{/if}}
 
         {{> notecard}}
+        <button class="note-tree__actions" type="button" aria-label="Действия с заметкой «{{title}}»"
+                aria-controls="sidebar-note-popover" aria-expanded="false"
+                data-sidebar-note-actions="{{id}}" data-note-href="{{href}}">
+            <span aria-hidden="true">•••</span>
+        </button>
     </div>
 
     {{#if children.length}}

@@ -41,7 +41,7 @@ const SERVER_ERROR_MESSAGE = "Ошибка сервера, попробуйте 
 const TECHNICAL_ERROR_MESSAGE = "Технические неполадки, попробуйте позже";
 const CSRF_COOKIE = "bnn_csrf";
 const CSRF_HEADER = "X-CSRF-Token";
-const MUTATING_METHODS = new Set(["POST", "PUT", "DELETE"]);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
  * Читает куку, которую бэкенд отдаёт не как HttpOnly, чтобы её можно было вернуть в заголовке.
@@ -72,7 +72,7 @@ function readCookie(name: string): string {
  *
  * @param method Метод запроса.
  * @param headers Уже собранные заголовки.
- * @returns Заголовки с CSRF-токеном для POST, PUT и DELETE.
+ * @returns Заголовки с CSRF-токеном для POST, PUT, PATCH и DELETE.
  */
 function withCsrf(method: string, headers: Record<string, string>): Record<string, string> {
   if (!MUTATING_METHODS.has(method.toUpperCase())) {
@@ -98,7 +98,8 @@ export class ApiError extends Error {
     message: string,
     status: number,
     public readonly code?: string,
-    public readonly limitBytes?: number
+    public readonly limitBytes?: number,
+    public readonly retryAfter?: number
   ) {
     super(message);
     this.name = "ApiError";
@@ -235,6 +236,7 @@ class Api {
       let message = getErrorMessage(response.status, messages);
       let code: string | undefined;
       let limitBytes: number | undefined;
+      let retryAfter = Number(response.headers.get("Retry-After"));
 
       if (text) {
         try {
@@ -242,6 +244,7 @@ class Api {
           if (isRecord(data)) {
             if (data.message) message = String(data.message);
             if (typeof data.code === "string") code = data.code;
+            if (!retryAfter) retryAfter = Number(data.retry_after_seconds);
             if (
               typeof data.limit_bytes === "number" &&
               Number.isSafeInteger(data.limit_bytes) &&
@@ -255,7 +258,13 @@ class Api {
         }
       }
 
-      throw new ApiError(message, response.status, code, limitBytes);
+      throw new ApiError(
+        message,
+        response.status,
+        code,
+        limitBytes,
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined
+      );
     }
 
     return response;
@@ -548,6 +557,45 @@ class Api {
     });
   }
 
+  async importMarkdown(
+    file: File,
+    signal: AbortSignal
+  ): Promise<{ id: string; warnings: string[] }> {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await this.requestResponse("/api/notes/import/markdown", {
+      method: "POST",
+      body: form,
+      signal,
+    });
+    const data: unknown = await response.json();
+    if (
+      response.status !== 201 ||
+      !isRecord(data) ||
+      typeof data.id !== "string" ||
+      !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(data.id) ||
+      !Array.isArray(data.warnings) ||
+      !data.warnings.every((code): code is string => typeof code === "string")
+    ) {
+      throw new ApiError("Сервер не подтвердил импорт Markdown", 502);
+    }
+    return { id: data.id, warnings: data.warnings };
+  }
+
+  async exportMarkdown(id: string, signal: AbortSignal): Promise<Blob> {
+    const response = await this.requestResponse(
+      `/api/notes/${encodeURIComponent(id)}/export/markdown`,
+      { cache: "no-store", signal }
+    );
+    if (
+      response.status !== 200 ||
+      response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "text/markdown"
+    ) {
+      throw new ApiError("Сервер не вернул файл Markdown", 502);
+    }
+    return response.blob();
+  }
+
   /**
    * Отправляет запрос на создание новой заметки.
    *
@@ -586,8 +634,99 @@ class Api {
     return note;
   }
 
+  async saveNoteIcon(
+    id: string,
+    icon: File | { id: string; background: string } | null
+  ): Promise<Note> {
+    const form = icon instanceof File ? new FormData() : null;
+    if (form && icon instanceof File) form.append("icon", icon);
+    const note = await this.request<Note>(
+      `/api/notes/${encodeURIComponent(id)}/icon`,
+      {
+        method: form ? "PUT" : icon ? "PATCH" : "DELETE",
+        body: form ?? (icon ? JSON.stringify(icon) : undefined),
+      },
+      {
+        403: "Нет доступа к изменению иконки",
+        404: "Заметка или сервис оформления недоступны",
+        413: "Файл иконки больше 5 МБ",
+        415: "Выберите изображение JPEG, PNG или WebP",
+      }
+    );
+    if (note?.id !== id || !Object.hasOwn(note, "note_icon")) {
+      throw new Error("Сервер не подтвердил изменение иконки");
+    }
+    return note;
+  }
+
   async getFreshNote(id: string, signal?: AbortSignal): Promise<Note> {
     return this.getNote(id, signal, "no-store");
+  }
+
+  /**
+   * Запрашивает PDF-версию сохранённой заметки.
+   *
+   * @param id Идентификатор заметки.
+   * @param signal Сигнал отмены запроса.
+   * @returns Готовый PDF-файл.
+   */
+  async exportNotePdf(id: string, signal?: AbortSignal): Promise<Blob> {
+    const response = await this.requestResponse(
+      `/api/notes/${encodeURIComponent(id)}/export/pdf`,
+      {
+        method: "GET",
+        cache: "no-store",
+        signal,
+      },
+      {
+        400: "Некорректный идентификатор заметки",
+        401: "Войдите снова, чтобы экспортировать заметку",
+        403: "Нет доступа к экспорту заметки",
+        404: "Заметка или вложение не найдены",
+        422: "Не удалось обработать содержимое заметки",
+        429: "Сервис экспорта занят. Повторите попытку через несколько секунд",
+        500: "Не удалось сформировать PDF",
+        502: "Сервис формирования PDF недоступен",
+        504: "Превышено время ожидания формирования PDF",
+      }
+    );
+
+    const pdf = await response.blob();
+
+    if (pdf.type.split(";")[0].trim() !== "application/pdf" || pdf.size === 0) {
+      throw new Error("Сервер вернул некорректный PDF-файл");
+    }
+
+    return pdf;
+  }
+
+  /** Сохраняет готовую обложку, загружает фото или удаляет оформление. */
+  async saveNoteCover(
+    id: string,
+    selection: File | { preset_id: string; color: string } | null
+  ): Promise<Note> {
+    const form = selection instanceof File ? new FormData() : null;
+    if (form && selection instanceof File) form.append("header", selection);
+
+    const note = await this.request<Note>(
+      `/api/notes/${encodeURIComponent(id)}/header`,
+      {
+        method: form ? "PUT" : selection ? "PATCH" : "DELETE",
+        body: form ?? (selection ? JSON.stringify(selection) : undefined),
+      },
+      {
+        400: "Не удалось сохранить выбранную обложку",
+        401: "Войдите снова, чтобы изменить обложку",
+        403: "Нет доступа к изменению обложки",
+        404: "Заметка не найдена или доступ к ней закрыт",
+        413: "Файл обложки больше 5 МБ",
+        415: "Выберите изображение JPEG, PNG или WebP",
+      }
+    );
+    if (!note || note.id !== id) {
+      throw new ApiError("Сервер не подтвердил изменение обложки", 500);
+    }
+    return note;
   }
 
   async applyNoteOperations(id: string, body: string): Promise<{ version: number }> {

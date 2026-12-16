@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import Handlebars from "handlebars";
+import { minify } from "terser";
 
 const templatesDir = path.join(__dirname, "../src/templates");
 const partialsDir = path.join(templatesDir, "partials");
@@ -26,7 +27,8 @@ function compileDir(dir: string, namespace: string): string[] {
       }
       names.add(name);
       const source = fs.readFileSync(path.join(dir, file), "utf-8");
-      const precompiled = Handlebars.precompile(source);
+      // Отступы вложенных partial не должны попадать в многострочные значения textarea.
+      const precompiled = Handlebars.precompile(source, { preventIndent: true });
 
       return `${namespace}["${name}"] = Handlebars.template(${precompiled});`;
     });
@@ -42,5 +44,21 @@ const output = `(function () {
   ${partials.join("\n  ")}
 })();\n`;
 
-fs.writeFileSync(outputFile, output, "utf-8");
-console.log(`Скомпилировано шаблонов: ${templates.length}, партиалов: ${partials.length}`);
+async function writeTemplates(): Promise<void> {
+  let code = output;
+  if (process.argv.includes("--minify")) {
+    const result = await minify(output);
+    if (!result.code) throw new Error("Terser вернул пустой файл шаблонов");
+    code = result.code;
+    console.log(
+      `templates.compiled.js: ${Buffer.byteLength(output)} → ${Buffer.byteLength(code)} байт`
+    );
+  }
+  fs.writeFileSync(outputFile, code, "utf-8");
+  console.log(`Скомпилировано шаблонов: ${templates.length}, партиалов: ${partials.length}`);
+}
+
+void writeTemplates().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
