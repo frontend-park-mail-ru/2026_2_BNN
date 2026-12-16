@@ -844,6 +844,16 @@ export function createNoteEditor(options: EditorOptions) {
       attachments.hasPending(),
 
     /**
+     * Дожидается загрузки вложений, создания подзаметок
+     * и сохранения изменений перед экспортом.
+     */
+    async saveBeforeExport(): Promise<boolean> {
+      await attachments.finish();
+      await pendingSubnote;
+      return autosave.flush();
+    },
+
+    /**
      * Останавливает диктовку, дожидается загрузок и сохраняет заметку.
      *
      * @returns `false`, если сохранить не удалось.

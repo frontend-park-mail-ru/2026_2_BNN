@@ -30,6 +30,7 @@ import {
 import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
+import { downloadNotePdf } from "@/pages/notes/pdf-download";
 import { rememberNotePath } from "@/utils/auth-return";
 import { markdownImportError, markdownImportWarning } from "@/pages/notes/markdown-import";
 
@@ -105,6 +106,7 @@ export class NotesPage {
     let childToDelete: string | null = null;
     let sidebarDeleteId: string | null = null;
     let pendingSnapshot: NoteSnapshot | undefined;
+    let isExportingPdf = false;
     let noteSocket: ReturnType<typeof connectNoteSocket> | null = null;
     let socketNoteId: string | undefined;
     let selfConnectionId: string | undefined;
@@ -287,6 +289,7 @@ export class NotesPage {
       getRole: (id) => getNote(id)?.role,
       onCollaborate: (id) => collaboration?.open(id),
       onExportMarkdown: downloadMarkdown,
+      onExportPdf: (id, title) => void handlePdfExport(id, title),
       showToast,
     });
     const destroyProfile = mountProfile(page, {
@@ -1400,6 +1403,53 @@ export class NotesPage {
      */
     function hideToast(): void {
       uiActions.hideToast();
+    }
+
+    /** Сохраняет изменения заметки, запрашивает PDF и запускает скачивание. */
+    async function handlePdfExport(id: string, title: string): Promise<void> {
+      setNoteMenu(false);
+
+      if (isExportingPdf) {
+        showToast("PDF уже формируется");
+        return;
+      }
+
+      isExportingPdf = true;
+
+      try {
+        showToast("Подготавливаем PDF…");
+
+        if (id === editor.noteId) {
+          await tagPicker.finish();
+
+          if (!isActive() || editor.noteId !== id) return;
+
+          const saved = await editor.saveBeforeExport();
+
+          if (!isActive() || editor.noteId !== id) return;
+
+          if (!saved) {
+            showToast("Не удалось сохранить заметку перед экспортом", true);
+            return;
+          }
+        }
+
+        const pdf = await api.exportNotePdf(id, events.signal);
+
+        if (!isActive()) return;
+
+        downloadNotePdf(pdf, title);
+        showToast("Скачивание PDF началось");
+      } catch (error) {
+        if (!isActive() || events.signal.aborted) return;
+
+        const message =
+          error instanceof ApiError ? error.message : "Не удалось экспортировать заметку в PDF";
+
+        showToast(message, true);
+      } finally {
+        isExportingPdf = false;
+      }
     }
 
     /**

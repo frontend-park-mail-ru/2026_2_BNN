@@ -7,6 +7,7 @@ export function mountShareMenu(options: {
   getRole: (id: string) => NoteRole | null | undefined;
   onCollaborate: (id: string) => void;
   onExportMarkdown: (id: string) => Promise<void>;
+  onExportPdf: (id: string, title: string) => void;
   showToast: (message: string) => void;
 }) {
   const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
@@ -82,6 +83,11 @@ export function mountShareMenu(options: {
       if (target.closest("[data-collaboration-open]")) {
         close(true);
         if (options.getRole(id) === "owner") options.onCollaborate(id);
+        return;
+      }
+      if (target.closest("[data-export-pdf]")) {
+        close(true);
+        options.onExportPdf(id, title);
         return;
       }
       const provider = target.closest<HTMLElement>("[data-share-provider]")?.dataset.shareProvider;
