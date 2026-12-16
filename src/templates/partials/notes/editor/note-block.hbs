@@ -42,7 +42,7 @@
         <section class="structured" data-structured aria-label="Блок кода">
             <div class="structured__bar">
                 <strong>&lt;/&gt; Код</strong>
-                <input data-language list="note-languages" aria-label="Язык кода" placeholder="Язык" value="{{language}}" spellcheck="false">
+                <input data-language role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Язык кода" placeholder="Язык" value="{{language}}" spellcheck="false">
                 <button type="button" data-copy-code>Копировать</button>
                 <button type="button" data-remove-structure data-edit-structure aria-label="Удалить блок кода">{{> icon name="close" size="s"}}</button>
             </div>

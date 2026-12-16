@@ -1,5 +1,9 @@
 /** Позиционирует всплывающее окно рядом с кнопкой в пределах экрана. */
-export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
+export function mountAnchoredPopover(
+  panel: HTMLElement,
+  signal: AbortSignal,
+  { align = "end", maxHeight = Infinity }: { align?: "start" | "end"; maxHeight?: number } = {}
+) {
   let anchor: HTMLElement | null = null;
   let originalControls: string | null = null;
   const viewport = window.visualViewport;
@@ -9,6 +13,7 @@ export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
     anchor = null;
     panel.hidden = true;
     previous?.setAttribute("aria-expanded", "false");
+    previous?.removeAttribute("aria-activedescendant");
     if (previous && panel.id) {
       if (originalControls === null) previous.removeAttribute("aria-controls");
       else previous.setAttribute("aria-controls", originalControls);
@@ -33,14 +38,17 @@ export function mountAnchoredPopover(panel: HTMLElement, signal: AbortSignal) {
     panel.style.maxWidth = `${right - left}px`;
     const below = bottom - trigger.bottom - gap;
     const above = trigger.top - top - gap;
-    const opensAbove = panel.scrollHeight > below && above > below;
-    const available = Math.max(0, opensAbove ? above : below);
+    const opensAbove = Math.min(maxHeight, panel.scrollHeight) > below && above > below;
+    const available = Math.min(maxHeight, Math.max(0, opensAbove ? above : below));
     panel.style.maxHeight = `${available}px`;
     panel.toggleAttribute("data-opens-above", opensAbove);
 
     const x = Math.max(
       left,
-      Math.min(trigger.right - panel.offsetWidth, right - panel.offsetWidth)
+      Math.min(
+        align === "start" ? trigger.left : trigger.right - panel.offsetWidth,
+        right - panel.offsetWidth
+      )
     );
     const y = opensAbove ? trigger.top - gap - panel.offsetHeight : trigger.bottom + gap;
     panel.style.left = `${x}px`;

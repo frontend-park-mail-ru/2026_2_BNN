@@ -1,4 +1,5 @@
 import { createStructureActions, structureKey } from "./structured";
+import { mountLanguageMenu } from "./language-menu";
 import { notesStore } from "@/flux/notes/note-store";
 import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
 import type { BlockType, Note, NoteBlock } from "@/types/note";
@@ -733,6 +734,7 @@ export function createNoteEditor(options: EditorOptions) {
 
   const events = new AbortController();
   const signal = events.signal;
+  const languageMenu = mountLanguageMenu(page, mainRegion, signal);
   mountImagePreviews(mainRegion, signal);
   const unsubscribeRuntime = runtimeConfigStore.subscribe(() => {
     menu.syncAttachmentOptions();
@@ -807,8 +809,10 @@ export function createNoteEditor(options: EditorOptions) {
     escape,
     resetSelection,
     syncReadOnly() {
+      languageMenu.reposition();
       const role = getNote(noteId)?.role;
       const readOnly = role === "viewer";
+      if (readOnly) languageMenu.close();
       const roleBadge = mainRegion.querySelector<HTMLElement>("[data-note-access-role]");
       const roleLabel = roleBadge?.querySelector("[data-note-access-role-label]");
       const roleText =
