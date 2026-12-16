@@ -7,6 +7,7 @@ interface NoteTreeSource {
   readonly title: string;
   readonly icon: string;
   readonly iconUrl?: string;
+  readonly iconPresetId?: string;
   readonly role?: NoteRole | null;
 }
 
@@ -20,6 +21,7 @@ export interface NoteTreeItem {
   children: NoteTreeItem[];
   icon: string;
   iconUrl?: string;
+  iconPresetId?: string;
 }
 
 /** Сколько уровней вложенности можно создать. Корень считается нулевым. */
@@ -78,6 +80,7 @@ export function buildNoteTree(
       children: [],
       icon: note.icon,
       iconUrl: note.iconUrl,
+      iconPresetId: note.iconPresetId,
     });
   }
 

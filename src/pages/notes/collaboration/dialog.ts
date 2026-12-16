@@ -1,3 +1,4 @@
+import { inviteUrl } from "@/utils/note-invite";
 import { api, ApiError, type NoteCollaborator } from "@/api";
 import { mountRolePicker } from "@/pages/notes/collaboration/role-picker";
 
@@ -165,16 +166,42 @@ export function mountCollaborationDialog(options: {
       options.isActive() && dialog.open && version === requestVersion && openedNoteId === id;
 
     showError("");
+    const button = dialog.querySelector<HTMLButtonElement>("[data-collaboration-copy]")!;
+    button.disabled = true;
+    button.textContent = "Готовим…";
+    const ready = inviteUrl(id).then((url) => {
+      if (!isCurrent()) throw new Error("Dialog closed");
+      link.href = url;
+      link.textContent = url;
+      return url;
+    });
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(link.href);
-      if (isCurrent()) options.showToast("Ссылка скопирована");
-    } catch {
+      if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/plain": ready.then((url) => new Blob([url], { type: "text/plain" })),
+          }),
+        ]);
+      } else {
+        const url = await ready;
+        await navigator.clipboard.writeText(url);
+      }
       if (isCurrent()) {
+        button.textContent = "Скопировано";
+        options.showToast("Ссылка скопирована");
+      }
+    } catch {
+      const url = await ready.catch(() => null);
+      if (isCurrent()) {
+        button.textContent = "Скопировать";
         showError(
-          "Не удалось скопировать. Используйте пункт «Копировать адрес ссылки» в меню ссылки."
+          url
+            ? "Скопируйте адрес ссылки вручную через меню ссылки."
+            : "Не удалось получить приглашение. Попробуйте ещё раз."
         );
       }
+    } finally {
+      if (isCurrent()) button.disabled = false;
     }
   };
 
@@ -246,10 +273,11 @@ export function mountCollaborationDialog(options: {
     openedNoteId = id;
     form.reset();
     roles.sync(roleSelect);
-    const url = new URL(`/notes/${encodeURIComponent(id)}`, window.location.origin);
-    link.href = url.href;
-    link.textContent = url.href;
-    link.dataset.tooltip = url.href;
+    const copy = dialog.querySelector<HTMLButtonElement>("[data-collaboration-copy]")!;
+    copy.disabled = false;
+    copy.textContent = "Скопировать";
+    link.removeAttribute("href");
+    link.textContent = "Приглашение на просмотр";
     showError("");
     members.replaceChildren();
     dialog.showModal();

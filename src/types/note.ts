@@ -10,13 +10,17 @@ export type BlockType =
   | "numbered"
   | "checklist"
   | "quote"
+  | "table"
+  | "code"
   | "file"
   | "image";
 
 /** Содержимое блока заметки. */
 export interface BlockContent {
   type: BlockType;
-  text: string;
+  text?: string;
+  rows?: readonly (readonly string[])[];
+  language?: string;
   checked?: boolean;
   attachmentId?: string;
   url?: string;

@@ -48,6 +48,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
 
     panelVersion++;
     clearCrop();
+    menu.root.querySelector<HTMLDialogElement>("[data-appearance-remove-dialog][open]")?.close();
     menu.panel.querySelector("details[open]")?.removeAttribute("open");
     menu.panel.hidden = true;
     setStatus("");
@@ -204,14 +205,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       return true;
     }
 
-    if (target.closest("[data-cover-remove]")) {
-      void runCoverAction(async (id, isCurrent) => {
-        await saveNoteCover(id, null);
-        if (isCurrent()) setStatus("Обложка удалена");
-      });
-      return true;
-    }
-
     if (target.closest("[data-cover-apply]") && crop) {
       const { editor, kind } = crop;
       void runCoverAction(async (id, isCurrent) => {
@@ -241,9 +234,39 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       showScreen("main");
       return true;
     }
+
     if (!menu || menu.root.hidden || !menu.root.contains(target)) {
       close();
       return false;
+    }
+
+    const removeDialog = menu.root.querySelector<HTMLDialogElement>(
+      "[data-appearance-remove-dialog]"
+    );
+    if (removeDialog?.open) {
+      if (target === removeDialog || target.closest("[data-appearance-remove-cancel]")) {
+        removeDialog.close();
+      } else if (target.closest("[data-appearance-remove-confirm]")) {
+        const isIcon = removeDialog.dataset.kind === "icon";
+        removeDialog.close();
+        void runCoverAction(async (id, isCurrent) => {
+          if (isIcon) await saveNoteIcon(id, null);
+          else await saveNoteCover(id, null);
+          if (isCurrent()) setStatus(isIcon ? "Иконка удалена" : "Шапка удалена");
+        });
+      }
+      return true;
+    }
+
+    const removeButton = target.closest("[data-icon-remove], [data-cover-remove]");
+    if (removeButton && removeDialog && !busy) {
+      const isIcon = removeButton.matches("[data-icon-remove]");
+      removeDialog.dataset.kind = isIcon ? "icon" : "cover";
+      removeDialog.querySelector("h2")!.textContent = isIcon
+        ? "Убрать иконку заметки?"
+        : "Убрать шапку заметки?";
+      removeDialog.showModal();
+      return true;
     }
 
     const clickedToggle = menu.toggle.contains(target);
@@ -290,10 +313,10 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       if (!busy) menu.root.querySelector<HTMLInputElement>("[data-icon-file]")?.click();
       return true;
     }
-    if ((iconId && background) || target.closest("[data-icon-remove]")) {
+    if (iconId && background) {
       void runCoverAction(async (id, isCurrent) => {
-        await saveNoteIcon(id, iconId && background ? { id: iconId, background } : null);
-        if (isCurrent()) setStatus(iconId ? "Иконка обновлена" : "Иконка удалена");
+        await saveNoteIcon(id, { id: iconId, background });
+        if (isCurrent()) setStatus("Иконка обновлена");
       });
       return true;
     }
@@ -364,6 +387,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         const image = existing ?? document.createElement("img");
         if (image.getAttribute("src") !== iconUrl) image.src = iconUrl;
         image.alt = "";
+        image.classList.toggle("note-preset-icon", Boolean(note?.iconPresetId));
         if (!existing) iconElement.replaceChildren(image);
       } else if (existing || iconElement.textContent !== icon) {
         iconElement.textContent = icon;

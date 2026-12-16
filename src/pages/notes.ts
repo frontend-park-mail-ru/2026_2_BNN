@@ -32,6 +32,7 @@ import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
 import { downloadNotePdf } from "@/pages/notes/pdf-download";
 import { rememberNotePath } from "@/utils/auth-return";
+import { markdownImportError, markdownImportWarning } from "@/pages/notes/markdown-import";
 
 /** Смонтированная страница заметок. Нужна, чтобы отличать устаревший ответ от текущего экрана. */
 interface NotesInstance {
@@ -111,6 +112,13 @@ export class NotesPage {
     let selfConnectionId: string | undefined;
     let cursorTimer: number | undefined;
     const events = new AbortController();
+    const createTrigger = page.querySelector<HTMLButtonElement>("[data-create-menu-open]")!;
+    const createLabel = createTrigger.querySelector<HTMLElement>("[data-create-menu-label]")!;
+    const createPanel = page.querySelector<HTMLElement>("[data-create-menu]")!;
+    const markdownInput = page.querySelector<HTMLInputElement>("[data-markdown-file]")!;
+    const markdownStatus = page.querySelector<HTMLElement>("[data-markdown-status]")!;
+    const createMenu = mountAnchoredPopover(createPanel, events.signal);
+    let importingMarkdown = false;
     const appearance = mountNoteAppearance(mainRegion, events.signal);
     const remoteCursors = createRemoteCursors(
       mainRegion,
@@ -280,6 +288,7 @@ export class NotesPage {
       page,
       getRole: (id) => getNote(id)?.role,
       onCollaborate: (id) => collaboration?.open(id),
+      onExportMarkdown: downloadMarkdown,
       onExportPdf: (id, title) => void handlePdfExport(id, title),
       showToast,
     });
@@ -300,6 +309,43 @@ export class NotesPage {
       const saved = await editor.beforeLeave();
       if (saved) applyPendingSnapshot(getNote(editor.noteId), true);
       return saved;
+    }
+
+    async function downloadMarkdown(id: string): Promise<void> {
+      try {
+        if (id === editor.noteId && getNote(id)?.role !== "viewer" && !(await finishEditing())) {
+          if (isActive()) showToast("Не удалось сохранить правки. Скачивание не начато.", true);
+          return;
+        }
+        if (!isActive()) return;
+        const file = await api.exportMarkdown(id, events.signal);
+        if (!isActive()) return;
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `note-${id}.md`;
+        document.body.append(link);
+        try {
+          link.click();
+        } finally {
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        const status = error instanceof ApiError ? error.status : undefined;
+        if (status === 401) {
+          void goToLogin();
+          return;
+        }
+        const message =
+          status === 403 || status === 404
+            ? "Заметка недоступна."
+            : status === 422
+              ? "Содержимое заметки не удалось преобразовать в Markdown."
+              : "Не удалось скачать заметку. Попробуйте ещё раз.";
+        showToast(message, true);
+      }
     }
     const instance: NotesInstance = {
       path: context.path,
@@ -480,7 +526,7 @@ export class NotesPage {
         !tagPicker.isBusy() &&
         !page.querySelector(".modal:not([hidden]), dialog[open]") &&
         !mainRegion.querySelector(
-          '[data-note-title]:focus, [data-block-text]:focus, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
+          '[data-note-title]:focus, [data-block-text]:focus, [data-structured]:focus-within, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
         ) &&
         !(selection && !selection.isCollapsed && mainRegion.contains(selection.anchorNode))
       );
@@ -991,6 +1037,9 @@ export class NotesPage {
     });
     const unsubscribeUi = uiStore.subscribe(renderUi);
     page.addEventListener("click", onPageClick, { signal: events.signal });
+    markdownInput.addEventListener("change", () => void importMarkdown(), {
+      signal: events.signal,
+    });
     page.addEventListener("focusout", schedulePage, { signal: events.signal });
     document.addEventListener("selectionchange", scheduleCursor, { signal: events.signal });
     mainRegion.addEventListener("input", scheduleCursor, { signal: events.signal });
@@ -1415,6 +1464,59 @@ export class NotesPage {
       void navigate("/notes/" + "new");
     }
 
+    async function importMarkdown(): Promise<void> {
+      const file = markdownInput.files?.[0];
+      markdownInput.value = "";
+      if (!file || importingMarkdown) return;
+      if (!/\.md$/i.test(file.name)) {
+        showToast(markdownImportError(415), true);
+        return;
+      }
+      if (file.size > 1024 * 1024) {
+        showToast(markdownImportError(413), true);
+        return;
+      }
+      const startPath = instance.path;
+      importingMarkdown = true;
+      createTrigger.disabled = true;
+      createTrigger.setAttribute("aria-busy", "true");
+      createTrigger.setAttribute("aria-label", "Импортируем…");
+      createLabel.textContent = "Импортируем…";
+      markdownStatus.textContent = "Импортируем Markdown…";
+      try {
+        if (!(await finishEditing())) {
+          if (isActive()) showToast("Не удалось сохранить текущую заметку. Импорт не начат.", true);
+          return;
+        }
+        if (!isActive() || instance.path !== startPath) return;
+        const { id, warnings } = await api.importMarkdown(file, events.signal);
+        if (!isActive()) return;
+        void noteActions.loadNotes({ retry: true });
+        if (instance.path !== startPath) return;
+        const path = `/notes/${id}`;
+        await navigate(path);
+        if (window.location.pathname === path && warnings.length) {
+          uiActions.showToast(markdownImportWarning(warnings), false, 12_000);
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        if (error instanceof ApiError && error.status === 401) {
+          void goToLogin();
+          return;
+        }
+        showToast(markdownImportError(error instanceof ApiError ? error.status : undefined), true);
+      } finally {
+        importingMarkdown = false;
+        if (isActive()) {
+          createTrigger.disabled = false;
+          createTrigger.removeAttribute("aria-busy");
+          createTrigger.setAttribute("aria-label", "Новая заметка");
+          createLabel.textContent = "+ Новая заметка";
+          markdownStatus.textContent = "";
+        }
+      }
+    }
+
     /**
      * Обновляет заголовок карточки в списке, не перерисовывая редактор.
      *
@@ -1572,8 +1674,19 @@ export class NotesPage {
         return;
       }
 
+      if (target.closest("[data-create-menu-open]")) {
+        if (createMenu.isOpen()) createMenu.close(true);
+        else createMenu.open(createTrigger);
+        return;
+      }
+      if (target.closest("[data-import-markdown]")) {
+        createMenu.close(true);
+        if (!importingMarkdown) markdownInput.click();
+        return;
+      }
       const newNoteButton = target.closest<HTMLButtonElement>("[data-new-note]");
       if (newNoteButton) {
+        createMenu.close();
         openDraft();
         return;
       }
@@ -1590,6 +1703,11 @@ export class NotesPage {
      */
     function onPageKeyDown(event: KeyboardEvent): void {
       if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
+        return;
+      }
+      if (createMenu.isOpen()) {
+        event.preventDefault();
+        createMenu.close(true);
         return;
       }
       if (sidebarPopover.isOpen()) {

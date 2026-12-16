@@ -54,7 +54,11 @@ export function normalizeNote(note: ApiNote): Note {
     title: title,
     blocks: blocks,
     isLoaded: Array.isArray(note.blocks),
-    text: blocks.map((block) => block.content.text).join(" "),
+    text: blocks
+      .map(({ content }) =>
+        content.type === "table" ? content.rows?.flat().join(" ") : content.text
+      )
+      .join(" "),
     tags: note.tags ?? [],
     tagsLoaded: Array.isArray(note.blocks) || Array.isArray(note.tags),
     icon: note.icon ?? "",

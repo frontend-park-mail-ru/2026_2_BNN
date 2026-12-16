@@ -20,7 +20,12 @@ export function isNoteSnapshot(value: unknown, id: string): value is NoteSnapsho
       (block) =>
         typeof block?.id === "string" &&
         typeof block.content?.type === "string" &&
-        typeof block.content.text === "string"
+        (block.content.type === "table"
+          ? Array.isArray(block.content.rows) &&
+            block.content.rows.every(
+              (row: unknown) => Array.isArray(row) && row.every((cell) => typeof cell === "string")
+            )
+          : typeof block.content.text === "string")
     ) &&
     Array.isArray(note.tags) &&
     note.tags.every(
