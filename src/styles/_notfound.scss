@@ -11,3 +11,22 @@
     color: var(--text);
   }
 }
+
+.invite-card {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(440px, 92vw);
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+
+  h1 {
+    font-size: 24px;
+  }
+  button[hidden] {
+    display: none;
+  }
+}

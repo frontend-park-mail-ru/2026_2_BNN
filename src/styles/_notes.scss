@@ -2827,6 +2827,11 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      &[data-collaboration-role-label] {
+        white-space: normal;
+        line-height: 1.4;
+      }
     }
   }
 

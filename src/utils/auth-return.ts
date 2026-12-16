@@ -1,3 +1,4 @@
+import { isInvitePath } from "@/utils/note-invite";
 const RETURN_NOTE_KEY = "bnn:return-note";
 const NOTE_PATH = /^\/notes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let memoryPath: string | null = null;
@@ -6,10 +7,10 @@ let memoryPath: string | null = null;
  * Запоминает адрес заметки, чтобы после входа вернуть пользователя сюда.
  * Чужой путь стирает сохранённый.
  *
- * @param path Адрес вида `/notes/{uuid}`.
+ * @param path Адрес заметки или приглашения.
  */
 export function rememberNotePath(path: string): void {
-  memoryPath = NOTE_PATH.test(path) ? path : null;
+  memoryPath = NOTE_PATH.test(path) || isInvitePath(path) ? path : null;
   try {
     if (memoryPath) sessionStorage.setItem(RETURN_NOTE_KEY, memoryPath);
     else sessionStorage.removeItem(RETURN_NOTE_KEY);
@@ -31,5 +32,5 @@ export function takeNotePath(): string {
     path = memoryPath;
   }
   rememberNotePath("");
-  return path && NOTE_PATH.test(path) ? path : "/notes";
+  return path && (NOTE_PATH.test(path) || isInvitePath(path)) ? path : "/notes";
 }
