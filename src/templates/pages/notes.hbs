@@ -17,6 +17,16 @@
             </div>
         </form>
     </dialog>
+    <dialog class="note-action-dialog" data-run-consent aria-labelledby="run-consent-title">
+        <form method="dialog">
+            <h2 class="modal__title" id="run-consent-title">Запустить код?</h2>
+            <p class="modal__text">BNN передаст код этого блока и входные данные сервису OnlineCompiler.io. Убедитесь, что в них нет паролей, ключей и личных данных.</p>
+            <div class="modal__actions">
+                <button class="modal__button modal__button_ghost" value="cancel" autofocus>Отмена</button>
+                <button class="modal__button" value="confirm">Запустить</button>
+            </div>
+        </form>
+    </dialog>
     {{> logout-dialog}}
     {{> delete-dialog}}
     {{> profile-dialog}}

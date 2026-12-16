@@ -1,5 +1,6 @@
 import { createStructureActions, structureKey } from "./structured";
 import { mountLanguageMenu } from "./language-menu";
+import { mountRuns } from "./code-run/controller";
 import { notesStore } from "@/flux/notes/note-store";
 import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
 import type { BlockType, Note, NoteBlock } from "@/types/note";
@@ -466,6 +467,8 @@ export function createNoteEditor(options: EditorOptions) {
 
     const panel = target.closest<HTMLElement>("[data-structured]");
     if (panel) {
+      if (target.closest("[data-console]")) return;
+      if (panel.querySelector("[data-run]")) runs.syncPanel(panel);
       if (target.matches("textarea, [data-language]")) {
         if (target instanceof HTMLTextAreaElement && target.matches(".structured__code")) {
           target.rows = Math.min(20, Math.max(4, target.value.split("\n").length));
@@ -601,7 +604,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @returns `true`, если клик относится к редактору.
    */
   function handleClick(target: Element): boolean {
-    if (structureClick(target)) return true;
+    if (runs.click(target) || structureClick(target)) return true;
     if (!canEdit()) return false;
     if (target.closest("[data-add-block]")) {
       if (mainRegion.querySelector("[data-block-menu]")) {
@@ -734,6 +737,18 @@ export function createNoteEditor(options: EditorOptions) {
 
   const events = new AbortController();
   const signal = events.signal;
+  async function flushChanges(): Promise<boolean> {
+    await attachments.finish();
+    await pendingSubnote;
+    return autosave.flush();
+  }
+  const runs = mountRuns(
+    page,
+    mainRegion,
+    signal,
+    () => noteId,
+    async () => (await flushChanges()) && notesStore.getState().saveStatus !== "conflict"
+  );
   const languageMenu = mountLanguageMenu(page, mainRegion, signal);
   mountImagePreviews(mainRegion, signal);
   const unsubscribeRuntime = runtimeConfigStore.subscribe(() => {
@@ -791,6 +806,7 @@ export function createNoteEditor(options: EditorOptions) {
      * @param id Идентификатор заметки.
      */
     set noteId(id: string | undefined) {
+      if (noteId !== id) runs.reset();
       noteId = id;
     },
     handleClick,
@@ -809,6 +825,7 @@ export function createNoteEditor(options: EditorOptions) {
     escape,
     resetSelection,
     syncReadOnly() {
+      runs.sync();
       languageMenu.reposition();
       const role = getNote(noteId)?.role;
       const readOnly = role === "viewer";
@@ -893,11 +910,7 @@ export function createNoteEditor(options: EditorOptions) {
      * Дожидается загрузки вложений, создания подзаметок
      * и сохранения изменений перед экспортом.
      */
-    async saveBeforeExport(): Promise<boolean> {
-      await attachments.finish();
-      await pendingSubnote;
-      return autosave.flush();
-    },
+    saveBeforeExport: flushChanges,
 
     /**
      * Останавливает диктовку, дожидается загрузок и сохраняет заметку.

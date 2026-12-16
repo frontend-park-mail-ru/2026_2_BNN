@@ -1,10 +1,8 @@
 import { mountAnchoredPopover } from "@/components/anchored-popover";
+import { runnable, supported } from "./code-run/service";
 
 const languages = [
-  "python",
-  "javascript",
-  "go",
-  "cpp",
+  ...runnable,
   "typescript",
   "html",
   "css",
@@ -28,6 +26,7 @@ export function mountLanguageMenu(page: HTMLElement, main: HTMLElement, signal: 
     item.setAttribute("role", "option");
     item.id = "note-language-" + index;
     item.textContent = name;
+    item.toggleAttribute("data-runnable", supported(name));
     item.addEventListener("click", () => choose(name), { signal });
     return item;
   });
@@ -59,7 +58,9 @@ export function mountLanguageMenu(page: HTMLElement, main: HTMLElement, signal: 
     highlight(-1);
     field = input;
     visible = items.filter((item, index) => {
-      item.hidden = !languages[index].includes(filter);
+      item.hidden =
+        !languages[index].includes(filter) &&
+        !(languages[index] === "cpp" && "c++".includes(filter));
       item.setAttribute("aria-selected", String(languages[index] === input.value.toLowerCase()));
       return !item.hidden;
     });

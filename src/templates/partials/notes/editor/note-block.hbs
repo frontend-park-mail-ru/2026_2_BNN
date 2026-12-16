@@ -43,10 +43,12 @@
             <div class="structured__bar">
                 <strong>&lt;/&gt; Код</strong>
                 <input data-language role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Язык кода" placeholder="Язык" value="{{language}}" spellcheck="false">
+                <button type="button" data-run hidden>Запустить</button>
                 <button type="button" data-copy-code>Копировать</button>
                 <button type="button" data-remove-structure data-edit-structure aria-label="Удалить блок кода">{{> icon name="close" size="s"}}</button>
             </div>
             <textarea class="structured__code" rows="{{lineCount}}" aria-label="Исходный код" aria-description="Tab добавляет отступ. Для выхода нажмите Escape, затем Tab." wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Введите или вставьте код…">&#10;{{text}}</textarea>
+            {{> code-terminal}}
         </section>
     {{else if isSubnote}}
             <a

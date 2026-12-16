@@ -3,6 +3,7 @@ import type { EditorDocument } from "./document";
 
 export function structureKey(event: KeyboardEvent): void {
   const field = event.target;
+  if (field instanceof HTMLElement && field.closest("[data-console]")) return;
   if (
     field instanceof HTMLInputElement &&
     field.matches("[data-rows], [data-columns]") &&

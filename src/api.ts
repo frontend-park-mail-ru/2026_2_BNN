@@ -98,7 +98,8 @@ export class ApiError extends Error {
     message: string,
     status: number,
     public readonly code?: string,
-    public readonly limitBytes?: number
+    public readonly limitBytes?: number,
+    public readonly retryAfter?: number
   ) {
     super(message);
     this.name = "ApiError";
@@ -235,6 +236,7 @@ class Api {
       let message = getErrorMessage(response.status, messages);
       let code: string | undefined;
       let limitBytes: number | undefined;
+      let retryAfter = Number(response.headers.get("Retry-After"));
 
       if (text) {
         try {
@@ -242,6 +244,7 @@ class Api {
           if (isRecord(data)) {
             if (data.message) message = String(data.message);
             if (typeof data.code === "string") code = data.code;
+            if (!retryAfter) retryAfter = Number(data.retry_after_seconds);
             if (
               typeof data.limit_bytes === "number" &&
               Number.isSafeInteger(data.limit_bytes) &&
@@ -255,7 +258,13 @@ class Api {
         }
       }
 
-      throw new ApiError(message, response.status, code, limitBytes);
+      throw new ApiError(
+        message,
+        response.status,
+        code,
+        limitBytes,
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined
+      );
     }
 
     return response;

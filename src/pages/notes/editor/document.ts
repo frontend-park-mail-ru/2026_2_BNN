@@ -74,7 +74,7 @@ export function createEditorDocument(
       return { type: "table", rows };
     }
     if (element.dataset.blockType === "code") {
-      const text = element.querySelector("textarea")!.value;
+      const text = element.querySelector<HTMLTextAreaElement>(".structured__code")!.value;
       const language = element.querySelector<HTMLInputElement>("[data-language]")!.value.trim();
       return { type: "code", text, ...(language ? { language } : {}) };
     }
