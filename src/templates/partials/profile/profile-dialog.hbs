@@ -39,7 +39,7 @@
         <div class="profile__menu" data-profile-view="menu" hidden>
             <button class="profile__button" type="button" data-profile-password>Сменить пароль</button>
             <button class="profile__button" type="button" data-profile-two-factor data-two-factor-action="enable">Двухфакторная аутентификация</button>
-            <button class="profile__button" type="button" data-profile-ai>Доступ для ИИ</button>
+            <button class="profile__button" type="button" data-profile-ai>Токены для ИИ (MCP)</button>
             <button class="profile__button" type="button" data-profile-onlineconf hidden>
                 Открыть OnlineConfig
             </button>
@@ -105,40 +105,66 @@
             </div>
         </form>
         <div class="ai-access" data-profile-view="aiAccess" hidden>
-            <p class="profile-form__label">ИИ-ассистенты (Claude Code, Cursor и другие) смогут читать ваши заметки и отмечать пункты чек-листов. Удалять и переписывать заметки они не могут.</p>
-
-            <form class="profile-form ai-access__create" data-profile-form="aiToken" novalidate>
-                <label class="profile-form__field">
-                    <span class="profile-form__label">Название токена</span>
-                    <input class="profile-form__input" name="name" type="text" placeholder="Например, Claude Code на ноутбуке" autocomplete="off">
+            <div data-ai-home>
+                <h3>Токены для ИИ · MCP</h3>
+                <p>Подключённый ассистент сможет читать, создавать и изменять заметки, управлять задачами и тегами. Подтверждение правок зависит от настроек клиента.</p>
+                <button type="button" class="profile__button" data-guide>Как подключить</button>
+                <form class="profile-form ai-access__create" data-profile-form="aiToken" novalidate hidden>
+                    <label class="profile-form__field">
+                        <span class="profile-form__label">Название токена</span>
+                        <input class="profile-form__input" name="name" type="text" placeholder="Например, Claude Code на ноутбуке" autocomplete="off">
+                    </label>
+                    <details data-days>
+                        <summary>Срок действия <strong>90 дней</strong></summary>
+                        <div>
+                            <button type="button" data-days-value="30">30 дней</button>
+                            <button type="button" data-days-value="90">90 дней</button>
+                            <button type="button" data-days-value="365">1 год</button>
+                        </div>
+                    </details>
                     <small class="profile-form__error" data-ai-error aria-live="polite"></small>
-                </label>
-                <div class="profile-form__actions">
                     <button class="profile__button profile__button_primary" type="submit">Создать токен</button>
-                </div>
-            </form>
-            <p class="profile-form__label" data-ai-limit hidden>Уже 10 токенов. Чтобы создать новый, отзовите ненужный.</p>
-
-            <div class="ai-access__secret" data-ai-secret hidden>
-                <p class="ai-access__warning">Скопируйте токен сейчас. После закрытия этого окна его больше не будет видно.</p>
-                <code class="ai-access__code" data-ai-token></code>
-                <button class="profile__button" type="button" data-ai-copy="[data-ai-token]">Скопировать токен</button>
-
-                <p class="profile-form__label">Claude Code: выполните в терминале</p>
-                <pre class="ai-access__code" data-ai-command></pre>
-                <button class="profile__button" type="button" data-ai-copy="[data-ai-command]">Скопировать команду</button>
-
-                <p class="profile-form__label">Cursor и другие клиенты: добавьте в настройки MCP</p>
-                <pre class="ai-access__code" data-ai-json></pre>
-                <button class="profile__button" type="button" data-ai-copy="[data-ai-json]">Скопировать JSON</button>
-            </div>
-
+                </form>
+                <p data-ai-limit hidden>Уже 10 действующих токенов. Отзовите ненужный, чтобы создать новый.</p>
+                <h3>Мои токены <span data-count></span></h3>
+                <p>Если подключение перестало работать, проверьте срок действия. Для замены создайте новый токен и обновите его в клиенте.</p>
             <div data-ai-load-error hidden>
                 <p role="status">Не удалось загрузить токены.</p>
                 <button type="button" class="profile__button" data-ai-retry>Повторить</button>
             </div>
             <ul class="ai-access__list" data-ai-list></ul>
-            <p class="profile-form__label" data-ai-empty hidden>Токенов пока нет</p>
+            <p data-ai-empty hidden>Токенов пока нет</p>
+            </div>
+            <div class="ai-access__secret" data-ai-secret hidden>
+                <h3 tabindex="-1"></h3>
+                <div data-issued>
+                    <p class="ai-access__warning">Сохраните токен сейчас. После закрытия мы его больше не покажем.</p>
+                    <p data-expiry></p>
+                    <code class="ai-access__code" data-ai-token></code>
+                    <button class="profile__button" type="button" data-ai-copy="[data-ai-token]">Скопировать токен</button>
+                </div>
+                <p>Используйте только доверенные клиенты. Не публикуйте токен, команды или конфигурации с ним.</p>
+                <div class="ai-access__clients" role="group" aria-label="Выберите клиент">
+                    <button type="button" data-client="0">Claude Code</button>
+                    <button type="button" data-client="1">Claude</button>
+                    <button type="button" data-client="2">VS Code</button>
+                    <button type="button" data-client="3">Cursor</button>
+                    <button type="button" data-client="4">Другие</button>
+                </div>
+                <p data-help></p>
+                <pre class="ai-access__code" data-ai-command></pre>
+                <button class="profile__button" type="button" data-ai-copy="[data-ai-command]">Скопировать</button>
+                <p>После подключения попробуйте «Сводка за день» (daily_summary) или «Что осталось сделать» (open_tasks).</p>
+                <button class="profile__button profile__button_primary" type="button" data-done>Готово</button>
+            </div>
+            <dialog class="note-action-dialog" data-revoke-dialog aria-labelledby="revoke-title">
+                <h3 id="revoke-title"></h3>
+                <p data-revoke-info></p>
+                <div class="modal__actions">
+                    <button class="modal__button modal__button_ghost" type="button" data-dismiss autofocus>Отмена</button>
+                    <button class="profile__button profile__button_danger" type="button" data-confirm></button>
+                </div>
+            </dialog>
 
             <div class="profile-form__actions">
                 <button class="profile__button" type="button" data-profile-cancel>Назад</button>

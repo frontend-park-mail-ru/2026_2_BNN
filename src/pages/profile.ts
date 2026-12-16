@@ -222,6 +222,7 @@ export function mountProfile(page: HTMLElement, options: ProfileOptions): () => 
   document.addEventListener(
     "keydown",
     (event) => {
+      if (event.key === "Escape" && dialog.querySelector("[data-revoke-dialog][open]")) return;
       if (event.key === "Escape" && profileStore.getState().open) profileActions.closeProfile();
     },
     { signal: events.signal }

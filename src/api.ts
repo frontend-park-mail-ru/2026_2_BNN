@@ -9,6 +9,7 @@ export interface ApiToken {
   id: string;
   name: string;
   created_at: string;
+  expires_at: string;
   /** `null`, если ассистент с этим токеном ещё не заходил. */
   last_used_at: string | null;
 }
@@ -19,6 +20,7 @@ export interface CreatedApiToken {
   name: string;
   token: string;
   created_at: string;
+  expires_at: string;
 }
 
 const DEFAULT_ERROR_MESSAGES: Record<number, string> = {
@@ -499,12 +501,12 @@ class Api {
    * @param name Название, чтобы потом понять, где токен используется.
    * @returns Токен с секретом. Секрет показывается один раз.
    */
-  async createApiToken(name: string): Promise<CreatedApiToken> {
+  async createApiToken(name: string, days = 90): Promise<CreatedApiToken> {
     const token = await this.request<CreatedApiToken>(
       "/api/auth/api-tokens",
-      { method: "POST", body: JSON.stringify({ name }) },
+      { method: "POST", body: JSON.stringify({ name, expires_in_days: days }) },
       {
-        400: "Название от 1 до 64 символов",
+        400: "Проверьте название и срок действия токена",
         409: "Уже 10 токенов. Отзовите ненужный и попробуйте снова",
       }
     );
