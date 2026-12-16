@@ -6,6 +6,22 @@
             {{> notes-main}}
         </main>
     </div>
+    <datalist id="note-languages">
+        <option value="python"></option><option value="javascript"></option><option value="go"></option>
+        <option value="cpp"></option><option value="typescript"></option><option value="html"></option>
+        <option value="css"></option><option value="json"></option><option value="sql"></option>
+        <option value="bash"></option><option value="rust"></option><option value="java"></option>
+    </datalist>
+    <dialog class="note-action-dialog" data-structure-confirm aria-labelledby="structure-question">
+        <form method="dialog">
+            <h2 class="modal__title" id="structure-question"></h2>
+            <p class="modal__text">Удалённые данные нельзя будет восстановить.</p>
+            <div class="modal__actions">
+                <button class="modal__button modal__button_ghost" value="cancel" autofocus>Отмена</button>
+                <button class="modal__button" value="confirm">Удалить</button>
+            </div>
+        </form>
+    </dialog>
     {{> logout-dialog}}
     {{> delete-dialog}}
     {{> profile-dialog}}

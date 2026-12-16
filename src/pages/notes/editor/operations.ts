@@ -39,7 +39,12 @@ const positiveVersion = (value: unknown): value is number =>
 
 export function sameContent(a: BlockContent, b: BlockContent): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof BlockContent)[]);
-  return [...keys].every((key) => a[key] === b[key]);
+  return [...keys].every((key) => {
+    if (key === "rows") return JSON.stringify(a.rows) === JSON.stringify(b.rows);
+    if ((key === "text" && a.type === "table") || (key === "language" && a.type === "code"))
+      return (a[key] ?? "") === (b[key] ?? "");
+    return a[key] === b[key];
+  });
 }
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>

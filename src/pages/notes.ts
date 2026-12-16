@@ -526,7 +526,7 @@ export class NotesPage {
         !tagPicker.isBusy() &&
         !page.querySelector(".modal:not([hidden]), dialog[open]") &&
         !mainRegion.querySelector(
-          '[data-note-title]:focus, [data-block-text]:focus, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
+          '[data-note-title]:focus, [data-block-text]:focus, [data-structured]:focus-within, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
         ) &&
         !(selection && !selection.isCollapsed && mainRegion.contains(selection.anchorNode))
       );

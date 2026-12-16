@@ -1,3 +1,4 @@
+import { createStructureActions, structureKey } from "./structured";
 import { notesStore } from "@/flux/notes/note-store";
 import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
 import type { BlockType, Note, NoteBlock } from "@/types/note";
@@ -51,6 +52,13 @@ export function createNoteEditor(options: EditorOptions) {
   const selectionTypeMenu = formatBar?.querySelector<HTMLElement>("[data-selection-types]");
   useFormatTags();
   const editorDocument = createEditorDocument(mainRegion, beforeReplace);
+  const structureClick = createStructureActions(
+    page,
+    editorDocument,
+    canEdit,
+    timerSave,
+    options.showToast
+  );
   const { readTitle, insertBlockAfter } = editorDocument;
   const selection = createEditorSelection({
     page,
@@ -260,6 +268,7 @@ export function createNoteEditor(options: EditorOptions) {
       return;
     }
 
+    if (target.closest("[data-structured]")) return structureKey(event);
     if (
       selectionTypeMenu &&
       !selectionTypeMenu.hidden &&
@@ -357,8 +366,11 @@ export function createNoteEditor(options: EditorOptions) {
     if (event.key === "Enter" && !event.shiftKey) {
       if (target.matches("[data-note-title]")) {
         event.preventDefault();
-        const first = mainRegion.querySelector<HTMLElement>("[data-block-text]");
-        if (first) {
+        const first = mainRegion.querySelector<HTMLElement>(
+          "[data-block-text], [data-structured] textarea"
+        );
+        if (first instanceof HTMLTextAreaElement) first.focus();
+        else if (first) {
           placeCaret(first, false);
         }
         return;
@@ -451,6 +463,16 @@ export function createNoteEditor(options: EditorOptions) {
 
     if (event instanceof InputEvent && event.isComposing) return;
 
+    const panel = target.closest<HTMLElement>("[data-structured]");
+    if (panel) {
+      if (target.matches("textarea, [data-language]")) {
+        if (target instanceof HTMLTextAreaElement && target.matches(".structured__code")) {
+          target.rows = Math.min(20, Math.max(4, target.value.split("\n").length));
+        }
+        timerSave(panel);
+      }
+      return;
+    }
     if (target.matches("[data-note-title]")) {
       showTitleInList(readTitle());
     }
@@ -578,6 +600,7 @@ export function createNoteEditor(options: EditorOptions) {
    * @returns `true`, если клик относится к редактору.
    */
   function handleClick(target: Element): boolean {
+    if (structureClick(target)) return true;
     if (!canEdit()) return false;
     if (target.closest("[data-add-block]")) {
       if (mainRegion.querySelector("[data-block-menu]")) {
@@ -589,8 +612,22 @@ export function createNoteEditor(options: EditorOptions) {
           ? focusedBlock
           : mainRegion.querySelector<HTMLElement>("[data-note-body] > [data-block]");
       if (block) {
-        block.scrollIntoView({ block: "nearest" });
-        openBlockMenu(block, true);
+        // Для высоких таблиц и кода привязываем меню к строке под блоком.
+        let anchor = block;
+        if (block.querySelector("[data-structured]")) {
+          const following = block.nextElementSibling;
+          if (
+            following instanceof HTMLElement &&
+            following.dataset.blockType === "text" &&
+            following.querySelector("[data-block-text]")?.textContent === ""
+          ) {
+            anchor = following;
+          } else {
+            anchor = insertBlockAfter(block, "text")?.closest<HTMLElement>("[data-block]") ?? block;
+          }
+        }
+        anchor.scrollIntoView({ block: "nearest" });
+        openBlockMenu(anchor, true);
       }
       return true;
     }
@@ -786,6 +823,11 @@ export function createNoteEditor(options: EditorOptions) {
         const editable = field.hasAttribute("data-note-title") ? "plaintext-only" : "true";
         const mode = readOnly ? "false" : editable;
         if (field.contentEditable !== mode) field.contentEditable = mode;
+      }
+      for (const field of mainRegion.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        "[data-structured] textarea, [data-structured] input"
+      )) {
+        if (field.readOnly !== readOnly) field.readOnly = readOnly;
       }
       for (const checkbox of mainRegion.querySelectorAll<HTMLInputElement>("[data-block-check]")) {
         checkbox.disabled = readOnly;

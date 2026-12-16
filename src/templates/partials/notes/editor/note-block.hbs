@@ -13,7 +13,42 @@
             <span aria-hidden="true">+</span>
         </button>
     {{/if}}
-        {{#if isSubnote}}
+    {{#if isTable}}
+        <section class="structured" data-structured aria-label="Таблица">
+            <div class="structured__bar">
+                <strong>Таблица</strong>
+                <span class="structured__size" data-edit-structure>
+                    <label>Строки <input type="number" min="1" required data-rows value="{{rows.length}}"></label>
+                    <label>Столбцы <input type="number" min="1" required data-columns value="{{columns}}"></label>
+                    <button type="button" data-resize-table>Применить</button>
+                </span>
+                <button type="button" data-remove-structure data-edit-structure aria-label="Удалить таблицу">{{> icon name="close" size="s"}}</button>
+            </div>
+            <div class="structured__scroll">
+                <table aria-label="Данные заметки">
+                    {{#each rows}}
+                        <tr>
+                            {{#each this}}
+                                {{#if @../first}}<th scope="col">{{else}}<td>{{/if}}
+                                    <textarea rows="1" aria-label="Ячейка"{{#if @../first}} placeholder="Заголовок"{{/if}}>&#10;{{this}}</textarea>
+                                {{#if @../first}}</th>{{else}}</td>{{/if}}
+                            {{/each}}
+                        </tr>
+                    {{/each}}
+                </table>
+            </div>
+        </section>
+    {{else if isCode}}
+        <section class="structured" data-structured aria-label="Блок кода">
+            <div class="structured__bar">
+                <strong>&lt;/&gt; Код</strong>
+                <input data-language list="note-languages" aria-label="Язык кода" placeholder="Язык" value="{{language}}" spellcheck="false">
+                <button type="button" data-copy-code>Копировать</button>
+                <button type="button" data-remove-structure data-edit-structure aria-label="Удалить блок кода">{{> icon name="close" size="s"}}</button>
+            </div>
+            <textarea class="structured__code" rows="{{lineCount}}" aria-label="Исходный код" aria-description="Tab добавляет отступ. Для выхода нажмите Escape, затем Tab." wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Введите или вставьте код…">&#10;{{text}}</textarea>
+        </section>
+    {{else if isSubnote}}
             <a
                 class="notebook__file"
                 href="{{childNoteHref}}"

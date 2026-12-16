@@ -51,8 +51,16 @@ export function validateTitleLength(field: HTMLElement, title: string): boolean 
 }
 
 export function validateBlockLength(field: HTMLElement, content: BlockContent | null): boolean {
+  if (content?.type === "table" || content?.type === "code") {
+    return showLengthError(
+      field,
+      blockContentBytes(content) > MAX_BLOCK_CONTENT_BYTES
+        ? "Блок превышает 1 МБ. Перенесите часть данных в другой блок."
+        : ""
+    );
+  }
   // Переносы из буфера станут отдельными блоками при сборке черновика.
-  const oversized = content?.text.split("\n").some((text, index) => {
+  const oversized = content?.text?.split("\n").some((text, index) => {
     const line = index > 0 && content.type === "checklist" ? { checked: false } : {};
     return blockContentBytes({ ...content, ...line, text }) > MAX_BLOCK_CONTENT_BYTES;
   });

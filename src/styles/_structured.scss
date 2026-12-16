@@ -1,0 +1,162 @@
+.structured {
+  --edge: color-mix(in srgb, var(--text) 14%, transparent);
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 160ms;
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+
+  &__bar,
+  &__size,
+  label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__bar {
+    padding: 8px 10px;
+    background: var(--dark-bg);
+    font-size: 13px;
+    border-bottom: 1px solid var(--edge);
+    strong {
+      margin: 0 4px;
+    }
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    min-width: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+  }
+
+  input,
+  button {
+    background: var(--bg);
+    border-radius: 16px;
+    padding: 6px 10px;
+    min-height: 32px;
+  }
+
+  input {
+    width: 64px;
+  }
+  [data-language] {
+    width: 9em;
+    flex: 1;
+    min-width: 6em;
+  }
+  button {
+    cursor: pointer;
+    &:hover {
+      background: var(--button-bg);
+    }
+  }
+  [data-resize-table] {
+    background: var(--button-bg);
+  }
+  [data-remove-structure] {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    padding: 6px;
+    width: 32px;
+    background: transparent;
+    &:hover {
+      color: var(--danger);
+      background: var(--danger-bg-hover);
+    }
+  }
+
+  &__scroll {
+    overflow: auto;
+    max-height: 55vh;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th,
+  td {
+    min-width: 134px;
+    padding: 0;
+    vertical-align: top;
+    &:not(:last-child) {
+      border-right: 1px solid var(--edge);
+    }
+  }
+  tr:not(:last-child) > * {
+    border-bottom: 1px solid var(--edge);
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    line-height: 1.55;
+    resize: vertical;
+    min-height: 44px;
+    field-sizing: content;
+  }
+  table textarea {
+    font-size: 16px;
+    max-height: 12em;
+  }
+  textarea.structured__code {
+    font:
+      15px/1.65 ui-monospace,
+      Consolas,
+      monospace;
+    padding: 14px 16px;
+    tab-size: 2;
+    white-space: pre;
+    min-height: 8em;
+    max-height: 55vh;
+    field-sizing: fixed;
+  }
+
+  @media (max-width: 650px) {
+    &__size {
+      order: 2;
+      width: 100%;
+    }
+    label {
+      flex: 1;
+    }
+    input,
+    textarea.structured__code {
+      font-size: 16px;
+    }
+    button {
+      min-height: 36px;
+    }
+  }
+}
+
+[data-note-readonly] .structured [data-edit-structure] {
+  display: none;
+}
