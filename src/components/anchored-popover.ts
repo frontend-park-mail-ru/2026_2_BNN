@@ -88,7 +88,9 @@ export function mountAnchoredPopover(
       anchor.setAttribute("aria-expanded", "true");
       panel.hidden = false;
       position();
-      panel.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+      if (trigger.matches(":focus-visible")) {
+        panel.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+      }
     },
     close,
     reposition: position,

@@ -896,7 +896,7 @@
   background-color: var(--bg);
   border-radius: var(--card-rad);
   overflow: hidden;
-  padding: var(--space-m);
+  padding: var(--space-m) var(--space-l);
 
   &_centered {
     align-items: center;

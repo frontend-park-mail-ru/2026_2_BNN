@@ -13,7 +13,6 @@ export function mountShareMenu(options: {
 }) {
   const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
   const collaboration = panel.querySelector<HTMLButtonElement>("[data-collaboration-open]")!;
-  const label = panel.querySelector<HTMLElement>("[data-collaboration-role-label]")!;
   const exportLabel = panel.querySelector<HTMLElement>("[data-markdown-label]")!;
   const exportButton = panel.querySelector<HTMLButtonElement>("[data-export-markdown]")!;
   const events = new AbortController();
@@ -35,17 +34,6 @@ export function mountShareMenu(options: {
     const role = note && options.getRole(note.id);
     collaboration.hidden = role !== "owner";
     exportButton.hidden = !note || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(note.id);
-    const text =
-      role === "editor"
-        ? "Доступ на редактирование"
-        : role === "viewer"
-          ? "Доступ на просмотр"
-          : "";
-    label.textContent =
-      role === "owner"
-        ? "Любой со ссылкой сможет получить доступ на просмотр."
-        : [text, "Ссылка доступна только участникам."].filter(Boolean).join(". ");
-    label.hidden = false;
   }
 
   async function exportMarkdown(id: string): Promise<void> {
@@ -56,7 +44,7 @@ export function mountShareMenu(options: {
       await options.onExportMarkdown(id);
     } finally {
       exportButton.disabled = false;
-      exportLabel.textContent = "Скачать Markdown";
+      exportLabel.textContent = "Экспорт в Markdown";
       exportButton.removeAttribute("aria-busy");
     }
   }
