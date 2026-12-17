@@ -15,6 +15,7 @@ import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controll
 import { mountNoteAppearance } from "@/pages/notes/appearance";
 import { getNotesElements } from "@/pages/notes/elements";
 import { mountMobileSidebar } from "@/pages/notes/mobile-sidebar";
+import { mountAiChat } from "@/pages/notes/ai-chat";
 import { mountAnchoredPopover } from "@/components/anchored-popover";
 import { buildNotesView, isFavoritesPath, noteIdFor } from "@/pages/notes/view";
 import { getNote } from "@/pages/notes/selectors";
@@ -125,6 +126,24 @@ export class NotesPage {
       () => getNote(editor.noteId)?.version ?? null
     );
     const closeMobileSidebar = mountMobileSidebar(page, events.signal);
+    mountAiChat(
+      page,
+      events.signal,
+      closeMobileSidebar,
+      goToLogin,
+      () => editor.noteId || undefined,
+      () => {
+        const id = editor.noteId;
+        if (id && !noteSocket) {
+          void api
+            .getNote(id, events.signal, "no-store")
+            .then(queueSnapshot)
+            .catch(() => {
+              if (isActive()) showToast("Не удалось обновить заметку после изменений ИИ", true);
+            });
+        }
+      }
+    );
     const sidebarActions = page.querySelector<HTMLElement>("[data-sidebar-note-popover]")!;
     const sidebarPopover = mountAnchoredPopover(sidebarActions, events.signal);
     const accessDialog = page.querySelector<HTMLDialogElement>("[data-note-access-dialog]")!;

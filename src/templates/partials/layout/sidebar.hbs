@@ -13,6 +13,9 @@
             </a>
         {{/each}}
         <div class="sidebar__nav-end">
+            <button type="button" class="icon-button" aria-label="Чат с ИИ" aria-haspopup="dialog" data-ai-open>
+                {{> icon name="message"}}
+            </button>
             {{#with mailSection}}
                 <a
                     href="{{href}}"

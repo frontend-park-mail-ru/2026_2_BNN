@@ -47,7 +47,7 @@ const SECTIONS: Section[] = [
 const NOTIFICATIONS_SECTION: Section = {
   enabled: false,
   href: "/notes/notifications",
-  icon: "message",
+  icon: "bell",
   title: "Уведомления",
 };
 
