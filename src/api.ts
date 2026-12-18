@@ -3,6 +3,7 @@ import type { BlockInput, Note } from "@/types/note";
 import type { Tag, TagInput } from "@/types/tag";
 import type { Attachment } from "@/types/attachment";
 import { safeResourceUrl } from "@/utils/url";
+import { isUuid } from "@/utils/uuid";
 
 /** Токен, с которым ИИ-ассистент заходит в заметки через MCP. Сам токен сервер не отдаёт. */
 export interface ApiToken {
@@ -98,7 +99,8 @@ export class ApiError extends Error {
     message: string,
     status: number,
     public readonly code?: string,
-    public readonly limitBytes?: number
+    public readonly limitBytes?: number,
+    public readonly retryAfter?: number
   ) {
     super(message);
     this.name = "ApiError";
@@ -235,6 +237,7 @@ class Api {
       let message = getErrorMessage(response.status, messages);
       let code: string | undefined;
       let limitBytes: number | undefined;
+      let retryAfter = Number(response.headers.get("Retry-After"));
 
       if (text) {
         try {
@@ -242,6 +245,7 @@ class Api {
           if (isRecord(data)) {
             if (data.message) message = String(data.message);
             if (typeof data.code === "string") code = data.code;
+            if (!retryAfter) retryAfter = Number(data.retry_after_seconds);
             if (
               typeof data.limit_bytes === "number" &&
               Number.isSafeInteger(data.limit_bytes) &&
@@ -255,7 +259,13 @@ class Api {
         }
       }
 
-      throw new ApiError(message, response.status, code, limitBytes);
+      throw new ApiError(
+        message,
+        response.status,
+        code,
+        limitBytes,
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined
+      );
     }
 
     return response;
@@ -546,6 +556,44 @@ class Api {
     await this.request(`/api/notes/${encodeURIComponent(id)}/favorite`, {
       method: favorite ? "POST" : "DELETE",
     });
+  }
+
+  async importMarkdown(
+    file: File,
+    signal: AbortSignal
+  ): Promise<{ id: string; warnings: string[] }> {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await this.requestResponse("/api/notes/import/markdown", {
+      method: "POST",
+      body: form,
+      signal,
+    });
+    const data: unknown = await response.json();
+    if (
+      response.status !== 201 ||
+      !isRecord(data) ||
+      !isUuid(data.id) ||
+      !Array.isArray(data.warnings) ||
+      !data.warnings.every((code): code is string => typeof code === "string")
+    ) {
+      throw new ApiError("Сервер не подтвердил импорт Markdown", 502);
+    }
+    return { id: data.id, warnings: data.warnings };
+  }
+
+  async exportMarkdown(id: string, signal: AbortSignal): Promise<Blob> {
+    const response = await this.requestResponse(
+      `/api/notes/${encodeURIComponent(id)}/export/markdown`,
+      { cache: "no-store", signal }
+    );
+    if (
+      response.status !== 200 ||
+      response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "text/markdown"
+    ) {
+      throw new ApiError("Сервер не вернул файл Markdown", 502);
+    }
+    return response.blob();
   }
 
   /**

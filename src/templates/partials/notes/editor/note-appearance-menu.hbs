@@ -56,9 +56,11 @@
       <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-icon-file hidden>
       <div class="note-cover-actions">
         <button class="modal__button" type="button" data-icon-choose>Загрузить фото</button>
+      </div>
+      <div class="note-cover-actions note-cover-actions_footer">
+        <button class="modal__button modal__button_ghost" type="button" data-appearance-open="main">Назад</button>
         <button class="modal__button modal__button_ghost" type="button" data-icon-remove hidden>Убрать иконку</button>
       </div>
-      <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
     </div>
     <div data-appearance-screen="cover" hidden>
       <p class="note-appearance-menu__title">Шапка заметки</p>
@@ -97,9 +99,11 @@
       <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-cover-file hidden>
       <div class="note-cover-actions">
         <button class="modal__button" type="button" data-cover-choose>Загрузить фото</button>
+      </div>
+      <div class="note-cover-actions note-cover-actions_footer">
+        <button class="modal__button modal__button_ghost" type="button" data-appearance-open="main">Назад</button>
         <button class="modal__button modal__button_ghost" type="button" data-cover-remove hidden>Убрать шапку</button>
       </div>
-      <button class="modal__button modal__button_ghost note-appearance-menu__back" type="button" data-appearance-open="main">Назад</button>
     </div>
     <div data-appearance-screen="crop" hidden>
       <p class="note-appearance-menu__title">Предпросмотр шапки</p>
@@ -126,4 +130,11 @@
     </div>
     <p class="note-appearance-menu__status" role="status" data-cover-status hidden></p>
   </div>
+  <dialog class="note-action-dialog" data-appearance-remove-dialog aria-labelledby="appearance-remove-title">
+    <h2 class="modal__title" id="appearance-remove-title"></h2>
+    <div class="modal__actions">
+      <button class="modal__button modal__button_ghost" type="button" data-appearance-remove-cancel autofocus>Отмена</button>
+      <button class="modal__button modal__button_danger" type="button" data-appearance-remove-confirm>Убрать</button>
+    </div>
+  </dialog>
 </div>

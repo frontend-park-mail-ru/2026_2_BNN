@@ -19,6 +19,8 @@ export const BLOCK_OPTIONS: Array<{ type: BlockType; label: string }> = [
   { type: "numbered", label: "Нумерованный список" },
   { type: "checklist", label: "Чек-лист" },
   { type: "quote", label: "Цитата" },
+  { type: "table", label: "Таблица" },
+  { type: "code", label: "Блок кода" },
   { type: "file", label: "Файл" },
   { type: "image", label: "Изображение" },
 ];

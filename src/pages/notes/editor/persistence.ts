@@ -58,7 +58,9 @@ export function createEditorPersistence(options: {
       let valid = !titleField || validateTitleLength(titleField, title);
       const savedNote = notesStore.getState().notes.find((note) => note.id === openId);
       const savedBlocks = new Map(savedNote?.blocks.map(({ id, content }) => [id, content]));
-      for (const field of options.mainRegion.querySelectorAll<HTMLElement>("[data-block-text]")) {
+      for (const field of options.mainRegion.querySelectorAll<HTMLElement>(
+        "[data-block-text], [data-structured]"
+      )) {
         const block = field.closest<HTMLElement>("[data-block]");
         if (!block) continue;
         const content = options.document.readBlock(block);

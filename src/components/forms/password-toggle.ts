@@ -1,4 +1,4 @@
-const SPRITE = "/assets/icons/ui/sprite.svg?v=3";
+const SPRITE = "/assets/icons/ui/sprite.svg?v=4";
 
 /**
  * Переключает видимость пароля в связанном поле и обновляет иконку кнопки.

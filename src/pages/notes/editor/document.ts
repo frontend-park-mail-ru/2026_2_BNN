@@ -67,6 +67,17 @@ export function createEditorDocument(
    * @returns Содержимое или `null`, если блок разобрать нельзя.
    */
   function readBlock(element: HTMLElement): BlockContent | null {
+    if (element.dataset.blockType === "table") {
+      const rows = Array.from(element.querySelectorAll("tr"), (row) =>
+        Array.from(row.querySelectorAll("textarea"), (field) => field.value)
+      );
+      return { type: "table", rows };
+    }
+    if (element.dataset.blockType === "code") {
+      const text = element.querySelector<HTMLTextAreaElement>(".structured__code")!.value;
+      const language = element.querySelector<HTMLInputElement>("[data-language]")!.value.trim();
+      return { type: "code", text, ...(language ? { language } : {}) };
+    }
     if (element.dataset.content) {
       try {
         return JSON.parse(element.dataset.content) as BlockContent;
@@ -129,6 +140,8 @@ export function createEditorDocument(
       const isBlankLine =
         tail.content.text === "" &&
         tail.content.checked === undefined &&
+        tail.content.type !== "code" &&
+        tail.content.type !== "table" &&
         tail.content.type !== "file" &&
         tail.content.type !== "image" &&
         !tail.content.childNoteId;

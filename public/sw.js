@@ -10,7 +10,7 @@ const SHELL_FILES = [
   "/assets/icons/pwa/bnn-pwa-192.png",
   "/assets/icons/pwa/bnn-pwa-512.png",
   "/assets/icons/pwa/bnn-pwa-maskable.svg",
-  "/assets/icons/ui/sprite.svg?v=3",
+  "/assets/icons/ui/sprite.svg?v=4",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
   "/assets/icons/bnn-wordmark-dark.svg",

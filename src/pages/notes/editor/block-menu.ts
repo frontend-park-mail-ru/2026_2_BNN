@@ -189,6 +189,10 @@ export function createBlockMenu(options: {
       block,
       toBlockView({ id: block.dataset.blockId ?? "", content: { type, text: "" } })
     );
+    if (type === "code" || type === "table") {
+      if (!next.nextElementSibling) options.document.insertBlockAfter(next, "text");
+      next.querySelector<HTMLElement>(type === "code" ? "textarea" : "[data-rows]")?.focus();
+    }
     const text = next.querySelector<HTMLElement>("[data-block-text]");
     if (text) {
       placeCaret(text, false);

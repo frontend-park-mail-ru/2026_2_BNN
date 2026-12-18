@@ -6,6 +6,27 @@
             {{> notes-main}}
         </main>
     </div>
+    <div id="note-languages" class="language-menu" role="listbox" aria-label="Языки кода" hidden></div>
+    <dialog class="note-action-dialog" data-structure-confirm aria-labelledby="structure-question">
+        <form method="dialog">
+            <h2 class="modal__title" id="structure-question"></h2>
+            <p class="modal__text">Удалённые данные нельзя будет восстановить.</p>
+            <div class="modal__actions">
+                <button class="modal__button modal__button_ghost" value="cancel" autofocus>Отмена</button>
+                <button class="modal__button" value="confirm">Удалить</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="note-action-dialog" data-run-consent aria-labelledby="run-consent-title">
+        <form method="dialog">
+            <h2 class="modal__title" id="run-consent-title">Запустить код?</h2>
+            <p class="modal__text">BNN передаст код этого блока и входные данные сервису OnlineCompiler.io. Убедитесь, что в них нет паролей, ключей и личных данных.</p>
+            <div class="modal__actions">
+                <button class="modal__button modal__button_ghost" value="cancel" autofocus>Отмена</button>
+                <button class="modal__button" value="confirm">Запустить</button>
+            </div>
+        </form>
+    </dialog>
     {{> logout-dialog}}
     {{> delete-dialog}}
     {{> profile-dialog}}
@@ -13,6 +34,8 @@
     {{> collaboration-dialog}}
     {{> sidebar-note-popover}}
     {{> share-popover}}
+    <input type="file" accept=".md,text/markdown" data-markdown-file hidden>
+    <span class="header__import-status" data-markdown-status role="status"></span>
     {{> note-access-dialog}}
     <div class="format-bar" data-format-bar hidden>
         <div class="format-bar__types">

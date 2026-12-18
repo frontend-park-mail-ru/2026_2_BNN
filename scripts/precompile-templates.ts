@@ -27,7 +27,8 @@ function compileDir(dir: string, namespace: string): string[] {
       }
       names.add(name);
       const source = fs.readFileSync(path.join(dir, file), "utf-8");
-      const precompiled = Handlebars.precompile(source);
+      // Отступы вложенных partial не должны попадать в многострочные значения textarea.
+      const precompiled = Handlebars.precompile(source, { preventIndent: true });
 
       return `${namespace}["${name}"] = Handlebars.template(${precompiled});`;
     });

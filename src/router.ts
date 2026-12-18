@@ -1,3 +1,5 @@
+import { InvitePage } from "@/pages/invite";
+import { invitePath } from "@/utils/note-invite";
 import { NotesPage } from "@/pages/notes";
 import { LoginPage } from "@/pages/login";
 import { LoginTwoFactorPage } from "@/pages/login-2fa";
@@ -47,7 +49,10 @@ const loginPage = new LoginPage();
 const loginTwoFactorPage = new LoginTwoFactorPage();
 const signupPage = new SignupPage();
 
+const invitePage = new InvitePage();
 const routes: RouteRecord[] = [
+  { path: "/invite", page: invitePage, auth: true },
+  { path: "/invite/:token", page: invitePage, auth: true },
   { path: "/", page: notesPage, auth: true },
   { path: "/notes", page: notesPage, auth: true },
   { path: "/notes/favorites/:id", page: notesPage, auth: true },
@@ -126,7 +131,7 @@ export async function router(): Promise<void> {
     if (thisRender !== renderId) return;
 
     if (!ok) {
-      rememberNotePath(path);
+      rememberNotePath(page === invitePage ? (invitePath(new URL(location.href)) ?? "") : path);
       await navigate("/login");
       return;
     }
