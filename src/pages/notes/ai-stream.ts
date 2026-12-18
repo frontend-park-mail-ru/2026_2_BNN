@@ -1,3 +1,4 @@
+import type { AIMessageBlock } from "./ai-markdown";
 export interface Call {
   id: string;
   name: string;
@@ -7,6 +8,7 @@ export interface Message {
   id: string;
   role: "user" | "assistant" | "tool";
   content: string;
+  blocks?: AIMessageBlock[];
   tool_calls?: Call[];
   tool_call_id?: string;
 }

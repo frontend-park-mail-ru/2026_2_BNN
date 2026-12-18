@@ -18,7 +18,7 @@ export function describe(call: Call): string {
     const a = JSON.parse(call.arguments || "{}");
     const id = a.note_id || a.parent_note_id;
     const note = id ? " · " + (getNote(id)?.title || "Заметка " + id) : "";
-    const preview = a.markdown ? "\n" + a.markdown : "";
+
     switch (call.name) {
       case "search_notes":
         return "Поиск «" + a.query + "»";
@@ -28,13 +28,12 @@ export function describe(call: Call): string {
           " «" +
           a.title +
           "»" +
-          note +
-          preview
+          note
         );
       case "add_blocks":
-        return "Добавить в заметку" + note + preview;
+        return "Добавить в заметку" + note;
       case "update_block":
-        return "Заменить блок. Прежний текст будет удалён" + note + preview;
+        return "Заменить блок. Прежний текст будет удалён" + note;
       case "set_checklist_items": {
         const checked = a.items.filter((item: { checked: boolean }) => item.checked).length;
         return (

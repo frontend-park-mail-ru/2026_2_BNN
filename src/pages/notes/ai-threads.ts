@@ -1,3 +1,4 @@
+import { renderMarkdown } from "./ai-message-render";
 import { api, ApiError } from "@/api";
 import { readChatStream, type Call, type Message } from "./ai-stream";
 import { describe, needsApproval } from "./ai-tools";
@@ -57,6 +58,15 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
   let current: Chat | undefined;
   let pending: Call[] = [];
   let typing: HTMLElement | undefined;
+  let draft = "";
+  let redraw: number | undefined;
+  function clearDraft() {
+    window.clearTimeout(redraw);
+    redraw = undefined;
+    draft = "";
+    typing?.remove();
+    typing = undefined;
+  }
   let running = false;
   const calls = new Map<string, { call: Call; node: HTMLElement }>();
 
@@ -68,7 +78,7 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
     current = undefined;
     calls.clear();
     pending = [];
-    typing = undefined;
+    clearDraft();
     input.value = "";
     feed.replaceChildren();
     status.replaceChildren();
@@ -325,10 +335,13 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
       return;
     }
     if (m.role === "assistant") {
-      typing?.remove();
-      typing = undefined;
+      clearDraft();
     }
-    if (m.content) feed.append(element("div", m.content, "bubble " + m.role));
+    if (m.content.trim()) {
+      const bubble = element("div", "", "bubble " + m.role);
+      bubble.append(m.role === "assistant" ? renderMarkdown(m.content, m.blocks, true) : m.content);
+      feed.append(bubble);
+    }
     for (const call of m.tool_calls ?? []) {
       const node = element("small", describe(call).split("\n")[0], "tool");
       calls.set(call.id, { call, node });
@@ -347,8 +360,20 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
     if (pending.length) {
       const card = element("div", "", "decision");
       card.append(element("h3", "Разрешить действия?"));
-      for (const call of pending)
+      for (const call of pending) {
         card.append(element("div", describe(call), call.name === "update_block" ? "ai-error" : ""));
+        if (!["create_note", "add_blocks", "update_block"].includes(call.name)) continue;
+        try {
+          const markdown = JSON.parse(call.arguments)?.markdown;
+          if (typeof markdown !== "string" || !markdown.trim()) continue;
+          const details = document.createElement("details");
+          details.open = markdown.length < 800;
+          details.append(element("summary", "Предпросмотр"), renderMarkdown(markdown));
+          card.append(details);
+        } catch {
+          /* describe already displays malformed arguments as plain text. */
+        }
+      }
       card.append(
         button("Разрешить", () => post(chat, { approve: true })),
         button("Отклонить", () => post(chat, { approve: false }), "secondary")
@@ -416,7 +441,15 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
                 typing = element("div", "", "bubble assistant");
                 feed.append(typing);
               }
-              typing.append(data.text);
+              draft += data.text;
+              if (redraw === undefined)
+                redraw = window.setTimeout(() => {
+                  redraw = undefined;
+                  if (signal.aborted || !typing) return;
+                  const scroll = follow();
+                  typing.replaceChildren(renderMarkdown(draft));
+                  if (scroll) feed.scrollTop = feed.scrollHeight;
+                }, 65);
             } else if (event === "confirm") pending = data.calls;
             else if (event === "error")
               failure = new ApiError(
@@ -450,8 +483,7 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
               card.inert = false;
               composer.hidden = true;
             }
-            typing?.remove();
-            typing = undefined;
+            clearDraft();
           }
         }
       },

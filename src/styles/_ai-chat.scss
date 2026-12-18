@@ -46,11 +46,15 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
-  h2 {
+  > header h2 {
     flex: 1;
     font-size: 20px;
     margin-inline: 6px;
     outline: none;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   h3 {
     font-size: 18px;
@@ -74,7 +78,7 @@
     padding: 24px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
       max(20px, env(safe-area-inset-left));
   }
-  section,
+  &__body > section,
   form,
   [data-providers] {
     display: grid;
@@ -103,7 +107,7 @@
       height: 38px;
     }
   }
-  article {
+  [data-providers] > article {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
@@ -135,7 +139,7 @@
       cursor: wait;
     }
   }
-  article .ai-action:last-child:not(:only-of-type),
+  [data-providers] > article .ai-action:last-child:not(:only-of-type),
   [data-remove] {
     background: var(--danger-bg-hover);
     color: var(--error);
@@ -147,7 +151,7 @@
   form {
     gap: 12px;
   }
-  input {
+  input:not([type="checkbox"]) {
     width: 100%;
     min-width: 0;
     font: 16px var(--font-input);
@@ -212,12 +216,6 @@
 }
 
 .ai-chat {
-  h2 {
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .threads {
     flex: 1;
     min-height: 0;
