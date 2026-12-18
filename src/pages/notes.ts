@@ -1,3 +1,4 @@
+import { mountCalendar } from "./notes/calendar";
 import { api, ApiError } from "@/api";
 import * as authActions from "@/flux/auth/auth-actions";
 import { authStore } from "@/flux/auth/auth-store";
@@ -123,6 +124,7 @@ export class NotesPage {
       () => getNote(editor.noteId)?.version ?? null
     );
     const closeMobileSidebar = mountMobileSidebar(page, events.signal);
+    const calendar = mountCalendar(page, events.signal, closeMobileSidebar);
     mountAiChat(
       page,
       events.signal,
@@ -233,9 +235,10 @@ export class NotesPage {
       syncScrollHints();
     }
 
-    function observeBreadcrumbs(): void {
+    function observeBreadcrumbs(id = editor.noteId): void {
       observeScrollAreas();
       syncEditorActions();
+      calendar.sync(id);
       pathObserver.disconnect();
       const trail = mainRegion.querySelector<HTMLElement>(".note-path__trail");
       const nav = trail?.closest<HTMLElement>(".notebook__nav");
@@ -245,7 +248,7 @@ export class NotesPage {
       syncBreadcrumbWidth();
     }
 
-    observeBreadcrumbs();
+    observeBreadcrumbs(openedNoteId || "");
     const list = mountNotesList({
       region: listRegion,
       onRender: () => {
@@ -290,6 +293,7 @@ export class NotesPage {
         if (window.location.pathname === "/notes/new")
           history.replaceState(null, "", "/notes/" + id);
         list.replaceDraft(id);
+        calendar.sync(id);
       },
     });
     const canManageCollaboration = (id: string) => getNote(id)?.role === "owner";

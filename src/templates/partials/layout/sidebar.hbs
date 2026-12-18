@@ -12,20 +12,13 @@
                 {{> icon name=icon}}
             </a>
         {{/each}}
+        <button type="button" class="icon-button" aria-label="Календарь" data-calendar aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg></button>
         <div class="sidebar__nav-end">
             <button type="button" class="icon-button" aria-label="Чат с ИИ" aria-haspopup="dialog" data-ai-open>
                 {{> icon name="message"}}
             </button>
             {{#with mailSection}}
-                <a
-                    href="{{href}}"
-                    class="icon-button{{#if isActive}} icon-button_active{{/if}} icon-button_disabled"
-                    aria-label="{{title}}"
-                    aria-disabled="true"
-                    tabindex="-1"
-                >
-                    {{> icon name=icon}}
-                </a>
+                <button type="button" class="icon-button" data-bell aria-label="{{title}}" aria-haspopup="dialog">{{> icon name=icon}}</button>
             {{/with}}
             <button
                 class="icon-button icon-button_theme"
