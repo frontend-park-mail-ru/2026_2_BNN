@@ -34,3 +34,9 @@ export function takeNotePath(): string {
   rememberNotePath("");
   return path && (NOTE_PATH.test(path) || isInvitePath(path)) ? path : "/notes";
 }
+
+/** У нового аккаунта есть доступ к своим заметкам и возможность принять приглашение. */
+export function resetReturnAfterSignup(): void {
+  const path = takeNotePath();
+  if (isInvitePath(path)) rememberNotePath(path);
+}

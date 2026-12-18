@@ -2,6 +2,7 @@ import { ApiError } from "@/api";
 import * as authActions from "@/flux/auth/auth-actions";
 import { authStore } from "@/flux/auth/auth-store";
 import { navigate } from "@/router";
+import { resetReturnAfterSignup } from "@/utils/auth-return";
 import {
   type AuthPage,
   type SubmitHandler,
@@ -165,6 +166,7 @@ export class SignupPage implements AuthPage {
 
     try {
       await authActions.signUp(login, password);
+      resetReturnAfterSignup();
       await navigate("/login");
     } catch (error) {
       if (!this.form) {
