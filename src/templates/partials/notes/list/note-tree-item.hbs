@@ -8,18 +8,8 @@
                 aria-expanded="true"
                 aria-label="Свернуть вложенные заметки"
             >
-                {{#if iconUrl}}
-                    <img
-                        class="icon note-tree__emoji note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
-                        src="{{iconUrl}}"
-                        alt=""
-                    >
-                {{else if icon}}
-                    <span class="icon note-tree__emoji" aria-hidden="true">{{icon}}</span>
-                {{else}}
-                    {{> icon name="file"}}
-                {{/if}}
-                <span class="note-tree__arrow" aria-hidden="true"></span>
+                {{> icon name="book-open"}}
+                {{> icon name="book-closed"}}
             </button>
         {{else}}
             <span class="note-tree__leaf" aria-hidden="true">
