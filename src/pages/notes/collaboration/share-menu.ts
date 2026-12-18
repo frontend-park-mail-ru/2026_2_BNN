@@ -1,4 +1,5 @@
 import { inviteUrl } from "@/utils/note-invite";
+import { isUuid } from "@/utils/uuid";
 import type { NoteRole } from "@/types/note";
 import { mountAnchoredPopover } from "@/components/anchored-popover";
 
@@ -7,13 +8,13 @@ export function mountShareMenu(options: {
   page: HTMLElement;
   getRole: (id: string) => NoteRole | null | undefined;
   onCollaborate: (id: string) => void;
-  onExportMarkdown: (id: string) => Promise<void>;
+  onExportMarkdown: (id: string, title: string) => Promise<void>;
   onExportPdf: (id: string, title: string) => void;
   showToast: (message: string, isError?: boolean) => void;
 }) {
   const panel = options.page.querySelector<HTMLElement>("[data-share-popover]")!;
   const collaboration = panel.querySelector<HTMLButtonElement>("[data-collaboration-open]")!;
-  const label = panel.querySelector<HTMLElement>("[data-collaboration-role-label]")!;
+  const exportLabel = panel.querySelector<HTMLElement>("[data-markdown-label]")!;
   const exportButton = panel.querySelector<HTMLButtonElement>("[data-export-markdown]")!;
   const events = new AbortController();
   const popover = mountAnchoredPopover(panel, events.signal);
@@ -33,29 +34,18 @@ export function mountShareMenu(options: {
   function renderRole(): void {
     const role = note && options.getRole(note.id);
     collaboration.hidden = role !== "owner";
-    exportButton.hidden = !note || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(note.id);
-    const text =
-      role === "editor"
-        ? "Доступ на редактирование"
-        : role === "viewer"
-          ? "Доступ на просмотр"
-          : "";
-    label.textContent =
-      role === "owner"
-        ? "Любой со ссылкой сможет получить доступ на просмотр."
-        : [text, "Ссылка доступна только участникам."].filter(Boolean).join(". ");
-    label.hidden = false;
+    exportButton.hidden = !isUuid(note?.id);
   }
 
-  async function exportMarkdown(id: string): Promise<void> {
+  async function exportMarkdown(id: string, title: string): Promise<void> {
     exportButton.disabled = true;
-    exportButton.textContent = "Скачиваем…";
+    exportLabel.textContent = "Скачиваем…";
     exportButton.setAttribute("aria-busy", "true");
     try {
-      await options.onExportMarkdown(id);
+      await options.onExportMarkdown(id, title);
     } finally {
       exportButton.disabled = false;
-      exportButton.textContent = "Скачать Markdown";
+      exportLabel.textContent = "Экспорт в Markdown";
       exportButton.removeAttribute("aria-busy");
     }
   }
@@ -81,7 +71,7 @@ export function mountShareMenu(options: {
       if (!note) return;
       const { id, title } = note;
       if (target.closest("[data-export-markdown]")) {
-        if (!exportButton.hidden && !exportButton.disabled) void exportMarkdown(id);
+        if (!exportButton.hidden && !exportButton.disabled) void exportMarkdown(id, title);
         return;
       }
       if (target.closest("[data-collaboration-open]")) {

@@ -1,5 +1,6 @@
 import { api, ApiError } from "@/api";
 import type { NoteRole } from "@/types/note";
+import { isUuid } from "@/utils/uuid";
 
 const TOKEN = /^[a-zA-Z0-9._~-]{66}$/;
 export const isInvitePath = (path: string) =>
@@ -45,7 +46,6 @@ export async function acceptInvite(token: string) {
     `/api/note-invites/${token}/accept`,
     { method: "POST", cache: "no-store" }
   );
-  if (!result || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(result.note_id))
-    throw new Error("Invalid note id");
+  if (!result || !isUuid(result.note_id)) throw new Error("Invalid note id");
   return result;
 }

@@ -708,6 +708,7 @@ export function createNoteEditor(options: EditorOptions) {
     closeBlockMenu();
   }
 
+  let savedTimer: number | undefined;
   let lastStatus = notesStore.getState().saveStatus;
 
   /** Обновляет подпись «Сохраняется…», «Сохранено» или «Не сохранено». */
@@ -731,6 +732,12 @@ export function createNoteEditor(options: EditorOptions) {
     const status = notesStore.getState().saveStatus;
     if (status !== lastStatus) {
       lastStatus = status;
+      window.clearTimeout(savedTimer);
+      if (status === "saved") {
+        savedTimer = window.setTimeout(() => {
+          if (notesStore.getState().saveStatus === "saved") noteActions.setSaveStatus("idle");
+        }, 2500);
+      }
       renderSaveStatus();
     }
   });
@@ -928,6 +935,7 @@ export function createNoteEditor(options: EditorOptions) {
     destroy(): void {
       active = false;
       events.abort();
+      window.clearTimeout(savedTimer);
       unsubscribe();
       voiceInput.abort();
       autosave.clear();
