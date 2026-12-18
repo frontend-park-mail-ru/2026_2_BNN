@@ -3,6 +3,7 @@ import type { BlockInput, Note } from "@/types/note";
 import type { Tag, TagInput } from "@/types/tag";
 import type { Attachment } from "@/types/attachment";
 import { safeResourceUrl } from "@/utils/url";
+import { isUuid } from "@/utils/uuid";
 
 /** Токен, с которым ИИ-ассистент заходит в заметки через MCP. Сам токен сервер не отдаёт. */
 export interface ApiToken {
@@ -572,8 +573,7 @@ class Api {
     if (
       response.status !== 201 ||
       !isRecord(data) ||
-      typeof data.id !== "string" ||
-      !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(data.id) ||
+      !isUuid(data.id) ||
       !Array.isArray(data.warnings) ||
       !data.warnings.every((code): code is string => typeof code === "string")
     ) {

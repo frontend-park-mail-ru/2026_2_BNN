@@ -30,7 +30,7 @@ import {
 import { mountCollaborationDialog } from "@/pages/notes/collaboration/dialog";
 import { createRemoteCursors } from "@/pages/notes/collaboration/cursors";
 import { mountShareMenu } from "@/pages/notes/collaboration/share-menu";
-import { downloadNotePdf } from "@/pages/notes/pdf-download";
+import { downloadNote } from "@/pages/notes/note-download";
 import { rememberNotePath } from "@/utils/auth-return";
 import { markdownImportError, markdownImportWarning } from "@/pages/notes/markdown-import";
 
@@ -308,7 +308,7 @@ export class NotesPage {
       return saved;
     }
 
-    async function downloadMarkdown(id: string): Promise<void> {
+    async function downloadMarkdown(id: string, title: string): Promise<void> {
       try {
         if (id === editor.noteId && getNote(id)?.role !== "viewer" && !(await finishEditing())) {
           if (isActive()) showToast("Не удалось сохранить правки. Скачивание не начато.", true);
@@ -317,17 +317,7 @@ export class NotesPage {
         if (!isActive()) return;
         const file = await api.exportMarkdown(id, events.signal);
         if (!isActive()) return;
-        const url = URL.createObjectURL(file);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `note-${id}.md`;
-        document.body.append(link);
-        try {
-          link.click();
-        } finally {
-          link.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
+        downloadNote(file, getNote(id)?.title ?? title, "md");
       } catch (error) {
         if (!isActive()) return;
         const status = error instanceof ApiError ? error.status : undefined;
@@ -1435,7 +1425,7 @@ export class NotesPage {
 
         if (!isActive()) return;
 
-        downloadNotePdf(pdf, title);
+        downloadNote(pdf, title, "pdf");
         showToast("Скачивание PDF началось");
       } catch (error) {
         if (!isActive() || events.signal.aborted) return;

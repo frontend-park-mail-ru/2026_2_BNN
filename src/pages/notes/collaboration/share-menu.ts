@@ -1,4 +1,5 @@
 import { inviteUrl } from "@/utils/note-invite";
+import { isUuid } from "@/utils/uuid";
 import type { NoteRole } from "@/types/note";
 import { mountAnchoredPopover } from "@/components/anchored-popover";
 
@@ -7,7 +8,7 @@ export function mountShareMenu(options: {
   page: HTMLElement;
   getRole: (id: string) => NoteRole | null | undefined;
   onCollaborate: (id: string) => void;
-  onExportMarkdown: (id: string) => Promise<void>;
+  onExportMarkdown: (id: string, title: string) => Promise<void>;
   onExportPdf: (id: string, title: string) => void;
   showToast: (message: string, isError?: boolean) => void;
 }) {
@@ -33,15 +34,15 @@ export function mountShareMenu(options: {
   function renderRole(): void {
     const role = note && options.getRole(note.id);
     collaboration.hidden = role !== "owner";
-    exportButton.hidden = !note || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(note.id);
+    exportButton.hidden = !isUuid(note?.id);
   }
 
-  async function exportMarkdown(id: string): Promise<void> {
+  async function exportMarkdown(id: string, title: string): Promise<void> {
     exportButton.disabled = true;
     exportLabel.textContent = "Скачиваем…";
     exportButton.setAttribute("aria-busy", "true");
     try {
-      await options.onExportMarkdown(id);
+      await options.onExportMarkdown(id, title);
     } finally {
       exportButton.disabled = false;
       exportLabel.textContent = "Экспорт в Markdown";
@@ -70,7 +71,7 @@ export function mountShareMenu(options: {
       if (!note) return;
       const { id, title } = note;
       if (target.closest("[data-export-markdown]")) {
-        if (!exportButton.hidden && !exportButton.disabled) void exportMarkdown(id);
+        if (!exportButton.hidden && !exportButton.disabled) void exportMarkdown(id, title);
         return;
       }
       if (target.closest("[data-collaboration-open]")) {

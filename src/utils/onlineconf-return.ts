@@ -1,6 +1,7 @@
+import { UUID_PATTERN } from "./uuid";
+
 const RETURN_KEY = "bnn:onlineconf:return_to";
-const KEY_PATH =
-  /^\/onlineconf\/keys\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/history)?\/?$/i;
+const KEY_PATH = new RegExp(`^/onlineconf/keys/${UUID_PATTERN}(?:/history)?/?$`, "i");
 
 /**
  * Оставляет только адрес внутри OnlineConf на этом же сайте.
