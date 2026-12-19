@@ -19,15 +19,14 @@ export function mountImagePreviews(
   readBlock: (block: HTMLElement) => BlockContent | null,
   scheduleSave: () => void
 ): void {
-  function mountSizes(frame: HTMLElement) {
-    const group = frame.querySelector<HTMLElement>(".image-sizes");
+  function mountResize(frame: HTMLElement) {
     const block = frame.closest<HTMLElement>("[data-block]");
-    if (!block || !group || group.childElementCount) return;
+    if (!block) return;
     const canvas = frame.querySelector<HTMLElement>(".image-canvas")!;
     const grip = canvas.querySelector<HTMLElement>(".image-grip")!;
+    if (grip.onpointerdown) return;
     const clamp = (value: number) => Math.min(100, Math.max(10, Math.round(value)));
     let saved = 0;
-    const sizes = [0, 25, 50, 75, 100];
 
     function select(width: number) {
       canvas.classList.toggle("has-width", width > 0);
@@ -35,27 +34,15 @@ export function mountImagePreviews(
       const percent = width || clamp((100 * canvas.offsetWidth) / (frame.clientWidth || 1));
       grip.ariaValueNow = String(percent);
       grip.ariaValueText = width ? percent + "%" : "Авто";
-      for (const button of group!.querySelectorAll("button")) {
-        button.ariaPressed = String(Number(button.value) === width);
-      }
     }
 
-    for (const size of sizes) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.value = String(size);
-      button.textContent = size ? size + "%" : "Авто";
-      button.onclick = () => commit(size);
-      group.append(button);
-    }
     function commit(size: number) {
       const content = readBlock(block!);
       if (!canEdit() || content?.type !== "image" || saved === size) {
         select(saved);
         return;
       }
-      if (size) content.widthPercent = size;
-      else delete content.widthPercent;
+      content.widthPercent = size;
       block!.dataset.content = JSON.stringify(content);
       saved = size;
       select(size);
@@ -131,7 +118,7 @@ export function mountImagePreviews(
     try {
       await image.decode();
       frame.dataset.imageState = "ready";
-      mountSizes(frame);
+      mountResize(frame);
     } catch {
       frame.dataset.imageState = "error";
     }

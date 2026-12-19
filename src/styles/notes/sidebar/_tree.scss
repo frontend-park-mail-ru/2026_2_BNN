@@ -98,6 +98,26 @@
       &:hover::before {
         background: var(--dark-bg);
       }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &:hover {
+          --note-row-lift: -2px;
+          --note-row-scale: 1.012 1.02;
+        }
+
+        &::before,
+        > .card > .card__title,
+        > .note-tree__actions::before,
+        > .note-tree__actions > span,
+        > .note-tree__leaf > .icon,
+        > .note-tree__toggle > .icon {
+          translate: 0 var(--note-row-lift, 0px);
+          scale: var(--note-row-scale, 1);
+          transition:
+            translate 180ms cubic-bezier(0.2, 0.8, 0.25, 1.25),
+            scale 180ms cubic-bezier(0.2, 0.8, 0.25, 1.25);
+        }
+      }
     }
 
     > .card {

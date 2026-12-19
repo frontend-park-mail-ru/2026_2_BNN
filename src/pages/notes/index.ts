@@ -897,19 +897,23 @@ export class NotesPage {
       const content = mainRegion.querySelector<HTMLElement>(".notebook__content");
       let patched = false;
 
-      if (editorRendered && !changes && !leaving && !canRefreshRemote()) {
+      if (editorRendered && !changes && !leaving) {
+        const canRefresh = canRefreshRemote();
         if (
-          !sameMetadata ||
-          editor.hasPendingChanges() ||
-          tagPicker.isBusy() ||
-          page.querySelector(".modal:not([hidden]), dialog[open]:not(.ai-chat)") ||
-          mainRegion.querySelector('[data-voice-input-toggle][aria-pressed="true"]')
+          !canRefresh &&
+          (!sameMetadata ||
+            editor.hasPendingChanges() ||
+            tagPicker.isBusy() ||
+            page.querySelector(".modal:not([hidden]), dialog[open]:not(.ai-chat)") ||
+            mainRegion.querySelector('[data-voice-input-toggle][aria-pressed="true"]'))
         ) {
           return;
         }
 
-        patched = editor.patchRemoteBlocks(snapshot.blocks);
-        if (!patched) return;
+        // При подтверждении автосохранения размер уже применён в DOM.
+        // Сверяем блоки до полной перерисовки, чтобы не загружать изображения заново.
+        patched = sameMetadata && editor.patchRemoteBlocks(snapshot.blocks);
+        if (!patched && !canRefresh) return;
       }
 
       pendingSnapshot = undefined;
