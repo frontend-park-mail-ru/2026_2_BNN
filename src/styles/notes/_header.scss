@@ -66,7 +66,12 @@
   }
 
   &__create-icon {
-    display: none;
+    display: flex;
+    flex: none;
+  }
+
+  &__create-label {
+    margin-inline-start: 6px;
   }
 
   &__create-group {
@@ -75,6 +80,9 @@
     border-radius: 999px;
 
     .header__create {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       border-radius: inherit;
       width: auto;
       padding-inline: 24px;

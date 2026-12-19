@@ -87,10 +87,13 @@
   align-items: center;
   justify-content: center;
   transition:
-    background-color 0.7s ease,
-    scale 220ms ease;
+    background-color 180ms ease,
+    box-shadow 220ms ease;
 
   @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"], .icon-button_disabled, .icon-button_recording) {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    }
     &:hover {
       background-color: var(--accent-soft);
     }

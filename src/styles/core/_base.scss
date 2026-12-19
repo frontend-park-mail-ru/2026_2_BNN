@@ -112,7 +112,7 @@ select {
       background-color 180ms ease;
   }
 
-  :where(button, .icon-button):not(:disabled, [aria-disabled="true"]) {
+  :where(button):not(:disabled, [aria-disabled="true"], .icon-button, :has(.icon)) {
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         scale: 1.025;
@@ -122,6 +122,23 @@ select {
     &:active {
       scale: 0.96;
       transition-duration: 120ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, .icon-button) > .icon,
+  .header__create-icon > .icon {
+    transform-box: border-box;
+    transform-origin: center;
+    transition: scale 230ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  :is(button, .icon-button):not(:disabled, [aria-disabled="true"]):active {
+    > .icon,
+    > .header__create-icon > .icon {
+      scale: 0.9;
+      transition-duration: 95ms;
     }
   }
 }

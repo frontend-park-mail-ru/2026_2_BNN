@@ -43,6 +43,8 @@
       transition:
         opacity 0.2s,
         translate 0.3s,
+        background-color 180ms ease,
+        box-shadow 220ms ease,
         visibility 0.3s;
     }
     &.actions-open {
@@ -105,16 +107,13 @@
         flex: 0 0 199px;
         position: relative;
       }
-      .header__create-icon {
-        position: absolute;
-        display: flex;
-        opacity: 0;
-        transition: opacity 0.2s;
-      }
       .header__create-label {
+        max-width: 154px;
+        overflow: hidden;
         transition:
-          translate 0.34s,
-          opacity 0.2s;
+          max-width 0.36s ease,
+          margin 0.36s ease,
+          opacity 0.18s;
       }
       .header__import span {
         display: block;
@@ -141,12 +140,9 @@
           background: var(--accent-soft);
         }
         .header__create-label {
-          translate: 50px 0;
+          max-width: 0;
+          margin-inline-start: 0;
           opacity: 0;
-        }
-        .header__create-icon {
-          opacity: 1;
-          transition-delay: 0.12s;
         }
       }
     }
@@ -165,7 +161,9 @@
       .sidebar__library,
       .notebook__actions,
       .notebook__actions > *,
-      .header__create-group > *
+      .header__create-group > *,
+      .header__create-label,
+      .header__import span
     ) {
     transition: none !important;
   }

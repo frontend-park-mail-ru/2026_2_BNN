@@ -99,22 +99,6 @@
         background: var(--dark-bg);
       }
 
-      @media (prefers-reduced-motion: no-preference) {
-        &:hover {
-          --note-row-scale: 1.025;
-        }
-
-        &::before,
-        > .card > .card__title,
-        > .note-tree__actions::before,
-        > .note-tree__actions > span,
-        > .note-tree__leaf > .icon,
-        > .note-tree__toggle > .icon {
-          scale: var(--note-row-scale, 1);
-          transition:
-            scale 200ms ease;
-        }
-      }
     }
 
     > .card {

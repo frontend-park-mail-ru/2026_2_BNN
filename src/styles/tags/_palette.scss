@@ -118,19 +118,6 @@ button.tag {
       box-shadow: var(--tag-outline, none);
       pointer-events: none;
     }
-
-    &:hover {
-      --tag-scale: 1.025;
-    }
-
-    &::before,
-    &::after,
-    > .tag__name,
-    > .tag__remove > .icon {
-      scale: var(--tag-scale, 1);
-      transition:
-        scale 200ms ease;
-    }
   }
 }
 
