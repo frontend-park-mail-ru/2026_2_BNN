@@ -7,17 +7,17 @@ import type { NoteStateItem as Note } from "@/flux/notes/note-action-types";
 import type { ReadonlyState } from "@/flux/base-store";
 import type { User } from "@/types/user";
 import type { PageContext } from "@/router";
-import { getEditorBlocks, type BlockView } from "@/pages/notes/editor/block-view";
+import { getEditorBlocks, type BlockView } from "@/pages/notes/editor/blocks/block-view";
 import { SAVE_STATUS } from "@/pages/notes/editor/constants";
 import { isSpeechSupported } from "@/pages/notes/voice-input/speech";
-import { matchesTagFilter } from "@/pages/notes/tag-filter";
+import { matchesTagFilter } from "@/pages/notes/tags/tag-filter";
 import { getTags, getActiveTagIds, findNote, tagsByIds } from "@/pages/notes/selectors";
-import { buildNoteTree, filterNoteTree } from "@/pages/notes/note-tree";
+import { buildNoteTree, filterNoteTree } from "@/pages/notes/sidebar/note-tree";
 import {
   NOTE_COVER_PRESETS,
   NOTE_ICON_PRESETS,
   APPEARANCE_COLORS,
-} from "@/pages/notes/cover-presets";
+} from "@/domain/notes/cover-presets";
 
 const WELCOME_TITLE = "добро пожаловать";
 

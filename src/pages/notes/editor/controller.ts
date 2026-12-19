@@ -1,5 +1,5 @@
-import { createStructureActions, structureKey } from "./structured";
-import { mountLanguageMenu } from "./language-menu";
+import { createStructureActions, structureKey } from "./blocks/structured";
+import { mountLanguageMenu } from "./blocks/language-menu";
 import { mountRuns } from "./code-run/controller";
 import { notesStore } from "@/flux/notes/note-store";
 import { runtimeConfigStore } from "@/flux/runtime/runtime-store";
@@ -7,25 +7,28 @@ import type { BlockType, Note, NoteBlock } from "@/types/note";
 import { sameContent } from "@/pages/notes/editor/operations";
 import { createVoiceInputController } from "@/pages/notes/voice-input/controller";
 import { createVoiceInputView } from "@/pages/notes/voice-input/view";
-import { createAttachmentInput } from "@/pages/notes/editor/attachment-input";
-import { createBlockMenu } from "@/pages/notes/editor/block-menu";
-import { cutAfterCaret, placeCaret } from "@/pages/notes/editor/caret";
+import { createAttachmentInput } from "@/pages/notes/editor/media/attachment-input";
+import { createBlockMenu } from "@/pages/notes/editor/blocks/block-menu";
+import { cutAfterCaret, placeCaret } from "@/pages/notes/editor/text/caret";
 import { LIST_TYPES, SAVE_STATUS } from "@/pages/notes/editor/constants";
 import { createEditorDocument } from "@/pages/notes/editor/document";
-import { mountImagePreviews } from "@/pages/notes/editor/image-preview";
-import { validateBlockLength, validateTitleLength } from "@/pages/notes/editor/length-validation";
+import { mountImagePreviews } from "@/pages/notes/editor/media/image-preview";
+import {
+  validateBlockLength,
+  validateTitleLength,
+} from "@/pages/notes/editor/saving/length-validation";
 import {
   fragmentFromClipboard,
   useFormatTags,
   type InlineFormat,
-} from "@/pages/notes/editor/inline-format";
-import { createEditorPersistence } from "@/pages/notes/editor/persistence";
-import { createEditorSelection } from "@/pages/notes/editor/selection";
-import { getNoteDepth, MAX_NOTE_DEPTH } from "@/pages/notes/note-tree";
-import { toBlockView } from "@/pages/notes/editor/block-view";
+} from "@/pages/notes/editor/text/inline-format";
+import { createEditorPersistence } from "@/pages/notes/editor/saving/persistence";
+import { createEditorSelection } from "@/pages/notes/editor/text/selection";
+import { getNoteDepth, MAX_NOTE_DEPTH } from "@/pages/notes/sidebar/note-tree";
+import { toBlockView } from "@/pages/notes/editor/blocks/block-view";
 import * as noteActions from "@/flux/notes/note-actions";
 import { getNote } from "@/pages/notes/selectors";
-import { mountBlockReorder } from "@/pages/notes/editor/block-reorder";
+import { mountBlockReorder } from "@/pages/notes/editor/blocks/block-reorder";
 
 /** Узлы страницы и колбэки, которые редактор не берёт из store. */
 export interface EditorOptions {

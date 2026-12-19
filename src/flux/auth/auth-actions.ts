@@ -1,4 +1,4 @@
-import { clearPush, disablePush } from "@/utils/calendar-push";
+import { clearPush, disablePush } from "@/services/notifications/calendar-push";
 import { api, isOfflineError } from "@/api";
 import type { User } from "@/types/user";
 import { dispatcher } from "@/flux/app-dispatcher";

@@ -1,0 +1,146 @@
+@use "../../core/mixins" as *;
+@use "../../core/variables" as *;
+
+.sidebar {
+  display: flex;
+  flex-direction: row;
+  background-color: var(--bg);
+  width: 400px;
+  border-radius: var(--card-rad);
+  overflow: hidden;
+
+  &__nav {
+    --nav-icon-gap: var(--space-l);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--dark-bg);
+    align-items: center;
+    padding-top: var(--space-l);
+    padding-bottom: var(--space-l);
+    gap: var(--nav-icon-gap);
+    width: 75px;
+  }
+
+  &__nav-end {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--nav-icon-gap);
+  }
+
+  &__library {
+    --label-inset: 9.5px;
+    --sidebar-scroll-end: 10px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    padding: 0 var(--space-m) calc(var(--space-l) - var(--sidebar-scroll-end));
+  }
+
+  &__title {
+    margin: 0;
+    padding: var(--space-l) var(--space-m) var(--space-s) var(--label-inset);
+    font-size: 20px;
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  &__message {
+    margin: 0;
+    padding: 0 var(--space-m);
+    color: var(--light-text);
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    &_error {
+      color: $error;
+    }
+  }
+
+  &__list {
+    @include bare-list;
+    margin-inline-end: 8px;
+
+    &[aria-busy] .card:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.icon-button {
+  background: none;
+  border: none;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 0.7s ease,
+    translate 220ms ease,
+    scale 220ms ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--accent-soft);
+    }
+  }
+
+  &_active,
+  &_active:hover {
+    background-color: var(--accent);
+  }
+
+  &_favorite[aria-pressed="true"] {
+    --heart-fill: currentColor;
+    color: var(--text);
+  }
+
+  &_favorite:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &_recording,
+  &_recording:hover {
+    color: #ffffff;
+    background-color: var(--danger);
+    animation: voice-input-pulse 1.6s ease-out infinite;
+  }
+
+  &_disabled {
+    opacity: 0.35;
+    pointer-events: none;
+    cursor: not-allowed;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.icon {
+  width: 25px;
+  height: 25px;
+
+  &_size_s {
+    width: 20px;
+    height: 20px;
+  }
+
+  &_size_l {
+    width: 40px;
+    height: 40px;
+  }
+}

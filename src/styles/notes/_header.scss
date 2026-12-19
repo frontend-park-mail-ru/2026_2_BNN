@@ -1,0 +1,122 @@
+.header {
+  --header-height: 70px;
+  --header-control-size: 45px;
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 412px) minmax(max-content, 1fr);
+  column-gap: var(--space-s);
+  align-items: center;
+  background-color: var(--bg);
+  border-radius: var(--card-rad);
+  height: var(--header-height);
+  padding-inline: calc((var(--header-height) - var(--header-control-size)) / 2);
+
+  &__logo {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    height: var(--header-control-size);
+    padding-inline: 10px;
+    border-radius: var(--button-rad);
+    background-color: var(--surface-bg, var(--dark-bg));
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+
+    .header__wordmark {
+      height: calc(var(--header-control-size) - 8px);
+      transform: translateY(-1px);
+    }
+
+    &:hover {
+      opacity: 0.85;
+    }
+  }
+
+  &__wordmark {
+    display: block;
+    height: var(--header-control-size);
+    aspect-ratio: 640 / 200;
+    background: var(--brand-wordmark) center / contain no-repeat;
+  }
+
+  &__actions {
+    justify-self: end;
+    display: flex;
+    gap: var(--space-m);
+  }
+
+  &__create {
+    color: var(--text);
+    width: 184px;
+    height: 45px;
+    border-radius: var(--button-rad);
+    border: 0;
+    background-color: var(--accent);
+    cursor: pointer;
+    transition:
+      background-color 0.7s ease,
+      translate 220ms ease,
+      scale 220ms ease;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--accent-soft);
+      }
+    }
+  }
+
+  &__create-icon {
+    display: none;
+  }
+
+  &__create-group {
+    display: flex;
+    background: var(--accent-soft);
+    border-radius: 999px;
+
+    .header__create {
+      border-radius: inherit;
+      width: auto;
+      padding-inline: 24px;
+      white-space: nowrap;
+
+      &:hover {
+        background: color-mix(in srgb, var(--accent) 85%, var(--text));
+      }
+    }
+  }
+
+  &__import span {
+    display: none;
+  }
+  &__import {
+    display: grid;
+    place-items: center;
+    width: var(--header-control-size);
+    height: var(--header-control-size);
+    padding: 0 0 0 3px;
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--accent);
+    }
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+  }
+
+  &__import-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

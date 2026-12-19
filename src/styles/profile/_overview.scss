@@ -1,0 +1,222 @@
+.profile {
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__title {
+    margin: 0;
+    min-width: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  &__close {
+    display: flex;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--light-text);
+    cursor: pointer;
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 22px;
+  }
+
+  &__avatar {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    cursor: pointer;
+
+    &-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    &-edit {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      background: var(--text);
+      color: var(--bg);
+
+      .icon {
+        display: block;
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    &-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    &.login-form__submit_loading {
+      background: none;
+      cursor: wait;
+    }
+  }
+
+  &__identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__toast-slot {
+    flex-shrink: 0;
+
+    &:empty,
+    &:has(> .toast[hidden]) {
+      display: none;
+    }
+
+    > .toast {
+      position: static;
+      max-width: none;
+    }
+  }
+
+  &__name {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  &__since {
+    margin: 4px 0 0;
+    color: var(--light-text);
+    font-family: var(--font-input);
+    font-size: 14px;
+  }
+
+  &__menu:not([hidden]) {
+    display: inline-grid;
+  }
+  &__menu {
+    gap: 4px;
+    margin-top: 22px;
+  }
+
+  &__menu &__button {
+    width: 100%;
+    height: auto;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: none;
+    font-size: 16px;
+    text-align: left;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--dark-bg);
+    }
+  }
+
+  &__menu &__button_danger {
+    background-color: var(--danger-bg);
+    color: var(--danger);
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--danger-bg-hover);
+    }
+  }
+
+  &__button {
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--button-bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      background: #d5e0ee;
+    }
+
+    &_primary {
+      background: var(--accent);
+
+      &:hover,
+      &:focus-visible {
+        background: var(--accent-soft);
+      }
+    }
+
+    &_danger {
+      margin-top: 0;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+
+      &:hover,
+      &:focus-visible {
+        background-color: var(--danger-bg-hover);
+      }
+    }
+  }
+
+  &__skeleton-text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__skeleton-avatar {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    border-radius: 50%;
+  }
+
+  &__skeleton-line {
+    &_name {
+      width: 96px;
+      height: 22px;
+    }
+
+    &_since {
+      width: 260px;
+      height: 14px;
+    }
+  }
+
+  &__skeleton-password {
+    width: 140px;
+    height: 16px;
+    margin: 12px 14px;
+  }
+
+  &__skeleton-logout {
+    width: 196px;
+    height: 40px;
+    border-radius: 12px;
+  }
+}

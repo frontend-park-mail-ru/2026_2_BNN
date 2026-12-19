@@ -1,0 +1,121 @@
+@use "../core/mixins" as *;
+@use "../core/variables" as *;
+
+.tags-list {
+  @include bare-list;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dark-bg);
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 4px 4px 0;
+
+    > .tag {
+      margin-right: auto;
+      min-width: 0;
+    }
+
+    > .tag-form {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 0;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--light-text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--dark-bg);
+      color: var(--text);
+    }
+
+    &_danger:hover,
+    &_danger:focus-visible {
+      color: var(--danger);
+      background-color: var(--danger-bg-hover);
+    }
+
+    &_confirm,
+    &_confirm:hover {
+      padding: 0 14px;
+      color: #fff;
+      background-color: $error;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--light-text);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  &__error {
+    margin: 0;
+    color: $error;
+    font-size: 14px;
+  }
+}
+
+.search {
+  &__group {
+    margin: 6px 12px 4px;
+    color: var(--light-text);
+    font-size: 12px;
+  }
+
+  &__item_tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &__hint {
+    color: var(--light-text);
+    font-size: 13px;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+}

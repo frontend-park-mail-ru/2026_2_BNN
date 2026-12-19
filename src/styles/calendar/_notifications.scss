@@ -1,0 +1,104 @@
+dialog.planner {
+  .plan-row {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .plan-row button:first-child {
+    flex: 0 1 auto;
+  }
+  .plan-row button:last-child {
+    flex-shrink: 0;
+  }
+  .plan-extra {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    &:empty {
+      display: none;
+    }
+    input {
+      width: 110px;
+      font: 16px var(--font-input);
+    }
+  }
+  .plan-row img,
+  .plan-chip img {
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: middle;
+    border-radius: 4px;
+    object-fit: cover;
+    margin-right: 5px;
+  }
+  .plan-agenda {
+    min-height: 84px;
+    align-content: start;
+  }
+  .plan-grid {
+    grid-auto-rows: auto;
+  }
+}
+:root[data-theme="dark"] .planner .plan-preset {
+  filter: brightness(0) invert(1);
+}
+
+dialog.planner {
+  .feed-push {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-weight: 600;
+    background: var(--dark-bg);
+    padding: 10px 14px;
+    &::after {
+      content: "";
+      width: 38px;
+      height: 22px;
+      border-radius: 20px;
+      background: radial-gradient(circle at center, white 7px, transparent 8px) left center/22px
+        22px no-repeat var(--muted);
+      transition:
+        background-position 0.2s,
+        background-color 0.2s;
+    }
+    &[aria-checked="true"]::after {
+      background-color: var(--success);
+      background-position: right center;
+    }
+  }
+  .feed-elapsed,
+  .plan-elapsed {
+    color: var(--error);
+    font-weight: bold;
+  }
+  .plan-elapsed {
+    font: bold 20px/1 var(--font-input);
+    cursor: help;
+  }
+  .plan-extra {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  }
+}
+
+dialog.planner .feed-row {
+  position: relative;
+
+  .feed-item {
+    width: 100%;
+    padding-inline-end: 52px;
+  }
+
+  .feed-dismiss {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    color: var(--light-text);
+    font-size: 22px;
+    line-height: 1;
+  }
+}
