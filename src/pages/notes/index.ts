@@ -120,7 +120,7 @@ export class NotesPage {
     const markdownStatus = page.querySelector<HTMLElement>("[data-markdown-status]")!;
     let importingMarkdown = false;
     const revealBlocks = mountBlockReveal(mainRegion, events.signal);
-    const appearance = mountNoteAppearance(mainRegion, events.signal);
+    const appearance = mountNoteAppearance(mainRegion, events.signal, showToast);
     const remoteCursors = createRemoteCursors(
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null

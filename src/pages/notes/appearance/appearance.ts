@@ -5,7 +5,11 @@ import { TAG_PALETTE } from "@/domain/tags";
 import { AvatarCrop } from "@/pages/profile/avatar-crop";
 import { saveNoteCover, saveNoteIcon } from "@/flux/notes/note-actions";
 /** Управляет панелью оформления и обновляет её независимо от DOM редактора. */
-export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
+export function mountNoteAppearance(
+  region: HTMLElement,
+  signal: AbortSignal,
+  showToast: (message: string, isError?: boolean) => void
+) {
   let noteId: string | undefined;
   let currentNote: ReadonlyState<NoteStateItem> | null = null;
   let pendingCover: { element: HTMLImageElement; key: string } | null = null;
@@ -51,7 +55,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     menu.root.querySelector<HTMLDialogElement>("[data-appearance-remove-dialog][open]")?.close();
     menu.panel.querySelector("details[open]")?.removeAttribute("open");
     menu.panel.hidden = true;
-    setStatus("");
     menu.toggle.setAttribute("aria-expanded", "false");
     menu.toggle.classList.remove("icon-button_active");
     if (restoreFocus) {
@@ -61,14 +64,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       trigger?.focus();
     }
     return true;
-  }
-
-  function setStatus(message: string, isError = false): void {
-    const status = getMenu()?.panel.querySelector<HTMLElement>("[data-cover-status]");
-    if (!status) return;
-    status.textContent = message;
-    status.hidden = !message;
-    status.classList.toggle("note-appearance-menu__status_error", isError);
   }
 
   function syncControls(): void {
@@ -179,14 +174,15 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
 
     busy = true;
     syncControls();
-    setStatus("Обработка изображения…");
+    menu.panel.setAttribute("aria-busy", "true");
     try {
       await action(id, isCurrent);
     } catch (error) {
       if (isCurrent()) {
-        setStatus(error instanceof Error ? error.message : "Не удалось изменить оформление", true);
+        showToast(error instanceof Error ? error.message : "Не удалось изменить оформление", true);
       }
     } finally {
+      menu.panel.removeAttribute("aria-busy");
       busy = false;
       if (!signal.aborted) syncControls();
     }
@@ -198,7 +194,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (preset && color) {
       void runCoverAction(async (id, isCurrent) => {
         await saveNoteCover(id, { preset_id: preset, color });
-        if (isCurrent()) setStatus("Обложка обновлена");
+        if (isCurrent()) showToast("Шапка обновлена");
       });
       return true;
     }
@@ -220,7 +216,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         if (isCurrent()) {
           clearCrop();
           showScreen(kind);
-          setStatus(kind === "icon" ? "Иконка обновлена" : "Обложка обновлена");
+          showToast(kind === "icon" ? "Иконка обновлена" : "Шапка обновлена");
         }
       });
       return true;
@@ -255,7 +251,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
         void runCoverAction(async (id, isCurrent) => {
           if (isIcon) await saveNoteIcon(id, null);
           else await saveNoteCover(id, null);
-          if (isCurrent()) setStatus(isIcon ? "Иконка удалена" : "Шапка удалена");
+          if (isCurrent()) showToast(isIcon ? "Иконка удалена" : "Шапка удалена");
         });
       }
       return true;
@@ -289,7 +285,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
           ? currentNote?.iconUrl || currentNote?.icon
           : currentNote?.headerUrl;
         if (!presetId && hasCustomImage) {
-          setStatus(
+          showToast(
             isIcon
               ? "Цвет фона доступен только для готовых иконок"
               : "Цвет можно менять только у готовых шапок",
@@ -300,11 +296,10 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
           void runCoverAction(async (id, isCurrent) => {
             if (isIcon) await saveNoteIcon(id, { id: presetId, background: color });
             else await saveNoteCover(id, { preset_id: presetId, color });
-            if (isCurrent()) setStatus("Цвет обновлён");
+            if (isCurrent()) showToast("Цвет обновлён");
           });
         } else {
           setPickerColor(colorPicker, color);
-          setStatus("");
         }
       }
       return true;
@@ -319,7 +314,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (iconId && background) {
       void runCoverAction(async (id, isCurrent) => {
         await saveNoteIcon(id, { id: iconId, background });
-        if (isCurrent()) setStatus("Иконка обновлена");
+        if (isCurrent()) showToast("Иконка обновлена");
       });
       return true;
     }
@@ -339,7 +334,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (!screenName) return true;
     if (busy) return true;
     clearCrop();
-    setStatus("");
     showScreen(screenName);
     return true;
   }
@@ -446,7 +440,6 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     if (!editor) throw new Error("Не удалось открыть изображение");
     clearCrop();
     crop = { editor, kind };
-    setStatus("");
     showScreen(kind === "icon" ? "icon-crop" : "crop");
   }
 

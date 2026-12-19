@@ -26,6 +26,23 @@
     overflow-y: auto;
     background: var(--bg);
 
+    &[aria-busy="true"] {
+      cursor: progress;
+
+      &::before {
+        content: "";
+        position: sticky;
+        display: block;
+        top: 0;
+        z-index: 1;
+        height: 3px;
+        margin: 0 10px -3px;
+        border-radius: 3px;
+        background: var(--accent);
+        animation: appearance-saving 850ms ease-in-out 180ms infinite alternate backwards;
+      }
+    }
+
     &:not([hidden]) {
       animation: note-appearance-menu-enter 160ms ease-out;
     }
@@ -52,10 +69,6 @@
   &__status {
     margin: 8px;
     color: var(--light-text);
-
-    &_error {
-      color: var(--danger);
-    }
   }
 }
 
@@ -308,5 +321,20 @@
 
   .note-color-picker__options button::before {
     background: color-mix(in srgb, var(--tag-color) 70%, var(--bg));
+  }
+}
+
+@keyframes appearance-saving {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-appearance-menu__panel[aria-busy="true"]::before {
+    animation: none;
   }
 }
