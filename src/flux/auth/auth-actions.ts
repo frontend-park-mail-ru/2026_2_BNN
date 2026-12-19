@@ -253,7 +253,7 @@ export function verifyTwoFactor(code: string): Promise<User> {
 export async function logOut(): Promise<void> {
   const version = sessionVersion;
   try {
-    await disablePush().catch(()=>{});
+    await disablePush().catch(() => {});
     await api.logOut();
   } finally {
     if (version === sessionVersion) resetAuth("unauthenticated");

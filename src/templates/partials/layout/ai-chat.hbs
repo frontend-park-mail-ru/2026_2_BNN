@@ -11,7 +11,7 @@
         <div class="threads__status" role="status"></div>
         <div class="threads__composer" hidden>
             <textarea rows="1" placeholder="Напишите сообщение…" aria-label="Сообщение" enterkeyhint="enter"></textarea>
-            <button type="button" class="ai-action" data-send aria-label="Отправить">↑</button>
+            <button type="button" class="ai-action" data-send aria-label="Отправить"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
         </div>
     </div>
     <div class="ai-chat__body">
@@ -27,17 +27,17 @@
             <div data-providers></div>
         </section>
         <form hidden novalidate autocomplete="off">
-            <label for="ai-key">API-ключ</label>
+            <div class="key-label"><label for="ai-key">API-ключ</label><a target="_blank" rel="noopener noreferrer">Получить ключ ↗</a></div>
             <div class="ai-chat__field">
                 <input id="ai-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Вставьте ключ" aria-describedby="ai-error">
                 <button type="button" class="icon-button" data-reveal aria-label="Показать ключ" aria-pressed="false">{{> icon name="eye"}}</button>
             </div>
-            <a target="_blank" rel="noopener noreferrer">Где взять ключ ↗</a>
+
             <details>
-                <summary>Дополнительно</summary>
+                <summary>Настроить модель</summary>
                 <label for="ai-model">Модель</label>
                 <input id="ai-model" placeholder="По умолчанию" spellcheck="false" autocapitalize="none">
-                <p>Для смены модели нужно заново ввести ключ.</p>
+                <p>Оставьте поле пустым для модели по умолчанию. При смене модели введите ключ заново.</p>
             </details>
             <p>BNN передаст ключ провайдеру для проверки. Запросы оплачиваются по тарифу провайдера.</p>
             <button class="ai-action" type="submit"></button>

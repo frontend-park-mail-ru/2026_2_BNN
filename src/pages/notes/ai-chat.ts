@@ -1,3 +1,4 @@
+import { togglePasswordVisibility } from "@/components/forms/password-toggle";
 import { api, ApiError } from "@/api";
 import { mountThreads } from "./ai-threads";
 
@@ -33,7 +34,7 @@ export function mountAiChat(
   const screens = { home, list, form, confirm };
   const key = find<HTMLInputElement>("#ai-key");
   const model = find<HTMLInputElement>("#ai-model");
-  const reveal = find("[data-reveal]");
+  const reveal = find<HTMLButtonElement>("[data-reveal]");
   const error = find("#ai-error");
   const status = find(".ai-chat__body [role=status]");
   const submit = find<HTMLButtonElement>("[type=submit]");
@@ -53,12 +54,41 @@ export function mountAiChat(
     refreshNote,
     settings: renderList,
     services: () =>
-      providers.map((p) => ({ ...p, connected: connections.some((c) => c.provider === p.id) })),
+      providers.map((p) => ({
+        ...p,
+        model: connections.find((c) => c.provider === p.id)?.model,
+        connected: connections.some((c) => c.provider === p.id),
+      })),
   });
 
+  for (const area of dialog.querySelectorAll<HTMLElement>(".threads__feed,.ai-chat__body")) {
+    const sync = () => {
+      area.classList.toggle("fade-top", area.scrollTop > 2);
+      area.classList.toggle(
+        "fade-bottom",
+        area.scrollHeight - area.clientHeight - area.scrollTop > 2
+      );
+    };
+    const resize = new ResizeObserver(sync);
+    resize.observe(area);
+    const changes = new MutationObserver(sync);
+    changes.observe(area, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["hidden", "open"],
+    });
+    area.addEventListener("scroll", sync, { signal, passive: true });
+    signal.addEventListener("abort", () => {
+      resize.disconnect();
+      changes.disconnect();
+    });
+  }
   function clearForm(): void {
     form.reset();
-    key.type = "password";
+    if (key.type === "text") togglePasswordVisibility(reveal);
+    reveal.ariaLabel = "Показать ключ";
     reveal.setAttribute("aria-pressed", "false");
     find<HTMLDetailsElement>("details").open = false;
   }
@@ -266,7 +296,8 @@ export function mountAiChat(
   };
   find("[data-cancel]").onclick = renderList;
   reveal.onclick = () => {
-    key.type = key.type === "password" ? "text" : "password";
+    togglePasswordVisibility(reveal);
+    reveal.ariaLabel = key.type === "text" ? "Скрыть ключ" : "Показать ключ";
     reveal.setAttribute("aria-pressed", String(key.type === "text"));
   };
   remove.onclick = () => {

@@ -1,6 +1,7 @@
 <div class="sidebar-backdrop" hidden></div>
 <div class="sidebar" id="notes-sidebar">
     <nav class="sidebar__nav">
+        <button type="button" class="icon-button sidebar-fold" aria-label="Свернуть список заметок" aria-expanded="true" aria-controls="sidebar-library"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="4"/><path d="M9 4v16m7-11-3 3 3 3"/></svg></button>
         {{#each sections}}
             <a
                 href="{{href}}"
@@ -30,7 +31,7 @@
             </button>
         </div>
     </nav>
-    <section class="sidebar__library">
+    <section class="sidebar__library" id="sidebar-library">
         <div class="sidebar__heading">
             <h2 class="sidebar__title" id="sidebar-title">{{sectionTitle}}</h2>
             <button type="button" class="icon-button sidebar__close" aria-label="Закрыть список заметок">{{> icon name="close" size="s"}}</button>

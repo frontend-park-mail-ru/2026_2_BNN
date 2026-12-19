@@ -8,6 +8,20 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
   const main = page.querySelector<HTMLElement>("[data-notes-main]")!;
   const mobile = window.matchMedia("(max-width: 800px)");
 
+  const fold = sidebar.querySelector<HTMLButtonElement>(".sidebar-fold")!;
+  const library = sidebar.querySelector<HTMLElement>(".sidebar__library")!;
+  function syncFold() {
+    const folded = sidebar.classList.contains("sidebar_folded") && !mobile.matches;
+    library.inert = folded;
+    fold.ariaExpanded = String(!folded);
+    fold.ariaLabel = folded ? "Развернуть список заметок" : "Свернуть список заметок";
+  }
+  fold.onclick = () => {
+    sidebar.classList.toggle("sidebar_folded");
+    syncFold();
+  };
+  mobile.addEventListener("change", syncFold, { signal });
+
   /**
    * Открывает или закрывает боковую панель на узком экране.
    * Пока панель открыта, шапка и редактор не получают фокус.

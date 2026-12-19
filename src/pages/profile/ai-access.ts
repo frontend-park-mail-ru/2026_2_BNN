@@ -83,7 +83,7 @@ function tokenRow(t: ApiToken) {
     fmt.format(new Date(t.expires_at)) +
     "\n" +
     lastUsed(t.last_used_at);
-  meta.title =
+  meta.dataset.tooltip =
     "Создан " +
     fmt.format(new Date(t.created_at)) +
     ". Данные об использовании могут отставать на 10 минут.";

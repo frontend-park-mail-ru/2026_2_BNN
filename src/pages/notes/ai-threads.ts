@@ -15,6 +15,7 @@ interface Service {
   name: string;
   keys_url: string;
   connected: boolean;
+  model?: string;
 }
 interface Options {
   services: () => Service[];
@@ -83,6 +84,7 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
     feed.replaceChildren();
     status.replaceChildren();
     bar.replaceChildren();
+    dialog.onclick = null;
     lock(false);
   }
   function screen(heading: string, canGoBack = true) {
@@ -100,7 +102,7 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
     settings.disabled = back.disabled = value && stream;
     input.disabled = value || !!pending.length;
     send.disabled = value ? !stream : !!pending.length || !input.value.trim();
-    send.textContent = stream ? "■" : "↑";
+    send.classList.toggle("is-streaming", stream);
     send.setAttribute("aria-label", stream ? "Остановить ответ" : "Отправить");
     bar.inert = value;
   }
@@ -193,12 +195,14 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
               "small",
               (service(chat.provider)?.name ?? chat.provider) +
                 " · " +
-                new Date(chat.updated_at).toLocaleString("ru-RU", {
-                  day: "numeric",
-                  month: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
+                new Date(chat.updated_at)
+                  .toLocaleString("ru-RU", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                  .replace(", ", " · ")
             )
           );
           const menu = button("•••", () => edit(chat), "secondary");
@@ -256,16 +260,25 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
     field.onkeydown = (e) => {
       if (e.key === "Enter" && !e.isComposing) save();
     };
-    feed.append(
-      field,
+    const card = element("section", "", "thread-edit");
+    const actions = element("div", "", "thread-edit-actions");
+    card.append(element("strong", "Название чата"), field, actions);
+    feed.append(card);
+    actions.append(
       button("Сохранить", save),
       button(
         "Удалить чат",
         () => {
           screen("Удалить чат?");
-          feed.append(
+          const warning = element("section", "", "thread-edit");
+          const confirmActions = element("div", "", "thread-edit-actions");
+          feed.append(warning);
+          warning.append(
             element("h3", chat.title || "Новый чат"),
             element("p", "Все сообщения будут удалены без возможности восстановления."),
+            confirmActions
+          );
+          confirmActions.append(
             button(
               "Удалить",
               () => {
@@ -285,9 +298,15 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
     field.focus();
   }
   function toolbar(chat: Chat) {
+    const menu = document.createElement("details");
+    menu.className = "thread-access";
+    const summary = element("summary", chat.full_access ? "Полный доступ" : "С подтверждением");
+    menu.classList.toggle("enabled", chat.full_access);
+    const panel = element("div");
     const access = button(
-      chat.full_access ? "Полный доступ ✓" : "Полный доступ",
+      chat.full_access ? "Отключить полный доступ" : "Включить полный доступ",
       () => {
+        menu.open = false;
         if (chat.full_access) update(false);
         else {
           status.replaceChildren(
@@ -319,9 +338,37 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
         }
       });
     }
-    access.setAttribute("aria-pressed", String(chat.full_access));
+
     access.disabled = !!pending.length || !service(chat.provider)?.connected;
-    bar.replaceChildren(element("small", service(chat.provider)?.name ?? chat.provider), access);
+
+    panel.append(
+      element(
+        "small",
+        chat.full_access
+          ? "ИИ может изменять заметки без подтверждения."
+          : "ИИ запросит разрешение перед изменениями."
+      ),
+      access
+    );
+    menu.append(summary, panel);
+    const provider = service(chat.provider);
+    const model = element("small", provider?.model || provider?.name || chat.provider);
+    model.dataset.tooltip = provider?.name ?? chat.provider;
+    bar.replaceChildren(model, menu);
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) {
+        event.preventDefault();
+        menu.open = false;
+        summary.focus();
+      }
+    });
+    menu.addEventListener("focusout", (event) => {
+      if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget))
+        menu.open = false;
+    });
+    dialog.onclick = (event) => {
+      if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    };
   }
   function message(m: Message, live = false) {
     if (m.role === "tool") {

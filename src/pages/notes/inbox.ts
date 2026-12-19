@@ -50,7 +50,9 @@ export function mountInbox(
       element("strong", item.note_title || "Без названия"),
       element(
         "small",
-        new Date(item.created_at).toLocaleString("ru", { dateStyle: "medium", timeStyle: "short" })
+        new Date(item.created_at)
+          .toLocaleString("ru", { dateStyle: "medium", timeStyle: "short" })
+          .replace(", ", " · ")
       )
     );
     if (!item.note_available) {

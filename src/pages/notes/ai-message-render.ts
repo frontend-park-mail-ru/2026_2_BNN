@@ -5,7 +5,10 @@ function copyButton(label: string, text: string) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "ai-action secondary";
-  button.textContent = label;
+  button.classList.add("thread-copy");
+  button.ariaLabel = label;
+  button.dataset.tooltip = label;
+  button.setAttribute("aria-live", "polite");
   button.onclick = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -14,7 +17,7 @@ function copyButton(label: string, text: string) {
       button.textContent = "Ошибка копирования";
     }
     window.setTimeout(() => {
-      button.textContent = label;
+      button.textContent = "";
     }, 1600);
   };
   return button;

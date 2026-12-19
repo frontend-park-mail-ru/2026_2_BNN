@@ -1,3 +1,4 @@
+import { getNote } from "./selectors";
 import { element, action } from "./calendar-ui";
 import { api, ApiError } from "@/api";
 import { navigate } from "@/router";
@@ -9,7 +10,24 @@ interface Entry {
   note_title: string;
   note_icon: string;
   scheduled_at: string;
-  remind_before_minutes: number | null;
+  remind_before_minutes: number[] | number | null;
+  scheduled_reminders?: { offset_minutes: number; remind_at: string; reminded_at: string | null }[];
+}
+function offsets(item: Entry) {
+  const value = item.remind_before_minutes;
+  return Array.isArray(value) ? value : value === null ? [] : [value];
+}
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+function decorate(button: HTMLButtonElement, id: string, label: string) {
+  button.dataset.tooltip = label;
+  const note = getNote(id);
+  if (!note?.iconUrl) return;
+  const img = element("img");
+  img.alt = "";
+  img.src = note.iconUrl;
+  img.draggable = false;
+  img.className = note.iconPresetId ? "plan-preset" : "";
+  button.prepend(img);
 }
 const dayKey = (d: Date) =>
   [
@@ -53,15 +71,27 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
     closeSidebar();
     title.textContent = name;
     popup.dataset.mode = mode;
-    body.replaceChildren();
+    if (!(popup.open && mode === "month" && body.querySelector(".plan-grid")))
+      body.replaceChildren();
     error.textContent = "";
     if (!popup.open) popup.showModal();
     return ++generation;
   }
   function fail(e: unknown) {
+    if (e instanceof ApiError && e.code === "reminder_outside_event_date") {
+      error.textContent = "Все напоминания должны быть в день события.";
+      return;
+    }
+    if (e instanceof ApiError && e.status === 400 && e.code !== "reminder_in_past") {
+      error.textContent =
+        e.code === "invalid_time_zone"
+          ? "Проверьте часовой пояс устройства."
+          : "Проверьте дату и время события и напоминаний.";
+      return;
+    }
     error.textContent =
       e instanceof ApiError && e.code === "reminder_in_past"
-        ? "Выберите будущее время или отключите уведомление."
+        ? "Время напоминания уже прошло. Выберите другое время или уберите напоминание."
         : e instanceof ApiError && e.status === 404
           ? "Заметка или событие больше недоступны."
           : "Не удалось обновить календарь. Попробуйте ещё раз.";
@@ -69,12 +99,18 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
   function paint() {
     const badge = page.querySelector<HTMLButtonElement>(".plan-date");
     if (badge) {
+      const eventDate = entry ? Date.parse(entry.scheduled_at) : 0;
       badge.hidden = !entry;
       badge.textContent = entry
-        ? new Date(entry.scheduled_at).toLocaleString("ru", {
-            dateStyle: "medium",
-            timeStyle: "short",
-          }) + (entry.remind_before_minutes === 0 ? " · Уведомление" : "")
+        ? new Date(entry.scheduled_at).toLocaleDateString("ru", { dateStyle: "medium" }) +
+          " · " +
+          time(new Date(entry.scheduled_at)) +
+          (offsets(entry).length
+            ? " · Напоминания: " +
+              offsets(entry)
+                .map((offset) => time(new Date(eventDate - offset * 60000)))
+                .join(" · ")
+            : "")
         : "";
     }
     const button = page.querySelector<HTMLButtonElement>(".icon-button[data-plan]");
@@ -122,7 +158,26 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
       clock.value = time(initial);
       const notify = element("input");
       notify.type = "checkbox";
-      notify.checked = !saved || saved.remind_before_minutes !== null;
+      const existing = saved ? offsets(saved) : [0];
+      notify.checked = existing.includes(0);
+      const extra = element("div", "", "plan-extra");
+      const add = action("+ Добавить время", () => addTime());
+      function addTime(value = "") {
+        const line = element("div", "", "plan-row");
+        const input = element("input");
+        input.type = "time";
+        input.required = true;
+        input.value = value;
+        input.ariaLabel = "Время напоминания";
+        const remove = action("×", () => line.remove());
+        remove.ariaLabel = "Убрать напоминание";
+        line.append(input, remove);
+        extra.append(line);
+        if (!value) input.focus();
+      }
+      for (const offset of existing)
+        if (offset !== 0) addTime(time(new Date(initial.getTime() - offset * 60000)));
+
       const row = element("div", "", "plan-fields");
       for (const [text, input] of [
         ["Дата", date],
@@ -140,16 +195,37 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
         if (busy) return;
         const value = date.value + "T" + clock.value;
         const d = new Date(value);
+        const intervals: number[] = [];
         if (!remove) {
           if (!date.reportValidity() || !clock.reportValidity()) return;
           if (dayKey(d) + "T" + time(d) !== value) {
             error.textContent = "Такого времени нет в вашем часовом поясе.";
             return;
           }
-          if (notify.checked && d.getTime() <= Date.now()) {
-            error.textContent = "Для уведомления выберите будущее время.";
-            return;
+          const times = Array.from(extra.querySelectorAll("input"));
+          if (notify.checked) times.push(clock);
+          for (const input of times) {
+            if (!input.reportValidity()) return;
+            const at = new Date(date.value + "T" + input.value);
+            const offset = (d.getTime() - at.getTime()) / 60000;
+            if (!Number.isInteger(offset) || time(at) !== input.value) {
+              error.textContent = "Укажите существующее время в день события.";
+              return;
+            }
+            if (intervals.includes(offset)) {
+              error.textContent = "Это время уже выбрано.";
+              return;
+            }
+            const unchanged = saved?.scheduled_reminders?.some(
+              (r) => r.offset_minutes === offset && Date.parse(r.remind_at) === at.getTime()
+            );
+            if (at.getTime() <= Date.now() && !unchanged) {
+              error.textContent = "Выберите будущее время напоминания.";
+              return;
+            }
+            intervals.push(offset);
           }
+          intervals.sort((a, b) => b - a);
         }
         busy = true;
         buttons.inert = true;
@@ -162,7 +238,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
                   method: "PUT",
                   body: JSON.stringify({
                     scheduled_at: d.toISOString(),
-                    remind_before_minutes: notify.checked ? 0 : null,
+                    remind_before_minutes: intervals,
+                    time_zone: zone(),
                   }),
                 }
           );
@@ -188,7 +265,10 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
       body.replaceChildren(
         element("small", "Личное событие · " + Intl.DateTimeFormat().resolvedOptions().timeZone),
         row,
+        element("strong", "Напоминания в этот день"),
         option,
+        extra,
+        add,
         buttons
       );
     } catch (e) {
@@ -200,6 +280,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
   }
   async function month(selected = new Date()) {
     const n = open("Календарь", "month");
+    const previous = body.querySelector<HTMLElement>(".plan-grid");
+    if (previous) previous.inert = true;
     const y = selected.getFullYear(),
       m = selected.getMonth();
     const from = new Date(y, m, 1);
@@ -223,7 +305,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
     );
     const grid = element("div", "", "plan-grid"),
       agenda = element("div", "", "plan-agenda");
-    body.append(tools, grid, agenda);
+    if (!body.querySelector(".plan-grid")) body.replaceChildren(tools, grid, agenda);
     grid.textContent = "Загружаем…";
     try {
       const query = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
@@ -248,14 +330,19 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
         try {
           const updated = await api.request<Entry>(path(item.note_id), {
             method: "PATCH",
-            body: JSON.stringify({ scheduled_at: d.toISOString() }),
+            body: JSON.stringify({ scheduled_at: d.toISOString(), time_zone: zone() }),
           });
           if (current === item.note_id) {
             revision++;
             entry = updated;
             paint();
           }
-          if (n === generation && popup.open) void month(date);
+          if (n === generation && popup.open && updated) {
+            Object.assign(item, updated);
+            items.sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
+            error.textContent = "";
+            draw(date);
+          }
         } catch (e) {
           if (n === generation) fail(e);
         } finally {
@@ -269,7 +356,9 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
         agenda.replaceChildren(
           element(
             "strong",
-            day.toLocaleDateString("ru", { day: "numeric", month: "long", weekday: "long" })
+            day.toLocaleDateString("ru", { weekday: "long" }) +
+              " · " +
+              day.toLocaleDateString("ru", { day: "numeric", month: "long" })
           )
         );
         for (let i = 0; i < 42; i++) {
@@ -308,7 +397,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
           for (const item of list) {
             const label = [
               time(new Date(item.scheduled_at)),
-              item.note_icon,
+              getNote(item.note_id)?.iconUrl ? "" : item.note_icon || getNote(item.note_id)?.icon,
               item.note_title || "Без названия",
             ]
               .filter(Boolean)
@@ -318,7 +407,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
               void navigate("/notes/" + item.note_id);
             };
             const chip = action(label, visit, "plan-chip");
-            chip.title = label;
+            decorate(chip, item.note_id, label);
             chip.draggable = true;
             chip.ondragstart = (e) => {
               drag = item;
@@ -331,8 +420,10 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
             cell.append(chip);
             if (active) {
               const row = element("div", "", "plan-row");
+              const link = action(label, visit);
+              decorate(link, item.note_id, label);
               row.append(
-                action(label, visit),
+                link,
                 action("Изменить", () => void schedule(item.note_id, () => void month(date)))
               );
               agenda.append(row);
@@ -341,8 +432,10 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
         }
       }
       draw(selected);
+      body.replaceChildren(tools, grid, agenda);
     } catch (e) {
       if (n === generation) {
+        if (previous) previous.inert = false;
         grid.replaceChildren();
         fail(e);
       }

@@ -136,6 +136,9 @@
     }
   }
 
+  &__import span {
+    display: none;
+  }
   &__import {
     display: grid;
     place-items: center;
@@ -366,8 +369,175 @@
 }
 
 @media (min-width: 800.01px) {
-  .notebook__actions > .note-menu {
+  .sidebar {
+    transition: width 0.36s cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  .sidebar__nav {
+    flex: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+    > * {
+      flex-shrink: 0;
+    }
+  }
+  .sidebar .sidebar__library {
+    transition:
+      opacity 0.22s,
+      translate 0.36s;
+    flex: 0 0 325px;
+  }
+  .sidebar.sidebar_folded {
+    width: 75px;
+    .sidebar__library {
+      opacity: 0;
+      translate: -32px;
+      pointer-events: none;
+    }
+    .sidebar-fold .icon {
+      transform: scaleX(-1);
+    }
+  }
+  .notebook__actions {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 4px;
+    justify-content: flex-end;
+    width: 45px;
+    > * {
+      flex-shrink: 0;
+    }
+    > :not(.note-menu) {
+      visibility: hidden;
+      opacity: 0;
+      translate: 32px 0;
+      transition:
+        opacity 0.2s,
+        translate 0.3s,
+        visibility 0.3s;
+    }
+    &.actions-open {
+      width: min(394px, 100%);
+      background: var(--bg);
+      border-radius: 24px;
+      > :not(.note-menu) {
+        visibility: visible;
+        opacity: 1;
+        translate: none;
+      }
+    }
+    transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .notebook__toolbar .notebook__actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .notebook__actions > .note-appearance-menu {
+    z-index: 6;
+  }
+
+  .notebook__toolbar .notebook__nav {
+    flex-basis: 0;
+  }
+  @media (max-width: 950px) {
+    .notebook__actions.actions-open {
+      gap: 1px;
+      > .icon-button,
+      .note-menu > button,
+      .note-appearance-menu > button {
+        width: 36px;
+      }
+    }
+  }
+  @media (hover: hover) {
+    .header__create-group {
+      width: 244px;
+      .header__import,
+      .header__create {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 0;
+        transition:
+          flex-basis 0.36s ease,
+          background 0.25s;
+        border-radius: 999px;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .header__import {
+        flex: 0 0 45px;
+        .icon {
+          flex-shrink: 0;
+        }
+      }
+      .header__create {
+        flex: 0 0 199px;
+        position: relative;
+      }
+      .header__create-icon {
+        position: absolute;
+        display: flex;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      .header__create-label {
+        transition:
+          translate 0.34s,
+          opacity 0.2s;
+      }
+      .header__import span {
+        display: block;
+        max-width: 0;
+        opacity: 0;
+        transition:
+          max-width 0.36s,
+          opacity 0.2s;
+        margin: 0;
+        font: 14px var(--font-main);
+      }
+      &:has(.header__import:is(:hover, :focus-visible)) {
+        .header__import {
+          flex: 0 0 199px;
+          background: var(--accent);
+          span {
+            max-width: 160px;
+            opacity: 1;
+            margin-left: 6px;
+          }
+        }
+        .header__create {
+          flex: 0 0 45px;
+          background: var(--accent-soft);
+        }
+        .header__create-label {
+          translate: 50px 0;
+          opacity: 0;
+        }
+        .header__create-icon {
+          opacity: 1;
+          transition-delay: 0.12s;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .sidebar .sidebar-fold {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notes
+    :is(
+      .sidebar,
+      .sidebar__library,
+      .notebook__actions,
+      .notebook__actions > *,
+      .header__create-group > *
+    ) {
+    transition: none !important;
   }
 }
 
@@ -812,10 +982,6 @@
   &_active,
   &_active:hover {
     background-color: var(--accent);
-  }
-
-  &_theme:hover {
-    background-color: transparent;
   }
 
   &_favorite[aria-pressed="true"] {

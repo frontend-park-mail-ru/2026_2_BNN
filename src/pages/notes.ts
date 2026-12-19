@@ -133,7 +133,7 @@ export class NotesPage {
       () => editor.noteId || undefined,
       () => {
         const id = editor.noteId;
-        if (id && !noteSocket) {
+        if (id && id !== "new") {
           void api
             .getNote(id, events.signal, "no-store")
             .then(queueSnapshot)
@@ -534,7 +534,7 @@ export class NotesPage {
         authStore.getState().status === "authenticated" &&
         !editor.hasPendingChanges() &&
         !tagPicker.isBusy() &&
-        !page.querySelector(".modal:not([hidden]), dialog[open]") &&
+        !page.querySelector(".modal:not([hidden]), dialog[open]:not(.ai-chat)") &&
         !mainRegion.querySelector(
           '[data-note-title]:focus, [data-block-text]:focus, [data-structured]:focus-within, [data-tag-picker], [data-voice-input-toggle][aria-pressed="true"]'
         ) &&
@@ -899,7 +899,7 @@ export class NotesPage {
           !sameMetadata ||
           editor.hasPendingChanges() ||
           tagPicker.isBusy() ||
-          page.querySelector(".modal:not([hidden]), dialog[open]") ||
+          page.querySelector(".modal:not([hidden]), dialog[open]:not(.ai-chat)") ||
           mainRegion.querySelector('[data-voice-input-toggle][aria-pressed="true"]')
         ) {
           return;
@@ -1148,7 +1148,8 @@ export class NotesPage {
       if (!button || !panel) {
         return;
       }
-      panel.hidden = !open;
+      panel.hidden = !open || !compactEditor.matches;
+      button.closest(".notebook__actions")?.classList.toggle("actions-open", open);
       if (!open) panel.querySelector("details[open]")?.removeAttribute("open");
       button.classList.toggle("icon-button_active", open);
       button.setAttribute("aria-expanded", String(open));
@@ -1552,7 +1553,7 @@ export class NotesPage {
       }
 
       if (appearance.handleClick(target)) {
-        setNoteMenu(false);
+        if (compactEditor.matches) setNoteMenu(false);
         shareMenu.close();
         return;
       }
@@ -1593,7 +1594,10 @@ export class NotesPage {
       )
         return;
 
-      if (!target.closest("[data-note-menu]")) {
+      if (
+        !target.closest("[data-note-menu]") &&
+        (compactEditor.matches || !target.closest(".notebook__actions"))
+      ) {
         setNoteMenu(false);
       }
 
@@ -1621,8 +1625,7 @@ export class NotesPage {
           shareMenu.close(true);
           return;
         }
-        const panel = mainRegion.querySelector<HTMLElement>("[data-note-menu-panel]");
-        setNoteMenu(panel?.hidden === true);
+        setNoteMenu(noteMenuToggle.getAttribute("aria-expanded") !== "true");
         return;
       }
 

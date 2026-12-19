@@ -13,6 +13,8 @@
   }
 }
 .plan-date {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: block;
   width: fit-content;
   margin: 8px 0;
@@ -250,4 +252,49 @@ dialog.planner {
       }
     }
   }
+}
+
+dialog.planner {
+  .plan-row {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .plan-row button:first-child {
+    flex: 0 1 auto;
+  }
+  .plan-row button:last-child {
+    flex-shrink: 0;
+  }
+  .plan-extra {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    &:empty {
+      display: none;
+    }
+    input {
+      width: 110px;
+      font: 16px var(--font-input);
+    }
+  }
+  .plan-row img,
+  .plan-chip img {
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: middle;
+    border-radius: 4px;
+    object-fit: cover;
+    margin-right: 5px;
+  }
+  .plan-agenda {
+    min-height: 84px;
+    align-content: start;
+  }
+  .plan-grid {
+    grid-auto-rows: auto;
+  }
+}
+:root[data-theme="dark"] .planner .plan-preset {
+  filter: brightness(0) invert(1);
 }
