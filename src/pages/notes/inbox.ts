@@ -1,3 +1,4 @@
+import { loadNote } from "@/flux/notes/note-actions";
 import { api, ApiError } from "@/api";
 import { authStore } from "@/flux/auth/auth-store";
 import { navigate } from "@/router";
@@ -37,6 +38,22 @@ export function mountInbox(
   let cursor: string | null = null,
     version = 0;
   const known = new Map<string, HTMLElement>();
+  let visit = 0;
+  async function openNote(id: string, fromFeed: boolean) {
+    const token = ++visit;
+    const url = "/notes/" + id;
+    const start = location.pathname;
+    if (start !== url) await loadNote(id, { retry: true });
+    if (
+      signal.aborted ||
+      token !== visit ||
+      start !== location.pathname ||
+      (fromFeed && !visible())
+    )
+      return;
+    if (visible()) close();
+    if (start !== url) await navigate(url);
+  }
   function notice(item: Notice) {
     const text =
       item.type === "note_reminder"
@@ -55,6 +72,13 @@ export function mountInbox(
           .replace(", ", " · ")
       )
     );
+    if (
+      item.type === "note_reminder" &&
+      !item.read_at &&
+      Date.parse(item.created_at) <= Date.now()
+    ) {
+      button.append(element("small", "◷  Время наступило", "feed-elapsed"));
+    }
     if (!item.note_available) {
       button.append(
         element(
@@ -80,8 +104,7 @@ export function mountInbox(
           void refresh();
         }
         if (visible() && !signal.aborted && item.note_available && isUuid(item.note_id)) {
-          close();
-          void navigate("/notes/" + item.note_id);
+          await openNote(item.note_id, true);
         }
       } catch {
         status.textContent = "Не удалось отметить уведомление прочитанным.";
@@ -148,7 +171,7 @@ export function mountInbox(
         push.append(element("small", "Push недоступны. Уведомления сохраняются здесь."));
         return;
       }
-      const toggle = action(cfg.enabled ? "Отключить push" : "Включить push", async () => {
+      const toggle = action("Push-уведомления", async () => {
         toggle.disabled = true;
         try {
           await cfg.toggle();
@@ -159,6 +182,10 @@ export function mountInbox(
           status.textContent = "Проверьте разрешение на уведомления и соединение.";
         }
       });
+      toggle.className = "feed-push";
+      toggle.role = "switch";
+      toggle.ariaChecked = String(cfg.enabled);
+      toggle.dataset.tooltip = cfg.enabled ? "Отключить push" : "Включить push";
       push.append(toggle);
     } catch {
       push.append(element("small", "Не удалось проверить настройки push."));
@@ -175,14 +202,14 @@ export function mountInbox(
       if (e.data?.type !== "note_reminder" || e.data.user_id !== user) return;
       poll();
       if (e.data.open && isUuid(e.data.note_id)) {
-        if (visible()) close();
-        void navigate("/notes/" + e.data.note_id);
+        void openNote(e.data.note_id, false);
       }
     },
     { signal }
   );
   poll();
   return () => {
+    visit++;
     open();
     known.clear();
     cursor = null;

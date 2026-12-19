@@ -140,7 +140,6 @@ dialog.planner {
     strong {
       flex: 1;
       text-align: center;
-      text-transform: capitalize;
     }
     button {
       font-size: 1rem;
@@ -297,4 +296,42 @@ dialog.planner {
 }
 :root[data-theme="dark"] .planner .plan-preset {
   filter: brightness(0) invert(1);
+}
+
+dialog.planner {
+  .feed-push {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-weight: 600;
+    background: var(--dark-bg);
+    padding: 10px 14px;
+    &::after {
+      content: "";
+      width: 38px;
+      height: 22px;
+      border-radius: 20px;
+      background: radial-gradient(circle at center, white 7px, transparent 8px) left center/22px
+        22px no-repeat var(--muted);
+      transition:
+        background-position 0.2s,
+        background-color 0.2s;
+    }
+    &[aria-checked="true"]::after {
+      background-color: var(--success);
+      background-position: right center;
+    }
+  }
+  .feed-elapsed,
+  .plan-elapsed {
+    color: var(--error);
+    font-weight: bold;
+  }
+  .plan-elapsed {
+    font: bold 20px/1 var(--font-input);
+    cursor: help;
+  }
+  .plan-extra {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  }
 }

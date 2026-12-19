@@ -37,7 +37,7 @@ const dayKey = (d: Date) =>
   ].join("-");
 const time = (d: Date) => d.toTimeString().slice(0, 5);
 const path = (id: string) => "/api/notes/" + id + "/schedule";
-export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSidebar: () => void) {
+export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
   const popup = element("dialog", "", "planner");
   popup.setAttribute("aria-labelledby", "planner-heading");
   const title = element("h2");
@@ -68,7 +68,6 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
   };
   signal.addEventListener("abort", () => popup.remove());
   function open(name: string, mode: string) {
-    closeSidebar();
     title.textContent = name;
     popup.dataset.mode = mode;
     if (!(popup.open && mode === "month" && body.querySelector(".plan-grid")))
@@ -99,18 +98,11 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
   function paint() {
     const badge = page.querySelector<HTMLButtonElement>(".plan-date");
     if (badge) {
-      const eventDate = entry ? Date.parse(entry.scheduled_at) : 0;
       badge.hidden = !entry;
       badge.textContent = entry
         ? new Date(entry.scheduled_at).toLocaleDateString("ru", { dateStyle: "medium" }) +
           " · " +
-          time(new Date(entry.scheduled_at)) +
-          (offsets(entry).length
-            ? " · Напоминания: " +
-              offsets(entry)
-                .map((offset) => time(new Date(eventDate - offset * 60000)))
-                .join(" · ")
-            : "")
+          time(new Date(entry.scheduled_at))
         : "";
     }
     const button = page.querySelector<HTMLButtonElement>(".icon-button[data-plan]");
@@ -162,6 +154,25 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
       notify.checked = existing.includes(0);
       const extra = element("div", "", "plan-extra");
       const add = action("+ Добавить время", () => addTime());
+      function markElapsed(input: HTMLInputElement, container: HTMLElement) {
+        const marker = element("span", "◷", "plan-elapsed");
+        marker.dataset.tooltip = "Время напоминания прошло";
+        marker.setAttribute("role", "img");
+        marker.ariaLabel = marker.dataset.tooltip;
+        container.append(marker);
+        function update() {
+          marker.hidden = !(
+            date.value &&
+            input.value &&
+            (input !== clock || notify.checked) &&
+            new Date(date.value + "T" + input.value).getTime() <= Date.now()
+          );
+        }
+        input.addEventListener("input", update);
+        date.addEventListener("input", update);
+        notify.addEventListener("change", update);
+        update();
+      }
       function addTime(value = "") {
         const line = element("div", "", "plan-row");
         const input = element("input");
@@ -172,6 +183,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
         const remove = action("×", () => line.remove());
         remove.ariaLabel = "Убрать напоминание";
         line.append(input, remove);
+        markElapsed(input, line);
         extra.append(line);
         if (!value) input.focus();
       }
@@ -190,6 +202,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
       }
       const option = element("label", "", "plan-check");
       option.append(notify, "Уведомить в момент события");
+      markElapsed(clock, option);
       const buttons = element("div", "", "plan-actions");
       async function save(remove: boolean) {
         if (busy) return;
@@ -265,7 +278,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
       body.replaceChildren(
         element("small", "Личное событие · " + Intl.DateTimeFormat().resolvedOptions().timeZone),
         row,
-        element("strong", "Напоминания в этот день"),
+        element("strong", "Напоминания на всю заметку"),
         option,
         extra,
         add,
@@ -291,7 +304,9 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal, closeSideb
     const tools = element("div", "", "plan-tools");
     const heading = element(
       "strong",
-      selected.toLocaleDateString("ru", { month: "long", year: "numeric" })
+      selected
+        .toLocaleDateString("ru", { month: "long", year: "numeric" })
+        .replace(/^./, (c) => c.toUpperCase())
     );
     const prev = action("‹", () => void month(new Date(y, m - 1, 1)));
     prev.ariaLabel = "Предыдущий месяц";

@@ -123,12 +123,11 @@ export class NotesPage {
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
     );
-    const closeMobileSidebar = mountMobileSidebar(page, events.signal);
-    const calendar = mountCalendar(page, events.signal, closeMobileSidebar);
+    mountMobileSidebar(page, events.signal);
+    const calendar = mountCalendar(page, events.signal);
     mountAiChat(
       page,
       events.signal,
-      closeMobileSidebar,
       goToLogin,
       () => editor.noteId || undefined,
       () => {
@@ -1242,7 +1241,6 @@ export class NotesPage {
     }
 
     async function appendSidebarSubnote(id: string, href: string): Promise<void> {
-      closeMobileSidebar();
       if (editor.noteId !== id) await navigate(href);
       if (!isActive() || editor.noteId !== id) return;
       if (!getNote(id)?.isLoaded) await noteActions.loadNote(id);

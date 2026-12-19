@@ -103,3 +103,30 @@ textarea,
 select {
   font: inherit;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    :where(button, .icon-button):not(:disabled, [aria-disabled="true"]):hover {
+      animation: bnn-button-hover 0.24s ease-out;
+    }
+    :where(button, .icon-button):not(:disabled, [aria-disabled="true"]):hover
+      > .icon {
+      animation: bnn-icon-hover 0.32s ease-out;
+    }
+  }
+  :where(button, .icon-button):not(:disabled, [aria-disabled="true"]):active {
+    scale: 0.97;
+  }
+  @keyframes bnn-button-hover {
+    50% {
+      scale: 1.025;
+    }
+  }
+  @keyframes bnn-icon-hover {
+    50% {
+      translate: 0 -1px;
+      rotate: -5deg;
+      scale: 1.09;
+    }
+  }
+}

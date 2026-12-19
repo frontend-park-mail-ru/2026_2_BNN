@@ -1,5 +1,5 @@
 /** Переключает уже отрисованное дерево между выдвижной панелью и обычным сайдбаром. */
-export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () => void {
+export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): void {
   const sidebar = page.querySelector<HTMLElement>("#notes-sidebar")!;
   const toggle = page.querySelector<HTMLButtonElement>(".header__drawer")!;
   const close = sidebar.querySelector<HTMLButtonElement>(".sidebar__close")!;
@@ -46,38 +46,6 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
   setOpen(false);
   toggle.addEventListener("click", () => setOpen(true), { signal });
   backdrop.addEventListener("click", dismiss, { signal });
-  sidebar.addEventListener(
-    "click",
-    (event) => {
-      if (
-        mobile.matches &&
-        event.target instanceof Element &&
-        event.target.closest(
-          ".sidebar__close, .sidebar__nav [data-link], [data-new-note], [data-tags-manage]"
-        )
-      )
-        dismiss();
-    },
-    { signal }
-  );
-  page.addEventListener(
-    "keydown",
-    (event) => {
-      if (
-        !backdrop.hidden &&
-        event.key === "Escape" &&
-        !page.querySelector(
-          "dialog[open], [data-delete-dialog]:not([hidden]), [data-sidebar-note-popover]:not([hidden]), [data-share-popover]:not([hidden])"
-        )
-      ) {
-        event.stopImmediatePropagation();
-        dismiss();
-      }
-    },
-    { signal }
-  );
+  close.addEventListener("click", dismiss, { signal });
   mobile.addEventListener("change", () => setOpen(false), { signal });
-  return () => {
-    if (!backdrop.hidden) dismiss();
-  };
 }

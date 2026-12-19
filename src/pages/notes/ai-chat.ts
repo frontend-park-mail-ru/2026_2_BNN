@@ -19,7 +19,6 @@ type Screen = "home" | "list" | "form" | "confirm";
 export function mountAiChat(
   page: HTMLElement,
   signal: AbortSignal,
-  closeSidebar: () => void,
   login: () => Promise<void>,
   noteId: () => string | undefined,
   refreshNote: () => void
@@ -271,7 +270,6 @@ export function mountAiChat(
   page.querySelector("[data-ai-open]")!.addEventListener(
     "click",
     () => {
-      closeSidebar();
       dialog.showModal();
       fitKeyboard();
       load();
