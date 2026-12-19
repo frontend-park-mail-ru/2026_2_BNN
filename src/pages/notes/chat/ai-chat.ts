@@ -298,7 +298,7 @@ export function mountAiChat(
   page.querySelector("[data-ai-open]")!.addEventListener(
     "click",
     () => {
-      if (dialog.open) return;
+      if (dialog.open) return close();
       showChat();
       load();
     },

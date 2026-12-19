@@ -153,7 +153,27 @@ dialog.planner {
       text-align: center;
     }
   }
+  .plan-create-day {
+    justify-self: start;
+  }
+  .plan-create {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 1.15rem;
+    transition: opacity 150ms ease;
+  }
+  @media (hover: hover) {
+    .plan-cell:not(:hover, :focus-within, .chosen) .plan-create {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
   .plan-cell {
+    position: relative;
     min-width: 0;
     background: var(--dark-bg);
     border-radius: 14px;
@@ -233,6 +253,7 @@ dialog.planner {
         margin: 1px auto;
       }
     }
+    .plan-create,
     .plan-chip {
       display: none;
     }

@@ -20,6 +20,17 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): void
     sidebar.classList.toggle("sidebar_folded");
     syncFold();
   };
+  sidebar.querySelector(".sidebar__nav")!.addEventListener(
+    "click",
+    (event) => {
+      if (mobile.matches || !(event.target instanceof Element)) return;
+      if (event.target.closest("a[data-link]")) {
+        sidebar.classList.remove("sidebar_folded");
+        syncFold();
+      }
+    },
+    { signal }
+  );
   mobile.addEventListener("change", syncFold, { signal });
 
   /**

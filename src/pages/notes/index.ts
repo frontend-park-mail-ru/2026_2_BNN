@@ -1060,6 +1060,17 @@ export class NotesPage {
     const unsubscribeUi = uiStore.subscribe(renderUi);
     const hoverActions = window.matchMedia("(hover: hover) and (pointer: fine)");
     mainRegion.addEventListener(
+      "click",
+      (event) => {
+        if (compactEditor.matches || !(event.target instanceof Element)) return;
+        const action = event.target.closest(
+          ".notebook__actions > .icon-button, .notebook__actions [data-appearance-toggle]"
+        );
+        if (action && !action.matches(":disabled, [aria-disabled=true]")) setNoteMenu(true);
+      },
+      { capture: true, signal: events.signal }
+    );
+    mainRegion.addEventListener(
       "pointerover",
       (event) => {
         if (compactEditor.matches || !hoverActions.matches || event.pointerType !== "mouse") return;
@@ -1185,7 +1196,7 @@ export class NotesPage {
       panel.hidden = !open || !compactEditor.matches;
       const actions = button.closest(".notebook__actions");
       actions?.classList.toggle("actions-open", open);
-      if (!open) actions?.classList.remove("actions-preview");
+      actions?.classList.remove("actions-preview");
       if (!open) panel.querySelector("details[open]")?.removeAttribute("open");
       button.classList.toggle("icon-button_active", open);
       button.setAttribute("aria-expanded", String(open));
@@ -1202,7 +1213,7 @@ export class NotesPage {
 
       childToDelete = childId;
       sidebarDeleteId = sidebarId;
-      setNoteMenu(false);
+      if (compactEditor.matches) setNoteMenu(false);
 
       const targetId = sidebarId ?? childId ?? instance.noteId;
       const note = notesStore.getState().notes.find((item) => item.id === targetId);
@@ -1453,7 +1464,7 @@ export class NotesPage {
 
     /** Сохраняет изменения заметки, запрашивает PDF и запускает скачивание. */
     async function handlePdfExport(id: string, title: string): Promise<void> {
-      setNoteMenu(false);
+      if (compactEditor.matches) setNoteMenu(false);
 
       if (isExportingPdf) {
         showToast("PDF уже формируется");
@@ -1629,10 +1640,7 @@ export class NotesPage {
       )
         return;
 
-      if (
-        !target.closest("[data-note-menu]") &&
-        (compactEditor.matches || !target.closest(".notebook__actions"))
-      ) {
+      if (compactEditor.matches && !target.closest("[data-note-menu]")) {
         setNoteMenu(false);
       }
 

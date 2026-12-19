@@ -28,6 +28,18 @@ const ICONS = [
   ["camera", "Фото"],
   ["gamepad", "Игры"],
   ["chef-hat", "Кулинария"],
+  ["star", "Звезда"],
+  ["rocket", "Ракета"],
+  ["bulb", "Идея"],
+  ["coffee", "Кофе"],
+  ["leaf", "Природа"],
+  ["briefcase", "Работа"],
+  ["code", "Программирование"],
+  ["graduation", "Учёба"],
+  ["mountains", "Путешествия"],
+  ["gift", "Подарок"],
+  ["home", "Дом"],
+  ["pin", "Место"],
 ];
 
 export const NOTE_ICON_PRESETS = ICONS.map(([id, label]) => ({

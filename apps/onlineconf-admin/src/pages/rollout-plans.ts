@@ -1,5 +1,5 @@
 import { ApiError, deleteRolloutPlan, listRolloutPlans, saveRolloutPlan } from "../api/api";
-import template from "../templates/rollout-plans.hbs";
+import template from "../templates/pages/rollout-plans.hbs";
 import type { RolloutPlan, RolloutPlanInput } from "../types/onlineconf";
 
 /** Разбирает последовательность целых процентов, которая заканчивается на 100. */

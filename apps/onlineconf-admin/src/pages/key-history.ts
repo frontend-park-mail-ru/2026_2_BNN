@@ -1,5 +1,5 @@
 import { ApiError, getKeyHistory } from "../api/api";
-import template from "../templates/key-history.hbs";
+import template from "../templates/pages/key-history.hbs";
 import type { JsonObject, JsonValue, KeyHistoryEntry } from "../types/onlineconf";
 
 const ACTIONS = new Map([

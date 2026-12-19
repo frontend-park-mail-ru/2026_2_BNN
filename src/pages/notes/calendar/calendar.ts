@@ -1,4 +1,6 @@
 import { calendarSync, MINUTE } from "./calendar-sync";
+import { createNote } from "@/flux/notes/note-actions";
+import { TITLE_MAX_LENGTH } from "../editor/constants";
 import { getNote } from "../selectors";
 import { element, action } from "./calendar-ui";
 import { api, ApiError } from "@/api";
@@ -79,6 +81,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       popup.close();
   };
   signal.addEventListener("abort", () => popup.remove());
+  popup.addEventListener("close", paint);
   function open(name: string, mode: string) {
     title.textContent = name;
     popup.dataset.mode = mode;
@@ -86,6 +89,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       body.replaceChildren();
     error.textContent = "";
     if (!popup.open) popup.showModal();
+    paint();
     return ++generation;
   }
   function fail(e: unknown) {
@@ -121,7 +125,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     const button = page.querySelector<HTMLButtonElement>(".icon-button[data-plan]");
     if (button) {
       button.disabled = !current;
-      button.classList.toggle("icon-button_active", !!entry);
+      button.classList.toggle("icon-button_active", popup.open && popup.dataset.mode === "plan");
     }
   }
   async function load(id: string) {
@@ -168,25 +172,32 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     }
     paint();
   }
-  async function schedule(id: string, back?: () => void) {
-    const n = open("Дата и время", "plan");
+  async function schedule(id: string | null, back?: () => void, day?: Date) {
+    const n = open(day ? "Новая заметка" : "Дата и время", "plan");
+    let noteId = id;
     body.textContent = "Загружаем…";
     try {
-      const saved = await load(id);
+      const saved = id ? await load(id) : null;
       if (n !== generation || !popup.open) return;
       const initial = saved
         ? new Date(saved.scheduled_at)
         : new Date(Math.ceil((Date.now() + 3600000) / 60000) * 60000);
       const date = element("input");
       date.type = "date";
-      date.value = dayKey(initial);
+      date.value = dayKey(day ?? initial);
+      const name = element("input");
+      name.placeholder = "Название заметки";
+      name.ariaLabel = name.placeholder;
+      name.maxLength = TITLE_MAX_LENGTH;
       const clock = element("input");
       clock.type = "time";
       clock.value = time(initial);
       const notify = element("input");
       notify.type = "checkbox";
       const existing = saved ? offsets(saved) : [0];
-      notify.checked = existing.includes(0);
+      notify.checked =
+        existing.includes(0) &&
+        (!day || new Date(date.value + "T" + clock.value).getTime() > Date.now());
       const extra = element("div", "", "plan-extra");
       const add = action("+ Добавить время", () => addTime());
       function markElapsed(input: HTMLInputElement, container: HTMLElement) {
@@ -276,10 +287,17 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           intervals.sort((a, b) => b - a);
         }
         busy = true;
-        buttons.inert = true;
+        body.inert = true;
+        error.textContent = "";
+        submit.textContent = "Сохраняем…";
         try {
+          if (!noteId) {
+            const created = await createNote({ title: name.value.trim() || "Без названия" });
+            noteId = created.id;
+            name.readOnly = true;
+          }
           const result = await api.request<Entry>(
-            path(id),
+            path(noteId),
             remove
               ? { method: "DELETE" }
               : {
@@ -291,28 +309,36 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
                   }),
                 }
           );
-          if (current === id) {
+          if (current === noteId) {
             revision++;
             scheduleTask.success(5 * MINUTE);
             entry = result;
             paint();
           }
           if (n === generation && popup.open) {
-            if (back) back();
+            if (day) void month(d);
+            else if (back) back();
             else popup.close();
           }
         } catch (e) {
-          if (n === generation) fail(e);
+          if (n === generation) {
+            fail(e);
+            if (day && noteId)
+              error.textContent = "Заметка создана, но дата не сохранена. " + error.textContent;
+          }
         } finally {
           busy = false;
-          buttons.inert = false;
+          body.inert = false;
+          submit.textContent = noteId ? "Сохранить" : "Создать";
         }
       }
       if (back) buttons.append(action("Назад", back));
       if (saved) buttons.append(action("Убрать дату", () => void save(true), "plan-remove"));
-      buttons.append(action("Сохранить", () => void save(false), "plan-primary"));
+      const submit = action(day ? "Создать" : "Сохранить", () => void save(false), "plan-primary");
+      buttons.append(submit);
       body.replaceChildren(
         element("small", "Личное событие · " + Intl.DateTimeFormat().resolvedOptions().timeZone),
+        ...(day ? [name] : []),
         row,
         element("strong", "Напоминания на всю заметку"),
         option,
@@ -322,7 +348,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       );
     } catch (e) {
       if (n === generation) {
-        body.replaceChildren(action("Повторить", () => void schedule(id, back)));
+        body.replaceChildren(action("Повторить", () => void schedule(id, back, day)));
         fail(e);
       }
     }
@@ -401,6 +427,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           busy = false;
         }
       }
+      const createOn = (date: Date) => void schedule(null, () => void month(date), date);
       function draw(day: Date) {
         grid.replaceChildren(
           ...["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((t) => element("small", t))
@@ -411,7 +438,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
             day.toLocaleDateString("ru", { weekday: "long" }) +
               " · " +
               day.toLocaleDateString("ru", { day: "numeric", month: "long" })
-          )
+          ),
+          action("+ Новая заметка", () => createOn(day), "plan-create-day")
         );
         for (let i = 0; i < 42; i++) {
           const date = new Date(from);
@@ -428,7 +456,9 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           cell.onclick = (e) => {
             if (e.target === cell) draw(date);
           };
-          cell.append(pick);
+          const add = action("+", () => createOn(date), "plan-create");
+          add.ariaLabel = "Создать заметку на " + date.toLocaleDateString("ru");
+          cell.append(pick, add);
           grid.append(cell);
           if (list.length) cell.classList.add("filled");
           if (active && !list.length) agenda.append(element("small", "На этот день событий нет"));
