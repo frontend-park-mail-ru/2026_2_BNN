@@ -22,10 +22,7 @@
     place-items: center;
     transition:
       opacity 0.2s,
-      transform 0.2s;
-    &:enabled:hover {
-      transform: translateY(-2px);
-    }
+      scale 200ms ease;
     &.is-streaming {
       svg {
         display: none;

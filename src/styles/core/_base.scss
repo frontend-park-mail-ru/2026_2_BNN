@@ -106,8 +106,8 @@ select {
 
 @media (prefers-reduced-motion: no-preference) {
   :where(button, .icon-button) {
+    transform-origin: center;
     transition:
-      translate 220ms cubic-bezier(0.2, 0.75, 0.3, 1),
       scale 220ms ease,
       background-color 180ms ease;
   }
@@ -115,15 +115,13 @@ select {
   :where(button, .icon-button):not(:disabled, [aria-disabled="true"]) {
     @media (hover: hover) and (pointer: fine) {
       &:hover {
-        translate: 0 -2px;
-        scale: 1.015;
+        scale: 1.025;
       }
     }
 
     &:active {
-      translate: 0 0;
-      scale: 0.985;
-      transition-duration: 90ms;
+      scale: 0.96;
+      transition-duration: 120ms;
     }
   }
 }
