@@ -6,7 +6,7 @@ import type { Tag } from "@/types/tag";
 import { notesStore } from "@/flux/notes/note-store";
 import { tagStore } from "@/flux/tags/tag-store";
 import { normalizeNote } from "@/flux/notes/note-mapper";
-import { getChecklistChanges } from "@/flux/notes/checklist-changes";
+import { getChecklistChanges } from "@/domain/notes/checklist-changes";
 import type { ReadonlyState } from "@/flux/base-store";
 
 const NOTES_LIMIT = 100;

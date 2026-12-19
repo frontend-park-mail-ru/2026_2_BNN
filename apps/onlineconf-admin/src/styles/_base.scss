@@ -1,0 +1,67 @@
+@use "../../../../src/styles/core/base";
+
+@font-face {
+  font-family: Comfortaa;
+  src: url("../../../../public/assets/fonts/Comfortaa/static/Comfortaa-Regular.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Comfortaa;
+  src: url("../../../../public/assets/fonts/Comfortaa/static/Comfortaa-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --surface: var(--dark-bg);
+  --muted: #596c88;
+  --focus: #245db3;
+  --button-accent-text: var(--text);
+  --button-danger-text: #fff;
+  --button-secondary-hover: var(--accent-soft);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b3243;
+  --dark-bg: #0f4e68;
+  --surface-bg: #0c4158;
+  --accent: #70acc6;
+  --accent-soft: #7da3b3;
+  --text: #d7e3e7;
+  --light-text: #97c4cc;
+  --muted: var(--light-text);
+  --focus: var(--light-text);
+  --error: #e58f91;
+  --button-bg: var(--surface-bg);
+  --button-accent-text: var(--bg);
+  --button-danger-text: var(--bg);
+  --button-secondary-hover: var(--dark-bg);
+  background-color: var(--bg);
+
+  .onlineconf {
+    background-color: var(--bg);
+
+    &::after {
+      opacity: 1;
+    }
+  }
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

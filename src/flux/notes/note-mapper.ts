@@ -2,7 +2,7 @@ import {
   NOTE_ICON_PRESETS,
   NOTE_COVER_PRESETS,
   APPEARANCE_COLORS,
-} from "@/pages/notes/cover-presets";
+} from "@/domain/notes/cover-presets";
 import type { Note as ApiNote } from "@/types/note";
 import type { NoteStateItem as Note } from "@/flux/notes/note-action-types";
 

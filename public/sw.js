@@ -328,3 +328,56 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(fromCache(request, STATIC_CACHE));
 });
+
+async function activePushUser() {
+  const cache = await caches.open("bnn-push");
+  return (await cache.match("/__calendar_user"))?.text();
+}
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let data;
+      try {
+        data = event.data?.json();
+      } catch {
+        return;
+      }
+      if (
+        data?.type !== "note_reminder" ||
+        !data.user_id ||
+        data.user_id !== (await activePushUser()) ||
+        !data.notification_id ||
+        !data.note_id
+      )
+        return;
+      await self.registration.showNotification("Напоминание о заметке", {
+        tag: data.notification_id,
+        icon: "/assets/icons/pwa/bnn-pwa-192.png",
+        data,
+      });
+      for (const client of await self.clients.matchAll({ type: "window" }))
+        client.postMessage({ ...data, open: false });
+    })()
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  const data = event.notification.data;
+  if (data?.type !== "note_reminder") return;
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      if (
+        !data.user_id ||
+        data.user_id !== (await activePushUser()) ||
+        !/^[a-f0-9-]{36}$/i.test(data.note_id)
+      )
+        return;
+      const windows = await self.clients.matchAll({ type: "window" });
+      const client = windows.find((w) => new URL(w.url).pathname.startsWith("/notes"));
+      if (client) {
+        await client.focus();
+        client.postMessage({ ...data, open: true });
+      } else await self.clients.openWindow("/notes/" + data.note_id);
+    })()
+  );
+});

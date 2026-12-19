@@ -1,0 +1,120 @@
+@use "../../../../src/styles/core/theme-transition";
+
+:root[data-theme="dark"] .onlineconf__create {
+  color: var(--bg);
+}
+
+@include theme-transition.circle;
+
+.catalog {
+  &__filters,
+  &__actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  &__filters {
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 24px;
+  }
+
+  &__fields {
+    display: grid;
+    flex: 1 1 300px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 12px;
+  }
+
+  &__field {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    line-height: 1.4;
+  }
+
+  &__field_select {
+    position: relative;
+
+    &::after {
+      position: absolute;
+      inset-inline-end: 14px;
+      bottom: 19px;
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+      pointer-events: none;
+      content: "";
+    }
+  }
+
+  input,
+  select,
+  button {
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--muted);
+    border-radius: 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  select {
+    appearance: none;
+    padding-inline-end: 32px;
+  }
+
+  button:hover {
+    background: var(--surface);
+  }
+
+  &__table-scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    text-align: left;
+    overflow-wrap: normal;
+    font-size: 14px;
+    line-height: 1.6;
+
+    th,
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--surface);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface);
+    }
+  }
+
+  &__caption {
+    text-align: left;
+    padding-bottom: 12px;
+    color: var(--muted);
+  }
+
+  &__key,
+  &__value,
+  &__author {
+    display: block;
+    max-width: 240px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}

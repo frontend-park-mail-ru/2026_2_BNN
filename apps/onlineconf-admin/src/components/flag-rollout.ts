@@ -5,7 +5,7 @@ import {
   listRolloutPlans,
   setRolloutPlan,
 } from "../api/api";
-import template from "../templates/flag-rollout.hbs";
+import template from "../templates/components/flag-rollout.hbs";
 import type { RolloutPlan, RolloutState } from "../types/onlineconf";
 
 const STATUS: Record<RolloutState["status"], string> = {

@@ -1,4 +1,4 @@
-import { rangeRect } from "@/pages/notes/editor/caret";
+import { rangeRect } from "@/pages/notes/editor/text/caret";
 
 interface CursorPosition {
   blockId: string;

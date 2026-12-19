@@ -1,5 +1,5 @@
 import { ApiError, listAdmins, searchUsers, setAdminAccess } from "../api/api";
-import template from "../templates/admins.hbs";
+import template from "../templates/pages/admins.hbs";
 import type { AdminUser } from "../types/onlineconf";
 
 /** Управляет правами администраторов и отменяет запрос при уходе с экрана. */

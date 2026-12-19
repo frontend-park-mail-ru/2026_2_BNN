@@ -1,0 +1,116 @@
+.note-icon-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 8px 10px;
+}
+
+.note-appearance-menu .note-icon-gallery button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 7px 0;
+  background-color: #e6eff9;
+}
+
+.note-icon-gallery img,
+.note-custom-icon,
+.note-appearance__icon img {
+  object-fit: contain;
+}
+
+:root[data-theme="dark"] {
+  .note-icon-gallery img,
+  .note-preset-icon {
+    filter: brightness(0) invert(1);
+  }
+
+  .note-tree__leaf > svg.icon,
+  .note-tree__toggle > svg.icon {
+    color: #fff;
+  }
+}
+
+@keyframes note-appearance-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-appearance-menu__panel:not([hidden]) {
+    animation: none;
+  }
+}
+
+.note-custom-icon {
+  border-radius: 4px;
+}
+
+.note-appearance__icon img {
+  width: 75%;
+  height: 75%;
+}
+
+.note-appearance__icon_photo:not([hidden]) {
+  overflow: hidden;
+  background: transparent;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.header__create-group :is(.header__create-label, .header__import span) {
+  font: 600 14px var(--font-main);
+}
+:root[data-theme="dark"] .header__create-group :is(.header__create, .header__import) {
+  color: #f4faff;
+  background: #326480;
+  &:hover,
+  &:focus-visible {
+    background: #245675;
+  }
+}
+:root[data-theme="dark"] .header__create-group .header__import:not(:hover, :focus-visible) {
+  background: #41748d;
+}
+:root[data-theme="dark"] .header__create-group {
+  background: #41748d;
+}
+@media (max-width: 480px) {
+  .header__drawer .header__wordmark {
+    display: none;
+  }
+  .header__drawer {
+    padding: 3px;
+  }
+  .header .search {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .header .search:focus-within {
+    position: absolute;
+    inset-inline: 6px;
+    z-index: 3;
+    width: auto;
+    box-shadow: var(--raised-panel-shadow);
+  }
+  .header .search > .icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+}
+[data-export-markdown] .icon,
+[data-export-pdf] .icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+[data-export-pdf] .icon {
+  scale: 1.1;
+}
