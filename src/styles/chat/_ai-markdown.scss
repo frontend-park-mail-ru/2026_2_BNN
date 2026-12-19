@@ -8,14 +8,78 @@
   .decision {
     max-width: 100%;
   }
-  .decision details {
+  .decision .action-preview {
     white-space: normal;
+    margin: 12px 0;
+    border-radius: 17px;
+    background: var(--bg);
+    border: 1px solid var(--button-bg);
+    overflow: hidden;
+
     summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px 9px 16px;
+      font-weight: 600;
+      list-style: none;
       cursor: pointer;
+      outline-offset: -3px;
+      border-radius: inherit;
+      &::-webkit-details-marker {
+        display: none;
+      }
+      svg {
+        width: 28px;
+        height: 28px;
+        background: var(--button-bg);
+        border-radius: 50%;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+        fill: none;
+      }
+      &:hover svg {
+        background: var(--accent-soft);
+      }
     }
+
+    &[open] summary {
+      background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+      border-radius: 0;
+    }
+    &[open] summary svg {
+      transform: rotate(180deg);
+    }
+
     article {
-      max-height: 18rem;
+      max-height: min(18rem, 38dvh);
       overflow: auto;
+      overscroll-behavior: contain;
+      padding: 14px 16px;
+      border-top: 1px solid var(--button-bg);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      summary svg {
+        transition:
+          transform 230ms ease,
+          background-color 180ms ease;
+      }
+      &[open] article {
+        animation: preview-in 210ms ease-out;
+      }
+    }
+  }
+
+  @keyframes preview-in {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
     }
   }
   .ai-markdown {

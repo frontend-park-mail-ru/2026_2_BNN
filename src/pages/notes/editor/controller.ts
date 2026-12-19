@@ -760,7 +760,7 @@ export function createNoteEditor(options: EditorOptions) {
     async () => (await flushChanges()) && notesStore.getState().saveStatus !== "conflict"
   );
   const languageMenu = mountLanguageMenu(page, mainRegion, signal);
-  mountImagePreviews(mainRegion, signal);
+  mountImagePreviews(mainRegion, signal, canEdit, editorDocument.readBlock, timerSave);
   const unsubscribeRuntime = runtimeConfigStore.subscribe(() => {
     menu.syncAttachmentOptions();
     syncVoiceInput();

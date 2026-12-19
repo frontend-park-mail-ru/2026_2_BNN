@@ -414,8 +414,18 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
           const markdown = JSON.parse(call.arguments)?.markdown;
           if (typeof markdown !== "string" || !markdown.trim()) continue;
           const details = document.createElement("details");
+          details.className = "action-preview";
           details.open = markdown.length < 800;
-          details.append(element("summary", "Предпросмотр"), renderMarkdown(markdown));
+          const summary = element("summary", "Предпросмотр");
+          const ns = "http://www.w3.org/2000/svg";
+          const chevron = document.createElementNS(ns, "svg");
+          chevron.setAttribute("viewBox", "0 0 24 24");
+          chevron.setAttribute("aria-hidden", "true");
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("d", "M6 9.5 10.6 14a2 2 0 0 0 2.8 0L18 9.5");
+          chevron.append(path);
+          summary.append(chevron);
+          details.append(summary, renderMarkdown(markdown));
           card.append(details);
         } catch {
           /* describe already displays malformed arguments as plain text. */
