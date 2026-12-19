@@ -260,23 +260,60 @@ export function mountAiChat(
     dialog.close();
   }
 
+  const mobile = window.matchMedia("(max-width: 800px)");
+  function showChat(): void {
+    if (mobile.matches) dialog.showModal();
+    else dialog.show();
+    fitKeyboard();
+  }
+
+  mobile.addEventListener(
+    "change",
+    () => {
+      if (!dialog.open) return;
+      dialog.close();
+      showChat();
+    },
+    { signal }
+  );
+
   function fitKeyboard(): void {
-    if (!dialog.open || !window.visualViewport) return;
-    dialog.style.height = window.visualViewport.height + "px";
-    dialog.style.top = window.visualViewport.offsetTop + "px";
+    if (!dialog.open) return;
+    if (!mobile.matches) {
+      dialog.style.removeProperty("height");
+      dialog.style.removeProperty("top");
+      return;
+    }
+    const viewport = window.visualViewport;
+    const top = Math.max(
+      dialog.parentElement!.getBoundingClientRect().top,
+      viewport?.offsetTop ?? 0
+    );
+    const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight);
+    dialog.style.height = Math.max(0, bottom - top) + "px";
+    dialog.style.top = top + "px";
   }
   window.visualViewport?.addEventListener("resize", fitKeyboard, { signal });
   window.visualViewport?.addEventListener("scroll", fitKeyboard, { signal });
   page.querySelector("[data-ai-open]")!.addEventListener(
     "click",
     () => {
-      dialog.showModal();
-      fitKeyboard();
+      if (dialog.open) return;
+      showChat();
       load();
     },
     { signal }
   );
   signal.addEventListener("abort", close, { once: true });
+  dialog.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape" || mobile.matches) return;
+      event.stopPropagation();
+      close();
+    },
+    { signal }
+  );
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     close();

@@ -266,7 +266,7 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--dark-bg);
+  background: var(--icon-background, var(--dark-bg));
   font-size: 24px;
   line-height: 1;
 }
@@ -278,9 +278,34 @@
   margin-inline-start: 12px;
 }
 
-.note-tree__emoji {
+.note-tree__image {
   display: grid;
   place-items: center;
   font-size: 15px;
   line-height: 1;
+}
+
+.note-appearance__cover_preset {
+  background-color: white;
+}
+
+:root[data-theme="dark"] {
+  .note-appearance__cover_preset {
+    background-color: var(--bg);
+    filter: saturate(0.82);
+  }
+
+  .note-appearance__icon:not([hidden]):has(.note-preset-icon) {
+    background: color-mix(in srgb, var(--icon-background, var(--dark-bg)) 42%, var(--bg));
+  }
+
+  .note-cover-gallery img {
+    filter: invert(1) hue-rotate(180deg);
+    background: white;
+    opacity: 0.75;
+  }
+
+  .note-color-picker__options button::before {
+    background: color-mix(in srgb, var(--tag-color) 70%, var(--bg));
+  }
 }

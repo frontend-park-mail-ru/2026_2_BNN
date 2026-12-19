@@ -104,6 +104,7 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
   ): void {
     const preset = NOTE_COVER_PRESETS.find(({ id }) => id === presetId);
     const key = preset ? `${preset.id}:${color ?? ""}` : header;
+    image.classList.toggle("note-appearance__cover_preset", Boolean(preset));
     image.hidden = !key;
     if (pendingCover?.element === image && pendingCover.key === key) return;
     pendingCover = null;
@@ -121,7 +122,9 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
     void fetch(preset.src, { signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Не удалось загрузить обложку");
-        const svg = (await response.text()).replace("#73B0FF", color.slice(0, 7));
+        const svg = (await response.text())
+          .replace('fill="white"', 'fill="none"')
+          .replace("#73B0FF", color.slice(0, 7));
         if (pendingCover !== request || signal.aborted || !region.contains(image)) return;
         image.dataset.coverKey = key;
         image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -368,42 +371,45 @@ export function mountNoteAppearance(region: HTMLElement, signal: AbortSignal) {
       }
     }
 
-    const icon = note?.icon ?? "";
     const header = note?.headerUrl ?? "";
     const appearance = region.querySelector<HTMLElement>("[data-note-appearance]");
     const iconElement = appearance?.querySelector<HTMLElement>("[data-appearance-icon]");
     const cover = appearance?.querySelector<HTMLImageElement>("[data-appearance-cover]");
 
     const iconUrl = note?.iconUrl;
-    if (appearance) appearance.hidden = !icon && !iconUrl && !header && !note?.coverPresetId;
+    if (appearance) appearance.hidden = !iconUrl && !header && !note?.coverPresetId;
     if (iconElement) {
       const existing = iconElement.querySelector("img");
       const changed =
         iconElement.hidden ||
         (iconUrl
           ? existing?.getAttribute("src") !== iconUrl
-          : !!existing || iconElement.textContent !== icon);
+          : !!existing || !!iconElement.textContent);
       if (iconUrl) {
         const image = existing ?? document.createElement("img");
         if (image.getAttribute("src") !== iconUrl) image.src = iconUrl;
         image.alt = "";
         image.classList.toggle("note-preset-icon", Boolean(note?.iconPresetId));
         if (!existing) iconElement.replaceChildren(image);
-      } else if (existing || iconElement.textContent !== icon) {
-        iconElement.textContent = icon;
+      } else if (existing || iconElement.textContent) {
+        iconElement.textContent = "";
       }
-      iconElement.style.backgroundColor = note?.iconBackground ?? "";
+      if (note?.iconBackground && note.iconPresetId) {
+        iconElement.style.setProperty("--icon-background", note.iconBackground);
+      } else {
+        iconElement.style.removeProperty("--icon-background");
+      }
       iconElement.classList.toggle(
         "note-appearance__icon_photo",
         Boolean(iconUrl && !note?.iconPresetId)
       );
-      iconElement.hidden = !icon && !iconUrl;
+      iconElement.hidden = !iconUrl;
       if (changed && !iconElement.hidden) reveal(iconElement, 12, 440);
     }
     if (cover) syncCoverImage(cover, note?.coverPresetId, note?.coverColor, header);
 
     const removeIcon = menu?.panel.querySelector<HTMLButtonElement>("[data-icon-remove]");
-    if (removeIcon) removeIcon.hidden = !icon && !iconUrl;
+    if (removeIcon) removeIcon.hidden = !iconUrl;
     const removeCover = menu?.panel.querySelector<HTMLButtonElement>("[data-cover-remove]");
     if (removeCover) removeCover.hidden = !header && !note?.coverPresetId;
     syncControls();

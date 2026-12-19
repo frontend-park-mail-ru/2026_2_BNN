@@ -275,7 +275,7 @@ export function buildNotesView(
     isFilterLoading: missingFilterTags && state.detailsStatus !== "error",
     isFilterIncomplete: missingFilterTags && state.detailsStatus === "error",
     hasNote: hasNote,
-    noteIcon: currentNote?.icon ?? "",
+    noteIconUrl: currentNote?.iconUrl ?? "",
     noteHeader: currentNote?.headerUrl ?? "",
     coverPresets: NOTE_COVER_PRESETS,
     iconPresets: NOTE_ICON_PRESETS,

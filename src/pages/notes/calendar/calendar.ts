@@ -9,7 +9,6 @@ import { mountInbox } from "./inbox";
 interface Entry {
   note_id: string;
   note_title: string;
-  note_icon: string;
   scheduled_at: string;
   remind_before_minutes: number[] | number | null;
   scheduled_reminders?: { offset_minutes: number; remind_at: string; reminded_at: string | null }[];
@@ -448,11 +447,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
             drag = undefined;
           };
           for (const item of list) {
-            const label = [
-              time(new Date(item.scheduled_at)),
-              getNote(item.note_id)?.iconUrl ? "" : item.note_icon || getNote(item.note_id)?.icon,
-              item.note_title || "Без названия",
-            ]
+            const label = [time(new Date(item.scheduled_at)), item.note_title || "Без названия"]
               .filter(Boolean)
               .join(" ");
             const visit = () => {

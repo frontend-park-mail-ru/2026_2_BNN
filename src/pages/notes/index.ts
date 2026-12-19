@@ -163,6 +163,7 @@ export class NotesPage {
     }
 
     const compactEditor = window.matchMedia("(max-width: 800px)");
+    let actionLayout: { panel: Element; compact: boolean } | undefined;
 
     /**
      * На узком экране переносит кнопки заметки в меню, на широком возвращает их в шапку.
@@ -172,6 +173,9 @@ export class NotesPage {
       const menu = actions?.querySelector("[data-note-menu]");
       const panel = menu?.querySelector("[data-note-menu-panel]");
       if (!actions || !menu || !panel) return;
+      // Обновление содержимого заметки не должно сбрасывать открытое меню.
+      if (actionLayout?.panel === panel && actionLayout.compact === compactEditor.matches) return;
+      actionLayout = { panel, compact: compactEditor.matches };
       const source = compactEditor.matches ? actions : panel;
       const destination = compactEditor.matches ? panel : actions;
       const before = compactEditor.matches ? null : menu;
@@ -1054,6 +1058,27 @@ export class NotesPage {
       if (toast.parentElement !== container) container.append(toast);
     });
     const unsubscribeUi = uiStore.subscribe(renderUi);
+    const hoverActions = window.matchMedia("(hover: hover) and (pointer: fine)");
+    mainRegion.addEventListener(
+      "pointerover",
+      (event) => {
+        if (compactEditor.matches || !hoverActions.matches || event.pointerType !== "mouse") return;
+        if (!(event.target instanceof Element)) return;
+        const toggle = event.target.closest("[data-note-menu-toggle]");
+        toggle?.closest(".notebook__actions")?.classList.add("actions-preview");
+      },
+      { signal: events.signal }
+    );
+    mainRegion.addEventListener(
+      "pointerout",
+      (event) => {
+        if (!(event.target instanceof Element)) return;
+        const actions = event.target.closest(".notebook__actions");
+        if (event.relatedTarget instanceof Node && actions?.contains(event.relatedTarget)) return;
+        actions?.classList.remove("actions-preview");
+      },
+      { signal: events.signal }
+    );
     page.addEventListener("click", onPageClick, { signal: events.signal });
     markdownInput.addEventListener("change", () => void importMarkdown(), {
       signal: events.signal,
@@ -1158,7 +1183,9 @@ export class NotesPage {
         return;
       }
       panel.hidden = !open || !compactEditor.matches;
-      button.closest(".notebook__actions")?.classList.toggle("actions-open", open);
+      const actions = button.closest(".notebook__actions");
+      actions?.classList.toggle("actions-open", open);
+      if (!open) actions?.classList.remove("actions-preview");
       if (!open) panel.querySelector("details[open]")?.removeAttribute("open");
       button.classList.toggle("icon-button_active", open);
       button.setAttribute("aria-expanded", String(open));
@@ -1714,7 +1741,11 @@ export class NotesPage {
      * останавливает голосовой ввод.
      */
     function onPageKeyDown(event: KeyboardEvent): void {
-      if (event.key !== "Escape" || event.defaultPrevented || page.querySelector("dialog[open]")) {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        page.querySelector("dialog[open]:not(.ai-chat)")
+      ) {
         return;
       }
       if (sidebarPopover.isOpen()) {

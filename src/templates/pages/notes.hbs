@@ -1,11 +1,11 @@
 <div class="notes">
     {{> header}}
-    {{> ai-chat}}
     <div class="notes__layout">
         {{> sidebar}}
         <main class="notes__main" data-notes-main>
             {{> notes-main}}
         </main>
+        {{> ai-chat}}
     </div>
     <div id="note-languages" class="language-menu" role="listbox" aria-label="Языки кода" hidden></div>
     <dialog class="note-action-dialog" data-structure-confirm aria-labelledby="structure-question">

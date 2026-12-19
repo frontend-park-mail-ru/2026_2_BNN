@@ -14,7 +14,7 @@
     transition:
       opacity 0.22s,
       translate 0.36s;
-    flex: 0 0 325px;
+    flex: 0 0 calc(var(--side-panel-width) - 75px);
   }
   .sidebar.sidebar_folded {
     width: 75px;
@@ -47,7 +47,8 @@
         box-shadow 220ms ease,
         visibility 0.3s;
     }
-    &.actions-open {
+    &.actions-open,
+    &.actions-preview {
       width: min(394px, 100%);
       background: var(--bg);
       border-radius: 24px;
@@ -70,19 +71,27 @@
   .notebook__toolbar .notebook__nav {
     flex-basis: 0;
   }
-  @media (max-width: 950px) {
-    .notebook__actions.actions-open {
+  @container (max-width: 460px) {
+    .notebook__actions:is(.actions-open, .actions-preview) {
       gap: 1px;
       > .icon-button,
       .note-menu > button,
       .note-appearance-menu > button {
-        width: 36px;
+        width: clamp(24px, calc((100cqw - 40px) / 8), 36px);
+        .icon {
+          width: 20px;
+          height: 20px;
+        }
       }
     }
   }
   @media (hover: hover) {
     .header__create-group {
+      display: grid;
+      grid-template-columns: 45px minmax(0, 1fr);
       width: 244px;
+      flex: 0 0 244px;
+      transition: grid-template-columns 0.36s ease;
       .header__import,
       .header__create {
         display: flex;
@@ -90,21 +99,19 @@
         justify-content: center;
         overflow: hidden;
         padding: 0;
-        transition:
-          flex-basis 0.36s ease,
-          background 0.25s;
+        transition: background 0.25s;
         border-radius: 999px;
         white-space: nowrap;
         min-width: 0;
       }
       .header__import {
-        flex: 0 0 45px;
+        width: 100%;
         .icon {
           flex-shrink: 0;
         }
       }
       .header__create {
-        flex: 0 0 199px;
+        width: 100%;
         position: relative;
       }
       .header__create-label {
@@ -126,8 +133,9 @@
         font: 14px var(--font-main);
       }
       &:has(.header__import:is(:hover, :focus-visible)) {
+        grid-template-columns: 199px minmax(0, 1fr);
+
         .header__import {
-          flex: 0 0 199px;
           background: var(--accent);
           span {
             max-width: 160px;
@@ -136,8 +144,8 @@
           }
         }
         .header__create {
-          flex: 0 0 45px;
-          background: var(--accent-soft);
+          background: color-mix(in srgb, var(--accent) 55%, var(--bg));
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
         }
         .header__create-label {
           max-width: 0;
@@ -161,6 +169,7 @@
       .sidebar__library,
       .notebook__actions,
       .notebook__actions > *,
+      .header__create-group,
       .header__create-group > *,
       .header__create-label,
       .header__import span

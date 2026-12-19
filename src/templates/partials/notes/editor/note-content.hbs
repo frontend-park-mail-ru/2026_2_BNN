@@ -1,9 +1,8 @@
 {{#if hasNote}}
-<div class="note-appearance" data-note-appearance {{#unless noteHeader}}{{#unless noteIcon}}hidden{{/unless}}{{/unless}}>
+<div class="note-appearance" data-note-appearance {{#unless noteHeader}}{{#unless noteIconUrl}}hidden{{/unless}}{{/unless}}>
     <img class="note-appearance__cover" data-appearance-cover alt=""
         {{#if noteHeader}}src="{{noteHeader}}"{{else}}hidden{{/if}}>
-    <span class="note-appearance__icon" data-appearance-icon aria-hidden="true"
-        {{#unless noteIcon}}hidden{{/unless}}>{{noteIcon}}
+    <span class="note-appearance__icon" data-appearance-icon aria-hidden="true" hidden>
     </span>
 </div>
 <h1 class="notebook__title" contenteditable="plaintext-only" data-note-title data-placeholder="Без названия">{{title}}</h1>

@@ -4,7 +4,7 @@ import { loadNote } from "@/flux/notes/note-actions";
 import { api } from "@/api";
 import { authStore } from "@/flux/auth/auth-store";
 import { navigate } from "@/router";
-import { pushSettings, clearPush } from "@/services/notifications/calendar-push";
+import { pushSettings, clearPush, disablePush } from "@/services/notifications/calendar-push";
 import { isUuid } from "@/utils/uuid";
 import { element, action } from "./calendar-ui";
 
@@ -217,43 +217,77 @@ export function mountInbox(
   }
   let checking = false,
     checkedAt = 0;
+  let config: Awaited<ReturnType<typeof pushSettings>>;
+  const toggle = action("Push-уведомления", togglePush, "feed-push");
+  toggle.role = "switch";
+
+  function showPush(enabled: boolean) {
+    toggle.ariaChecked = String(enabled);
+    toggle.dataset.tooltip = enabled ? "Отключить push" : "Включить push";
+  }
+
+  async function togglePush() {
+    if (!config || checking || !sync.active()) return;
+    const previous = config;
+    checking = true;
+    toggle.disabled = true;
+    toggle.ariaBusy = "true";
+    showPush(!previous.enabled);
+    toggle.setAttribute(
+      "aria-label",
+      previous.enabled ? "Отключаем уведомления" : "Включаем уведомления"
+    );
+    try {
+      await previous.toggle();
+      if (authStore.getState().user?.id !== user) {
+        await clearPush();
+        return;
+      }
+      if (signal.aborted) return;
+      status.textContent = fullStatus;
+      checkedAt = Date.now();
+      if (previous.enabled) {
+        // После отписки старый объект PushSubscription уже нельзя использовать.
+        config = undefined;
+        checkedAt = 0;
+      } else {
+        config = { enabled: true, toggle: disablePush };
+      }
+    } catch (e) {
+      sync.checkSession(e);
+      showPush(previous.enabled);
+      status.textContent = "Проверьте разрешение на уведомления и соединение.";
+      checkedAt = 0;
+    } finally {
+      checking = false;
+      toggle.removeAttribute("aria-label");
+      toggle.ariaBusy = "false";
+      toggle.disabled = false;
+    }
+    if (!config) await settings();
+  }
+
   async function settings() {
     if (checking || !user || !sync.active() || !navigator.onLine || Date.now() - checkedAt < MINUTE)
       return;
     checking = true;
-    push.replaceChildren();
-
+    toggle.disabled = true;
     try {
       const cfg = await pushSettings(user);
+      if (!sync.active() || signal.aborted) return;
       checkedAt = Date.now();
+      config = cfg;
       if (!cfg) {
-        push.append(element("small", "Push недоступны. Уведомления сохраняются здесь."));
+        push.replaceChildren(element("small", "Push недоступны. Уведомления сохраняются здесь."));
         return;
       }
-      const toggle = action("Push-уведомления", async () => {
-        toggle.disabled = true;
-        try {
-          await cfg.toggle();
-          if (authStore.getState().user?.id !== user) await clearPush();
-          else {
-            checkedAt = 0;
-            await settings();
-          }
-        } catch (e) {
-          sync.checkSession(e);
-          toggle.disabled = false;
-          status.textContent = "Проверьте разрешение на уведомления и соединение.";
-        }
-      });
-      toggle.className = "feed-push";
-      toggle.role = "switch";
-      toggle.ariaChecked = String(cfg.enabled);
-      toggle.dataset.tooltip = cfg.enabled ? "Отключить push" : "Включить push";
-      push.append(toggle);
+      showPush(cfg.enabled);
+      if (toggle.parentElement !== push) push.replaceChildren(toggle);
     } catch (e) {
       sync.checkSession(e);
-      push.append(element("small", "Не удалось проверить настройки push."));
+      if (!config) push.replaceChildren(element("small", "Не удалось проверить настройки push."));
     } finally {
+      toggle.disabled = false;
       checking = false;
     }
   }
