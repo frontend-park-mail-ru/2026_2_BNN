@@ -1,5 +1,5 @@
-import { dismissedNotifications } from "@/services/notifications/dismissed";
 import { MINUTE, type CalendarSync } from "./calendar-sync";
+import type { NotificationDeletion } from "./notification-delete";
 import { loadNote } from "@/flux/notes/note-actions";
 import { api } from "@/api";
 import { authStore } from "@/flux/auth/auth-store";
@@ -30,10 +30,10 @@ export function mountInbox(
   open: () => void,
   visible: () => boolean,
   close: () => void,
-  sync: CalendarSync
+  sync: CalendarSync,
+  deletion: NotificationDeletion
 ) {
   const user = authStore.getState().user?.id;
-  const dismissed = dismissedNotifications(user);
   const bell = page.querySelector<HTMLElement>("[data-bell]")!;
   const list = element("div", "", "feed-list"),
     status = element("small"),
@@ -42,7 +42,9 @@ export function mountInbox(
   let cursor: string | null = null;
   let loading = false,
     queued = false,
-    fullAt = 0;
+    fullAt = 0,
+    revision = 0,
+    replaceFeed = false;
   let fullStatus = "",
     lastCount = 0;
   const task = sync.task(() => void refresh());
@@ -98,6 +100,7 @@ export function mountInbox(
       button.disabled = !!item.read_at;
     }
     async function read() {
+      if (deletion.pending(item.id)) return;
       button.disabled = true;
       try {
         if (!item.read_at) {
@@ -105,40 +108,42 @@ export function mountInbox(
             method: "POST",
           });
           item.read_at = new Date().toISOString();
-          if (known.get(item.id) === button) {
+          if (known.get(item.id) === row && !deletion.pending(item.id)) {
             const updated = notice(item);
-            button.replaceWith(updated);
+            row.replaceWith(updated);
             known.set(item.id, updated);
           }
           fullAt = 0;
           task.request();
         }
-        if (visible() && !signal.aborted && item.note_available && isUuid(item.note_id)) {
+        if (
+          visible() &&
+          !signal.aborted &&
+          known.has(item.id) &&
+          !deletion.pending(item.id) &&
+          item.note_available &&
+          isUuid(item.note_id)
+        ) {
           await openNote(item.note_id, true);
         }
       } catch (error) {
         sync.checkSession(error);
-        status.textContent = "Не удалось отметить уведомление прочитанным.";
+        if (row.isConnected && !deletion.pending(item.id))
+          status.textContent = "Не удалось отметить уведомление прочитанным.";
       } finally {
         button.disabled = false;
       }
     }
-    if (!item.read_at) return button;
     const row = element("div", "", "feed-row");
-    const dismiss = action(
+    const remove = action(
       "×",
-      () => {
-        dismissed.hide(item.id);
-        known.delete(item.id);
-        row.remove();
-        updateEmptyState();
-      },
-      "feed-dismiss"
+      () => void deletion.remove(item.id, remove, status),
+      "notification-delete"
     );
-    dismiss.ariaLabel =
-      "Скрыть уведомление о заметке «" + (item.note_title || "Без названия") + "»";
-    dismiss.dataset.tooltip = "Скрыть в этом браузере";
-    row.append(button, dismiss);
+    remove.ariaLabel =
+      "Удалить уведомление о заметке «" + (item.note_title || "Без названия") + "»";
+    remove.dataset.tooltip = "Удалить уведомление";
+    row.append(button, remove);
     return row;
   }
   function updateEmptyState() {
@@ -147,6 +152,17 @@ export function mountInbox(
     }
   }
   const more = action("Показать ещё", () => void refresh(true));
+  function notificationChanged(id: string, missing: boolean) {
+    revision++;
+    fullAt = 0;
+    replaceFeed ||= missing;
+    if (!missing) {
+      known.get(id)?.remove();
+      known.delete(id);
+      updateEmptyState();
+    }
+    task.request();
+  }
   async function refresh(append = false) {
     if (!sync.active() || document.hidden || !navigator.onLine) return;
     if (loading) {
@@ -155,7 +171,9 @@ export function mountInbox(
     }
     task.pause();
     loading = true;
-    const full = visible();
+    const requestRevision = revision;
+    append &&= !replaceFeed;
+    const full = visible() || replaceFeed;
     more.disabled = true;
     const query = new URLSearchParams({ limit: full ? "20" : "1" });
     if (append && cursor) query.set("cursor", cursor);
@@ -165,7 +183,7 @@ export function mountInbox(
         cache: "no-store",
         signal,
       });
-      if (!sync.active()) return;
+      if (!sync.active() || requestRevision !== revision) return;
       if (!data) throw Error();
       task.success(MINUTE);
       if (!full && data.unread_count !== lastCount) fullAt = 0;
@@ -174,24 +192,28 @@ export function mountInbox(
       bell.ariaLabel = data.unread_count
         ? "Уведомления · Непрочитанных " + data.unread_count
         : "Уведомления";
-      if (!full || !visible()) return;
-      if (!push.childElementCount) void settings();
+      if (!full || (!visible() && !replaceFeed)) return;
+      if (visible() && !push.childElementCount) void settings();
       if (!append) fullAt = Date.now();
       status.textContent = fullStatus = data.unread_count
         ? "Непрочитанных · " + data.unread_count
         : "";
-      if (append || !known.size || !data.items.some((x) => known.has(x.id))) {
+      if (append || replaceFeed || !known.size || !data.items.some((x) => known.has(x.id))) {
         if (!append) {
-          known.clear();
+          replaceFeed = false;
+          for (const id of known.keys()) {
+            if (!deletion.pending(id) || !data.items.some((item) => item.id === id))
+              known.delete(id);
+          }
           list.replaceChildren();
         }
         cursor = data.next_cursor;
       }
       const fragment = document.createDocumentFragment();
       for (const item of data.items) {
-        if (item.read_at && dismissed.has(item.id)) continue;
-        const el = notice(item);
-        known.get(item.id)?.remove();
+        const previous = known.get(item.id);
+        const el = previous && deletion.pending(item.id) ? previous : notice(item);
+        previous?.remove();
         known.set(item.id, el);
         fragment.append(el);
       }
@@ -200,6 +222,7 @@ export function mountInbox(
       more.hidden = !cursor;
       updateEmptyState();
     } catch (e) {
+      if (requestRevision !== revision) return;
       queued = false;
       task.failure(e);
       if (full && visible())
@@ -304,7 +327,7 @@ export function mountInbox(
     { signal }
   );
   task.request();
-  return () => {
+  function show() {
     visit++;
     open();
     more.hidden = !cursor;
@@ -323,5 +346,6 @@ export function mountInbox(
       task.request();
     } else status.textContent = fullStatus;
     void settings();
-  };
+  }
+  return { show, notificationChanged };
 }

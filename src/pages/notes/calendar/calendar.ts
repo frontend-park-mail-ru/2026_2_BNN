@@ -7,6 +7,7 @@ import { api, ApiError } from "@/api";
 import { navigate } from "@/router";
 import { isUuid } from "@/utils/uuid";
 import { mountInbox } from "./inbox";
+import { notificationDeletion } from "./notification-delete";
 
 interface Entry {
   note_id: string;
@@ -14,6 +15,15 @@ interface Entry {
   scheduled_at: string;
   remind_before_minutes: number[] | number | null;
   scheduled_reminders?: { offset_minutes: number; remind_at: string; reminded_at: string | null }[];
+}
+interface Reminder {
+  id: string;
+  created_at: string;
+  read_at: string | null;
+}
+interface Schedule {
+  event: Entry | null;
+  reminders: Reminder[];
 }
 function offsets(item: Entry) {
   const value = item.remind_before_minutes;
@@ -59,7 +69,16 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     busy = false;
   let entry: Entry | null = null;
   const syncState = calendarSync(signal);
-  const pending = new Map<string, Promise<Entry | null>>();
+  const pending = new Map<string, Promise<Schedule>>();
+  let historyVersion = 0;
+  let updateHistory: ((id: string, missing: boolean) => void) | undefined;
+  const deletion = notificationDeletion(signal, syncState, (id, missing) => {
+    historyVersion++;
+    // A schedule request started before the deletion may still contain this reminder.
+    pending.clear();
+    inbox.notificationChanged(id, missing);
+    updateHistory?.(id, missing);
+  });
   const scheduleTask = syncState.task(() => {
     if (!current) return;
     if (busy) {
@@ -83,6 +102,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
   signal.addEventListener("abort", () => popup.remove());
   popup.addEventListener("close", paint);
   function open(name: string, mode: string) {
+    updateHistory = undefined;
     title.textContent = name;
     popup.dataset.mode = mode;
     if (!(popup.open && mode === "month" && body.querySelector(".plan-grid")))
@@ -134,18 +154,20 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     let request = pending.get(id);
     if (!request) {
       request = api
-        .request<{ event: Entry | null }>(path(id), { signal, cache: "no-store" })
+        .request<Schedule>(path(id), { signal, cache: "no-store" })
         .then((data) => {
           if (!data) throw Error();
-          return data.event;
+          return data;
         })
-        .finally(() => pending.delete(id));
+        .finally(() => {
+          if (pending.get(id) === request) pending.delete(id);
+        });
       pending.set(id, request);
     }
     try {
       const value = await request;
       if (n === revision && current === id && syncState.active()) {
-        entry = value;
+        entry = value.event;
         paint();
         scheduleTask.success(5 * MINUTE);
       }
@@ -162,6 +184,68 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       throw error;
     }
   }
+  async function loadHistory(id: string) {
+    let version: number;
+    let data: Schedule;
+    do {
+      version = historyVersion;
+      data = await load(id);
+    } while (version !== historyVersion && syncState.active());
+    return data;
+  }
+  function reminderHistory(id: string, reminders: Reminder[], view: number) {
+    const history = element("section", "", "reminder-history");
+    const list = element("ul");
+    const status = element("small");
+    status.role = "status";
+    history.append(element("strong", "История напоминаний"), list, status);
+    const rows = new Map<string, HTMLLIElement>();
+    const visible = () =>
+      view === generation && popup.open && history.isConnected && syncState.active();
+    function render(items: Reminder[]) {
+      for (const [id, row] of rows) {
+        if (!items.some((item) => item.id === id)) {
+          rows.delete(id);
+          row.remove();
+        }
+      }
+      for (const item of items) {
+        if (rows.has(item.id)) continue;
+        const label = new Date(item.created_at)
+          .toLocaleString("ru", { dateStyle: "medium", timeStyle: "short" })
+          .replace(", ", " · ");
+        const row = element("li");
+        const remove = action("×", () => void deletion.remove(item.id, remove, status));
+        remove.ariaLabel = "Удалить уведомление от " + label;
+        remove.dataset.tooltip = "Удалить уведомление";
+        row.append(element("span", label), remove);
+        rows.set(item.id, row);
+        list.append(row);
+      }
+      history.hidden = !rows.size && !status.textContent;
+    }
+    updateHistory = (notificationId, missing) => {
+      if (!visible() || !rows.has(notificationId)) return;
+      if (!missing) {
+        rows.get(notificationId)?.remove();
+        rows.delete(notificationId);
+        history.hidden = !rows.size && !status.textContent;
+        return;
+      }
+      void loadHistory(id)
+        .then((data) => {
+          if (visible()) render(data.reminders ?? []);
+        })
+        .catch(() => {
+          if (view === generation && popup.open)
+            status.textContent = syncState.active()
+              ? "Не удалось обновить историю напоминаний."
+              : "Сессия истекла. Войдите снова.";
+        });
+    };
+    render(reminders);
+    return history;
+  }
   function sync(id?: string) {
     const next = isUuid(id) ? id : "";
     if (next !== current) {
@@ -177,8 +261,9 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     let noteId = id;
     body.textContent = "Загружаем…";
     try {
-      const saved = id ? await load(id) : null;
+      const data = id ? await loadHistory(id) : null;
       if (n !== generation || !popup.open) return;
+      const saved = data?.event ?? null;
       const initial = saved
         ? new Date(saved.scheduled_at)
         : new Date(Math.ceil((Date.now() + 3600000) / 60000) * 60000);
@@ -344,7 +429,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
         option,
         extra,
         add,
-        buttons
+        buttons,
+        ...(id ? [reminderHistory(id, data?.reminders ?? [], n)] : [])
       );
     } catch (e) {
       if (n === generation) {
@@ -528,7 +614,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     () => open("Уведомления", "feed"),
     () => popup.open && popup.dataset.mode === "feed",
     () => popup.close(),
-    syncState
+    syncState,
+    deletion
   );
   page.addEventListener(
     "click",
@@ -536,7 +623,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       if (!(e.target instanceof Element)) return;
       if (e.target.closest("[data-calendar]")) void month();
       if (e.target.closest("[data-plan]") && current) void schedule(current);
-      if (e.target.closest("[data-bell]")) inbox();
+      if (e.target.closest("[data-bell]")) inbox.show();
     },
     { signal }
   );

@@ -322,7 +322,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.pathname === MANIFEST_URL) {
-    event.respondWith(networkOrPrecached(new Request(request, { cache: "no-cache" }), MANIFEST_URL));
+    event.respondWith(
+      networkOrPrecached(new Request(request, { cache: "no-cache" }), MANIFEST_URL)
+    );
     return;
   }
 
