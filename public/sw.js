@@ -7,8 +7,8 @@ const TEMPLATES_URL = "/templates.compiled.js";
 const SHELL_FILES = [
   "/manifest.webmanifest",
   "/assets/icons/pwa/bnn-apple-touch-icon-180.png",
-  "/assets/icons/pwa/bnn-pwa-192.png",
-  "/assets/icons/pwa/bnn-pwa-512.png",
+  "/assets/icons/pwa/bnn-letter-192.png",
+  "/assets/icons/pwa/bnn-letter-512.png",
   "/assets/icons/pwa/bnn-pwa-maskable.svg",
   "/assets/icons/ui/sprite.svg?v=4",
   "/assets/icons/bnn-favicon.svg",
@@ -352,7 +352,7 @@ self.addEventListener("push", (event) => {
         return;
       await self.registration.showNotification("Напоминание о заметке", {
         tag: data.notification_id,
-        icon: "/assets/icons/pwa/bnn-pwa-192.png",
+        icon: "/assets/icons/pwa/bnn-letter-192.png",
         data,
       });
       for (const client of await self.clients.matchAll({ type: "window" }))

@@ -1,3 +1,4 @@
+import { isUuid } from "@/utils/uuid";
 import { mountBlockReveal } from "./editor/blocks/reveal";
 import { mountCalendar } from "./calendar/calendar";
 import { api, ApiError } from "@/api";
@@ -127,21 +128,70 @@ export class NotesPage {
     );
     mountMobileSidebar(page, events.signal);
     const calendar = mountCalendar(page, events.signal);
+    const changedNotes = new Set<string>();
+    let calendarChanged = false;
+    let refreshing = false;
+    let queuedWrite = false;
+    let refreshTimer: number | undefined;
+    events.signal.addEventListener("abort", () => window.clearTimeout(refreshTimer), {
+      once: true,
+    });
+
+    async function refreshAfterWrite() {
+      if (refreshing || !isActive()) return;
+      refreshing = true;
+      queuedWrite = false;
+      const ids = [...changedNotes];
+      const refreshCalendar = calendarChanged;
+      changedNotes.clear();
+      calendarChanged = false;
+      const id = editor.noteId;
+      try {
+        const results = await Promise.allSettled([
+          noteActions.loadNotes({ background: true }),
+          noteActions.loadFavorites(true),
+          tagActions.loadTags(true),
+          refreshCalendar && calendar.refresh(),
+          ...ids
+            .filter((target) => target !== id && getNote(target)?.isLoaded)
+            .map((target) =>
+              noteActions.refreshNote(target, () => isActive() && editor.noteId !== target)
+            ),
+          id &&
+            id !== "new" &&
+            api.getFreshNote(id, events.signal).then((snapshot) => {
+              if (!isActive() || editor.noteId !== id) return;
+              if (!tagPicker.isBusy() && !editor.isSaving()) noteActions.syncNoteMetadata(snapshot);
+              queueSnapshot(snapshot);
+            }),
+        ]);
+        if (isActive() && results.some((result) => result.status === "rejected"))
+          showToast("Не все изменения ИИ удалось загрузить. Обновите страницу.", true);
+      } finally {
+        refreshing = false;
+        if (queuedWrite) void refreshAfterWrite();
+      }
+    }
+
     mountAiChat(
       page,
       events.signal,
       goToLogin,
       () => editor.noteId || undefined,
-      () => {
-        const id = editor.noteId;
-        if (id && id !== "new") {
-          void api
-            .getNote(id, events.signal, "no-store")
-            .then(queueSnapshot)
-            .catch(() => {
-              if (isActive()) showToast("Не удалось обновить заметку после изменений ИИ", true);
-            });
+      (call) => {
+        let target = "";
+        try {
+          const args = JSON.parse(call.arguments);
+          const id = args.note_id ?? args.parent_note_id;
+          if (isUuid(id)) target = id;
+        } catch {
+          // Даже без идентификатора обновляем общие списки.
         }
+        queuedWrite = true;
+        if (target) changedNotes.add(target);
+        calendarChanged ||= call.name === "schedule_note" || call.name === "unschedule_note";
+        window.clearTimeout(refreshTimer);
+        if (!refreshing) refreshTimer = window.setTimeout(refreshAfterWrite, 120);
       }
     );
     const sidebarActions = page.querySelector<HTMLElement>("[data-sidebar-note-popover]")!;

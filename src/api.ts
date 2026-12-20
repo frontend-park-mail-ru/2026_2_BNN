@@ -439,8 +439,10 @@ class Api {
    * @param offset Смещение.
    * @returns Список заметок в формате ответа сервера.
    */
-  async getNotes(limit = 10, offset = 0): Promise<Note[]> {
-    const notes = await this.request<Note[]>(`/api/notes/all?limit=${limit}&offset=${offset}`);
+  async getNotes(limit = 10, offset = 0, cache?: RequestCache): Promise<Note[]> {
+    const notes = await this.request<Note[]>(`/api/notes/all?limit=${limit}&offset=${offset}`, {
+      cache,
+    });
     return notes ?? [];
   }
 
@@ -562,8 +564,8 @@ class Api {
    *
    * @returns Список избранных заметок.
    */
-  async getFavorites(): Promise<Note[]> {
-    return (await this.request<Note[]>("/api/notes/favorites")) ?? [];
+  async getFavorites(cache?: RequestCache): Promise<Note[]> {
+    return (await this.request<Note[]>("/api/notes/favorites", { cache })) ?? [];
   }
 
   /**
@@ -828,8 +830,8 @@ class Api {
    *
    * @returns Список тегов.
    */
-  async getTags(): Promise<Tag[]> {
-    const tags = await this.request<Tag[]>("/api/tags");
+  async getTags(cache?: RequestCache): Promise<Tag[]> {
+    const tags = await this.request<Tag[]>("/api/tags", { cache });
     return tags ?? [];
   }
 

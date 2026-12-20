@@ -1,3 +1,4 @@
+import type { Call } from "./ai-stream";
 import { togglePasswordVisibility } from "@/components/forms/password-toggle";
 import { api, ApiError } from "@/api";
 import { mountThreads } from "./ai-threads";
@@ -21,7 +22,7 @@ export function mountAiChat(
   signal: AbortSignal,
   login: () => Promise<void>,
   noteId: () => string | undefined,
-  refreshNote: () => void
+  onWrite: (call: Call) => void
 ): void {
   const dialog = page.querySelector<HTMLDialogElement>(".ai-chat")!;
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -50,7 +51,7 @@ export function mountAiChat(
   const threads = mountThreads(dialog, {
     login,
     noteId,
-    refreshNote,
+    onWrite,
     settings: renderList,
     services: () =>
       providers.map((p) => ({

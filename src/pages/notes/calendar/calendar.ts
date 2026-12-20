@@ -353,6 +353,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       }
     }
   }
+  let selectedDay = new Date();
   async function month(selected = new Date()) {
     const n = open("Календарь", "month");
     const previous = body.querySelector<HTMLElement>(".plan-grid");
@@ -429,6 +430,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
       }
       const createOn = (date: Date) => void schedule(null, () => void month(date), date);
       function draw(day: Date) {
+        selectedDay = day;
         grid.replaceChildren(
           ...["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((t) => element("small", t))
         );
@@ -538,5 +540,12 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     },
     { signal }
   );
-  return { sync };
+  async function refresh() {
+    if (popup.open && popup.dataset.mode === "month" && !busy) void month(selectedDay);
+    const id = current;
+    if (!id) return;
+    await pending.get(id)?.catch(() => undefined);
+    if (!signal.aborted && id === current && !busy) await load(id);
+  }
+  return { sync, refresh };
 }

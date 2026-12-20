@@ -21,7 +21,7 @@ interface Options {
   services: () => Service[];
   settings: () => void;
   noteId: () => string | undefined;
-  refreshNote: () => void;
+  onWrite: (call: Call) => void;
   login: () => Promise<void>;
 }
 const base = "/api/ai/chats";
@@ -375,9 +375,16 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
       const entry = calls.get(m.tool_call_id ?? "");
       if (entry) {
         const rejected = m.content.startsWith("Пользователь отклонил");
-        entry.node.textContent += rejected ? " · отклонено" : " · готово";
+        const failed =
+          m.content.startsWith("Ошибка:") || m.content.startsWith("Такого инструмента нет");
+        entry.node.textContent += rejected
+          ? " · отклонено"
+          : failed
+            ? " · " + m.content
+            : " · готово";
+        if (failed) entry.node.classList.add("ai-error");
         calls.delete(entry.call.id);
-        if (live && !rejected && needsApproval(entry.call)) options.refreshNote();
+        if (live && !failed && !rejected && needsApproval(entry.call)) options.onWrite(entry.call);
       }
       return;
     }
@@ -408,7 +415,13 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
       const card = element("div", "", "decision");
       card.append(element("h3", "Разрешить действия?"));
       for (const call of pending) {
-        card.append(element("div", describe(call), call.name === "update_block" ? "ai-error" : ""));
+        card.append(
+          element(
+            "div",
+            describe(call),
+            ["update_block", "delete_block", "delete_tag"].includes(call.name) ? "ai-error" : ""
+          )
+        );
         if (!["create_note", "add_blocks", "update_block"].includes(call.name)) continue;
         try {
           const markdown = JSON.parse(call.arguments)?.markdown;

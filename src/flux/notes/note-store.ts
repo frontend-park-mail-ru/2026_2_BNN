@@ -148,6 +148,17 @@ class NotesStore extends BaseStore<NotesState> {
             notes: this.state.notes.filter((note) => note.id !== action.id),
           };
           break;
+        case "tags/loaded": {
+          const catalog = new Map(action.tags.map((tag) => [tag.id, tag]));
+          this.state = {
+            ...this.state,
+            notes: this.state.notes.map((note) => ({
+              ...note,
+              tags: note.tags.map((tag) => catalog.get(tag.id) ?? tag),
+            })),
+          };
+          break;
+        }
         case "tags/saved":
           this.state = {
             ...this.state,
