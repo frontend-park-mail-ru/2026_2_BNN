@@ -126,7 +126,7 @@ export class NotesPage {
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
     );
-    mountMobileSidebar(page, events.signal);
+    const closeMobileSidebar = mountMobileSidebar(page, events.signal);
     const calendar = mountCalendar(page, events.signal);
     const changedNotes = new Set<string>();
     let calendarChanged = false;
@@ -1339,6 +1339,7 @@ export class NotesPage {
     }
 
     async function appendSidebarSubnote(id: string, href: string): Promise<void> {
+      closeMobileSidebar();
       if (editor.noteId !== id) await navigate(href);
       if (!isActive() || editor.noteId !== id) return;
       if (!getNote(id)?.isLoaded) await noteActions.loadNote(id);
@@ -1366,6 +1367,7 @@ export class NotesPage {
           void toggleFavorite(id);
           break;
         case "calendar":
+          closeMobileSidebar();
           calendar.openSchedule(id);
           break;
         case "share":
@@ -1373,6 +1375,7 @@ export class NotesPage {
           break;
         case "delete": {
           if (note.role === "editor" || note.role === "viewer") return;
+          closeMobileSidebar();
           const isLinkedChild = Array.from(
             mainRegion.querySelectorAll<HTMLElement>("[data-child-note-id]")
           ).some((link) => link.dataset.childNoteId === id);
@@ -1817,6 +1820,11 @@ export class NotesPage {
       if (shareMenu.isOpen()) {
         event.preventDefault();
         shareMenu.close(true);
+        return;
+      }
+
+      if (closeMobileSidebar()) {
+        event.preventDefault();
         return;
       }
 
