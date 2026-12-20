@@ -12,6 +12,7 @@ export function publicLink(
 ) {
   const state = panel.querySelector<HTMLElement>("[data-link-state]")!;
   const info = panel.querySelector<HTMLElement>("[data-link-info]")!;
+  const field = panel.querySelector<HTMLElement>("[data-link-field]")!;
   const input = panel.querySelector<HTMLInputElement>("[data-link-url]")!;
   const button = (key: string) =>
     panel.querySelector<HTMLButtonElement>('[data-public-action="' + key + '"]')!;
@@ -35,7 +36,7 @@ export function publicLink(
     busy = false;
   }
   function show(message: string, ...actions: string[]) {
-    input.hidden = !actions.includes("copy");
+    field.hidden = !actions.includes("copy");
     info.textContent = message;
     for (const b of panel.querySelectorAll<HTMLButtonElement>("[data-public-action]"))
       b.hidden = !actions.includes(b.dataset.publicAction!);

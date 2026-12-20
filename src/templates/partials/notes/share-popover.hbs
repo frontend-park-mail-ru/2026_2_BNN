@@ -23,9 +23,18 @@
  <div data-share-screen="manage" hidden>
   <span data-link-state></span>
   <p data-link-info role="status"></p>
-  <input readonly data-link-url aria-label="Публичная ссылка" hidden>
+  <div class="share-panel__link" data-link-field hidden>
+   <input readonly data-link-url aria-label="Публичная ссылка">
+   <button type="button" class="share-panel__copy" data-public-action="copy"
+    aria-label="Скопировать ссылку" data-tooltip="Скопировать ссылку">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <rect x="8" y="8" width="12" height="12" rx="2"/>
+     <path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>
+    </svg>
+   </button>
+  </div>
   <div class="share-panel__actions">
-   <button type="button" data-public-action="copy">Скопировать ссылку</button>
    <button type="button" data-public-action="issue">Создать ссылку</button>
    <button type="button" data-public-action="revoke">Отключить</button>
    <button type="button" data-public-action="retry">Повторить</button>

@@ -1,9 +1,14 @@
 .share-panel.note-action-dialog_popover {
-  width: min(340px, calc(100vw - 24px));
+  --share-panel-inset: 10px;
+  width: min(284px, calc(100vw - 24px));
   padding: 12px;
   overflow-y: auto;
+
   .block-menu__item {
+    display: flex;
+    align-items: center;
     gap: 12px;
+    padding: 8px var(--share-panel-inset);
     font-size: 0.95rem;
     line-height: 1.35;
     min-height: 44px;
@@ -17,13 +22,18 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 0 0 6px 6px;
+    padding: 0 0 6px var(--share-panel-inset);
+    &:has([data-share-back]:not([hidden])) {
+      padding-inline-start: 3px;
+    }
     strong {
       flex: 1;
+      min-width: 0;
       font-size: 0.96rem;
     }
     button {
       display: grid;
+      flex: none;
       place-items: center;
       border: 0;
       border-radius: 50%;
@@ -41,7 +51,7 @@
   hr {
     border: 0;
     border-top: 1px solid var(--button-bg);
-    margin: 5px 10px;
+    margin: 5px var(--share-panel-inset);
   }
   p {
     color: var(--light-text);
@@ -49,8 +59,11 @@
     line-height: 1.5;
     margin: 8px;
   }
+  [data-share-hint] {
+    margin-inline: var(--share-panel-inset);
+  }
   [data-share-screen="manage"] {
-    padding: 6px;
+    padding: 6px var(--share-panel-inset);
   }
   [data-link-state]:not(:empty) {
     display: inline-flex;
@@ -66,16 +79,23 @@
   [data-link-info] {
     margin-inline: 0;
   }
-  input {
-    display: block;
+  .share-panel__link {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 4px;
     background: var(--dark-bg);
+    border-radius: 12px;
+  }
+  [data-link-url] {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
     color: inherit;
     font: inherit;
     font-size: 0.85rem;
     border: 0;
-    border-radius: 12px;
-    padding: 12px;
-    width: 100%;
+    border-radius: inherit;
+    padding: 10px 0 10px 10px;
   }
   .share-panel__actions {
     display: flex;
@@ -83,7 +103,7 @@
     gap: 7px;
     margin-top: 12px;
   }
-  [data-public-action] {
+  .share-panel__actions button {
     font: inherit;
     font-size: 0.84rem;
     padding: 11px 13px;
@@ -93,7 +113,21 @@
     color: inherit;
     cursor: pointer;
   }
-  [data-public-action="copy"],
+  .share-panel__copy {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    &:hover {
+      background: var(--button-bg);
+    }
+  }
   [data-public-action="confirm"],
   [data-link-state]:not(.is-active) ~ div [data-public-action="issue"] {
     background: var(--accent);
@@ -167,6 +201,76 @@
   .shared-primary {
     background: var(--accent);
     color: #0f2140;
+  }
+  .shared-auth {
+    --auth-inset: 4px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 256px);
+    padding: var(--auth-inset);
+    border-radius: 30px;
+    background: var(--button-bg);
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: var(--auth-inset);
+      inset-inline-start: var(--auth-inset);
+      width: calc(50% - var(--auth-inset));
+      border-radius: inherit;
+      background: var(--accent);
+      transform: translateX(100%);
+      transition: transform 230ms cubic-bezier(0.2, 0.7, 0.25, 1);
+    }
+
+    &:has(a:first-child:focus-visible, a:first-child:hover)::before {
+      transform: translateX(0);
+    }
+
+    a {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      padding: 6px 4px;
+      background: transparent;
+      text-align: center;
+      line-height: 1.15;
+      transition:
+        color 150ms ease,
+        box-shadow 150ms ease;
+    }
+
+    a:hover {
+      filter: none;
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: -3px;
+    }
+
+    a:active {
+      box-shadow: inset 0 0 0 100px rgb(0 0 0 / 8%);
+    }
+
+    a:last-child,
+    &:has(a:first-child:focus-visible, a:first-child:hover) a:first-child {
+      color: #0f2140;
+    }
+
+    &:has(a:first-child:focus-visible, a:first-child:hover) a:last-child {
+      color: inherit;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::before,
+      a {
+        transition: none;
+      }
+    }
   }
   header img {
     border-radius: 50%;
@@ -322,6 +426,9 @@
     .shared-logo {
       width: 72px;
       height: 38px;
+    }
+    .shared-auth {
+      width: min(210px, calc(100% - 76px));
     }
     a,
     button {
