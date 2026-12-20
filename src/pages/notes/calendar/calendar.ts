@@ -30,16 +30,22 @@ function offsets(item: Entry) {
   return Array.isArray(value) ? value : value === null ? [] : [value];
 }
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-function decorate(button: HTMLButtonElement, id: string, label: string) {
-  button.dataset.tooltip = label;
-  const note = getNote(id);
-  if (!note?.iconUrl) return;
-  const img = element("img");
-  img.alt = "";
-  img.src = note.iconUrl;
-  img.draggable = false;
-  img.className = note.iconPresetId ? "plan-preset" : "";
-  button.prepend(img);
+function decorateEvent(button: HTMLButtonElement, item: Entry) {
+  const start = time(new Date(item.scheduled_at));
+  const title = item.note_title || "Без названия";
+  button.classList.add("plan-event");
+  button.dataset.tooltip = start + " " + title;
+  button.append(element("time", start));
+  const note = getNote(item.note_id);
+  if (note?.iconUrl) {
+    const img = element("img");
+    img.alt = "";
+    img.src = note.iconUrl;
+    img.draggable = false;
+    img.className = note.iconPresetId ? "plan-preset" : "";
+    button.append(img);
+  }
+  button.append(element("span", title, "plan-event-title"));
 }
 const dayKey = (d: Date) =>
   [
@@ -58,10 +64,12 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
   const close = action("×", () => popup.close());
   close.ariaLabel = "Закрыть";
   bar.append(title, close);
+  const scroll = element("div", "", "planner-scroll");
   const body = element("div", "", "planner-body");
   const error = element("div", "", "planner-error");
   error.role = "alert";
-  popup.append(bar, body, error);
+  scroll.append(body, error);
+  popup.append(bar, scroll);
   page.append(popup);
   let generation = 0,
     revision = 0,
@@ -105,8 +113,10 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     updateHistory = undefined;
     title.textContent = name;
     popup.dataset.mode = mode;
-    if (!(popup.open && mode === "month" && body.querySelector(".plan-grid")))
+    if (!(popup.open && mode === "month" && body.querySelector(".plan-grid"))) {
       body.replaceChildren();
+      scroll.scrollTop = 0;
+    }
     error.textContent = "";
     if (!popup.open) popup.showModal();
     paint();
@@ -565,15 +575,12 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
             drag = undefined;
           };
           for (const item of list) {
-            const label = [time(new Date(item.scheduled_at)), item.note_title || "Без названия"]
-              .filter(Boolean)
-              .join(" ");
             const visit = () => {
               popup.close();
               void navigate("/notes/" + item.note_id);
             };
-            const chip = action(label, visit, "plan-chip");
-            decorate(chip, item.note_id, label);
+            const chip = action("", visit, "plan-chip");
+            decorateEvent(chip, item);
             chip.draggable = true;
             chip.ondragstart = (e) => {
               drag = item;
@@ -586,8 +593,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
             cell.append(chip);
             if (active) {
               const row = element("div", "", "plan-row");
-              const link = action(label, visit);
-              decorate(link, item.note_id, label);
+              const link = action("", visit);
+              decorateEvent(link, item);
               row.append(
                 link,
                 action("Изменить", () => void schedule(item.note_id, () => void month(date)))

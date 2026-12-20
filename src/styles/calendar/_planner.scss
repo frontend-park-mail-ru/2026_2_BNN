@@ -38,11 +38,20 @@ dialog.planner {
   width: min(440px, 96vw);
   max-width: 96vw;
   max-height: 92dvh;
+  overflow: hidden;
   background: var(--raised-panel-bg);
   color: var(--text);
   box-shadow: var(--raised-panel-shadow);
   font: 1rem/1.45 var(--font-main);
-  overscroll-behavior: contain;
+  &[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .planner-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   &::backdrop {
     background: rgb(15 33 64 / 35%);
   }
@@ -219,6 +228,23 @@ dialog.planner {
     cursor: grab;
     border-left: 3px solid var(--accent);
   }
+  button.plan-event {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    time,
+    img {
+      flex: none;
+    }
+    .plan-event-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  .plan-row button.plan-event {
+    display: flex;
+  }
   .plan-row button:first-child {
     flex: 1;
   }
@@ -254,7 +280,7 @@ dialog.planner {
       }
     }
     .plan-create,
-    .plan-chip {
+    button.plan-chip {
       display: none;
     }
     .plan-tools {
