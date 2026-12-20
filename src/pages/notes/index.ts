@@ -1365,6 +1365,9 @@ export class NotesPage {
         case "favorite":
           void toggleFavorite(id);
           break;
+        case "calendar":
+          calendar.openSchedule(id);
+          break;
         case "share":
           shareMenu.open(button, id, note.title || "Без названия");
           break;

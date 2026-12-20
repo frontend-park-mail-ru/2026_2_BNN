@@ -622,7 +622,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     (e) => {
       if (!(e.target instanceof Element)) return;
       if (e.target.closest("[data-calendar]")) void month();
-      if (e.target.closest("[data-plan]") && current) void schedule(current);
+      if (e.target.closest("[data-plan]")) openSchedule(current);
       if (e.target.closest("[data-bell]")) inbox.show();
     },
     { signal }
@@ -634,5 +634,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     await pending.get(id)?.catch(() => undefined);
     if (!signal.aborted && id === current && !busy) await load(id);
   }
-  return { sync, refresh };
+  function openSchedule(id: string) {
+    if (isUuid(id)) void schedule(id);
+  }
+  return { sync, refresh, openSchedule };
 }
