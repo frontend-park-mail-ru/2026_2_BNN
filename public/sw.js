@@ -2,14 +2,14 @@ const STATIC_CACHE = "bnn-static-__BUILD_ID__";
 const API_CACHE = "bnn-api";
 const HANDLEBARS_RUNTIME_URL =
   "https://cdn.jsdelivr.net/npm/handlebars@4.7.10/dist/handlebars.runtime.min.js";
+const MANIFEST_URL = "/manifest.webmanifest";
 const TEMPLATES_URL = "/templates.compiled.js";
 
 const SHELL_FILES = [
-  "/manifest.webmanifest",
-  "/assets/icons/pwa/bnn-apple-touch-icon-180.png",
+  MANIFEST_URL,
+  "/assets/icons/pwa/bnn-apple-touch-icon-180.png?v=2",
   "/assets/icons/pwa/bnn-letter-192.png",
   "/assets/icons/pwa/bnn-letter-512.png",
-  "/assets/icons/pwa/bnn-pwa-maskable.svg",
   "/assets/icons/ui/sprite.svg?v=4",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
@@ -318,6 +318,11 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(networkOrPrecached(request, "/"));
+    return;
+  }
+
+  if (url.pathname === MANIFEST_URL) {
+    event.respondWith(networkOrPrecached(new Request(request, { cache: "no-cache" }), MANIFEST_URL));
     return;
   }
 
