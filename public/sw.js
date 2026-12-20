@@ -284,6 +284,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (
+    url.origin === self.location.origin &&
+    (url.pathname === "/share" ||
+      url.pathname.startsWith("/api/public/") ||
+      url.pathname === "/api/shared-note/copy" ||
+      url.pathname.endsWith("/share-link"))
+  )
+    return;
+
+  if (
     url.origin !== self.location.origin ||
     url.pathname === "/onlineconf" ||
     url.pathname.startsWith("/onlineconf/") ||

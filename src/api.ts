@@ -419,8 +419,10 @@ class Api {
    * @param offset Смещение.
    * @returns Список заметок в формате ответа сервера.
    */
-  async getNotes(limit = 10, offset = 0): Promise<Note[]> {
-    const notes = await this.request<Note[]>(`/api/notes/all?limit=${limit}&offset=${offset}`);
+  async getNotes(limit = 10, offset = 0, cache?: RequestCache): Promise<Note[]> {
+    const notes = await this.request<Note[]>(`/api/notes/all?limit=${limit}&offset=${offset}`, {
+      cache,
+    });
     return notes ?? [];
   }
 

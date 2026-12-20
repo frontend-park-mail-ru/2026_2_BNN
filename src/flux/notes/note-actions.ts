@@ -156,7 +156,12 @@ function copyNote(note: ReadonlyState<NoteStateItem>): NoteStateItem {
  * @param options `retry` повторяет загрузку, даже если список уже готов.
  */
 export function loadNotes(options: { retry?: boolean } = {}): Promise<void> {
-  if (notesRequest) return notesRequest;
+  if (notesRequest) {
+    const version = sessionVersion;
+    return options.retry
+      ? notesRequest.then(() => (version === sessionVersion ? loadNotes(options) : undefined))
+      : notesRequest;
+  }
   if (!options.retry && notesStore.getState().status === "ready") return Promise.resolve();
   const version = sessionVersion;
   const startedRevisions = new Map(revisions);
@@ -168,7 +173,11 @@ export function loadNotes(options: { retry?: boolean } = {}): Promise<void> {
         const loaded: NoteStateItem[] = [];
         let offset = 0;
         while (version === sessionVersion) {
-          const page = await api.getNotes(NOTES_LIMIT, offset);
+          const page = await api.getNotes(
+            NOTES_LIMIT,
+            offset,
+            options.retry ? "no-store" : undefined
+          );
           if (version !== sessionVersion) return;
           loaded.push(...page.map(normalizeLoadedNote));
           if (page.length < NOTES_LIMIT) break;

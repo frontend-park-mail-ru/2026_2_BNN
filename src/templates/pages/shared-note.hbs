@@ -1,0 +1,23 @@
+<main class="shared-page">
+  <header>
+    <a class="shared-logo" href="/" aria-label="Brand New Notes" data-link></a>
+    <div data-shared-user hidden><a data-link href="/notes">Мои заметки</a><img width="40" height="40" alt=""></div>
+    <div data-shared-guest hidden>
+      <a href="/login" data-share-auth>Войти</a>
+      <a class="shared-primary" href="/signup" data-share-auth>Регистрация</a>
+    </div>
+  </header>
+  <section class="shared-state" role="status" data-shared-state>
+    <h1>Загружаем заметку…</h1>
+    <p></p>
+    <button type="button" hidden>Повторить</button>
+  </section>
+  <div class="shared-paper" hidden>
+    <div class="shared-toolbar">
+      <small>Только просмотр</small>
+      <button class="shared-primary" type="button" data-shared-save>Сохранить в библиотеку</button>
+    </div>
+    <p data-copy-status role="status" hidden></p>
+    <article></article>
+  </div>
+</main>
