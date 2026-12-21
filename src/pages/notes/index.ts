@@ -52,7 +52,7 @@ interface NotesInstance {
 
 let mounted: NotesInstance | null = null;
 let pendingFocusNoteId: string | null = null;
-let pendingToast = "";
+let pendingToast: { text: string; error: boolean } | undefined;
 
 /** Собирает модули страницы; состояние запросов и данные принадлежат Flux. */
 export class NotesPage {
@@ -856,12 +856,13 @@ export class NotesPage {
           link.removeAttribute("href");
           link.removeAttribute("data-link");
           link.setAttribute("aria-disabled", "true");
-          link.dataset.tooltip = "Нет доступа к подзаметке";
+          link.dataset.tooltip =
+            error === "forbidden" ? "Нет доступа к подзаметке" : "Подзаметка недоступна";
         } else if (link.hasAttribute("aria-disabled")) {
           link.href = "/notes/" + encodeURIComponent(childId);
           link.setAttribute("data-link", "");
           link.removeAttribute("aria-disabled");
-          link.removeAttribute("title");
+          delete link.dataset.tooltip;
         }
       }
     }
@@ -1160,8 +1161,8 @@ export class NotesPage {
     page.addEventListener("keydown", onPageKeyDown, { signal: events.signal });
     renderUi();
     if (pendingToast) {
-      showToast(pendingToast);
-      pendingToast = "";
+      showToast(pendingToast.text, pendingToast.error);
+      pendingToast = undefined;
     }
 
     if (!online) onOffline();
@@ -1404,12 +1405,13 @@ export class NotesPage {
     async function deleteNote(): Promise<void> {
       const childId = childToDelete;
       const id = sidebarDeleteId ?? childId ?? instance.noteId;
-      const parentId = getNote(id)?.parentId;
+      const parentId = getNote(id)?.parentId ?? (childId ? editor.noteId : undefined);
       if (instance.deleting || (!childId && !sidebarDeleteId && getNote(id)?.role === "viewer")) {
         return;
       }
       setDeleting(true);
-      const backgroundDelete = !!sidebarDeleteId && id !== instance.noteId && !childId;
+      const affectsOpenParent = !!childId || (!!parentId && parentId === editor.noteId);
+      const backgroundDelete = !!sidebarDeleteId && id !== instance.noteId && !affectsOpenParent;
       if (!backgroundDelete && !(await finishEditing())) {
         setDeleting(false);
         showDeleteError("Не удалось сохранить последние изменения. Повторите попытку.");
@@ -1441,47 +1443,38 @@ export class NotesPage {
         }
       }
 
-      if (backgroundDelete) {
-        let linkRemoved = true;
-        if (parentId && id && parentId !== editor.noteId) {
-          try {
-            await noteActions.removeSubnoteLink(parentId, id);
-          } catch {
-            linkRemoved = false;
-          }
-        }
-        if (!isActive()) return;
-        setDeleting(false);
-        closeDeleteDialog();
-        if (linkRemoved) showToast("Заметка удалена");
-        else
-          showToast("Подзаметка удалена, но ссылку в родительской заметке не удалось убрать", true);
-        return;
-      }
-
-      if (childId) {
-        if (mounted !== instance) return;
-
+      let linkRemoved = true;
+      if (affectsOpenParent && id && isActive() && editor.noteId === parentId) {
+        let changed = false;
         const links = mainRegion.querySelectorAll<HTMLElement>("[data-child-note-id]");
         for (const link of links) {
-          if (link.dataset.childNoteId === childId) {
-            link.closest<HTMLElement>("[data-block]")?.remove();
-          }
+          const block = link.closest<HTMLElement>("[data-block]");
+          if (link.dataset.childNoteId !== id || !block) continue;
+          block.remove();
+          changed = true;
         }
+        if (changed) {
+          editor.scheduleSave();
+          linkRemoved = await finishEditing();
+        }
+      } else if (parentId && id) {
+        try {
+          await noteActions.removeSubnoteLink(parentId, id);
+        } catch {
+          linkRemoved = false;
+        }
+      }
 
-        editor.scheduleSave();
-        const saved = await finishEditing();
-
-        if (mounted !== instance) return;
-
+      if (!isActive()) return;
+      const message = linkRemoved
+        ? parentId || childId
+          ? "Подзаметка удалена"
+          : "Заметка удалена"
+        : "Подзаметка удалена, но ссылку в родительской заметке не удалось убрать";
+      if (backgroundDelete || affectsOpenParent) {
         setDeleting(false);
         closeDeleteDialog();
-
-        if (saved) {
-          showToast("Подзаметка удалена");
-        } else {
-          showToast("Подзаметка удалена, но изменение родительской заметки ещё не сохранено", true);
-        }
+        showToast(message, !linkRemoved);
         return;
       }
 
@@ -1496,7 +1489,7 @@ export class NotesPage {
         return;
       }
 
-      pendingToast = "Заметка удалена";
+      pendingToast = { text: message, error: !linkRemoved };
       history.replaceState(null, "", next ? "/notes/" + next.id : "/notes");
       await router();
     }
