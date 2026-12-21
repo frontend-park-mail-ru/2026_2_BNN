@@ -440,6 +440,7 @@ export function syncNoteMetadata(snapshot: Note): void {
   if (!sameNoteContent(current, next)) putNote(next);
 }
 
+/** Сохраняет значок заметки в рамках текущей сессии. */
 export async function saveNoteIcon(
   id: string,
   selection: Parameters<typeof api.saveNoteIcon>[1]

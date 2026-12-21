@@ -16,6 +16,7 @@ const languages = [
   "yaml",
 ];
 
+/** Подключает выбор языка для блока кода. */
 export function mountLanguageMenu(page: HTMLElement, main: HTMLElement, signal: AbortSignal) {
   const panel = page.querySelector<HTMLElement>("#note-languages")!;
   const menu = mountAnchoredPopover(panel, signal, { align: "start", maxHeight: 256 });

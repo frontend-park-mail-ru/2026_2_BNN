@@ -88,6 +88,7 @@ function renderBlocks(root: HTMLElement, blocks: AIMessageBlock[], copy: boolean
     }
   }
 }
+/** Отображает разметку ответа ассистента в DOM. */
 export function renderMarkdown(content: string, blocks?: AIMessageBlock[], copy = false) {
   const root = document.createElement("article");
   root.className = "ai-markdown";

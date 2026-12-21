@@ -2,6 +2,7 @@ import { api, ApiError } from "@/api";
 import { isUuid } from "@/utils/uuid";
 import type { CalendarSync } from "./calendar-sync";
 
+/** Управляет удалением уведомлений из списка. */
 export function notificationDeletion(
   signal: AbortSignal,
   sync: CalendarSync,

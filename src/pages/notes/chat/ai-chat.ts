@@ -17,6 +17,7 @@ interface Connection {
 
 type Screen = "home" | "list" | "form" | "confirm";
 
+/** Подключает интерфейс чата и обработку ответов ассистента. */
 export function mountAiChat(
   page: HTMLElement,
   signal: AbortSignal,

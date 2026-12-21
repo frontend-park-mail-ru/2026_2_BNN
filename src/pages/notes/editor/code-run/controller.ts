@@ -18,6 +18,7 @@ const language = (p: HTMLElement) =>
 const source = (p: HTMLElement) => p.querySelector<HTMLTextAreaElement>(".structured__code")!.value;
 const blockId = (p: HTMLElement) => p.closest<HTMLElement>("[data-block]")?.dataset.blockId;
 
+/** Подключает запуск кода и отслеживает состояние заданий в редакторе. */
 export function mountRuns(
   page: HTMLElement,
   main: HTMLElement,

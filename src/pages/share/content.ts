@@ -38,6 +38,7 @@ function inline(el: HTMLElement, text: string) {
   }
   return el;
 }
+/** Запрашивает публичную заметку или её вложение по токену ссылки. */
 export async function readPublic(token: string, signal: AbortSignal, id?: string) {
   const response = await fetch(
     "/api/public/shared-note" + (id ? "/attachments/" + encodeURIComponent(id) : ""),
@@ -108,6 +109,7 @@ const extensions = new Map([
   ["application/pdf", "pdf"],
 ]);
 
+/** Отображает заметку и загружает до трёх изображений одновременно. Отмена освобождает их URL. */
 export function renderShared(
   article: HTMLElement,
   note: SharedNote,

@@ -40,6 +40,7 @@ function showLengthError(field: HTMLElement, message: string): boolean {
   return false;
 }
 
+/** Проверяет длину заголовка в кодовых точках Unicode и обновляет ошибку поля. */
 export function validateTitleLength(field: HTMLElement, title: string): boolean {
   const length = Array.from(title).length;
   return showLengthError(
@@ -50,6 +51,7 @@ export function validateTitleLength(field: HTMLElement, title: string): boolean 
   );
 }
 
+/** Проверяет ограничения размера для типа блока и обновляет ошибку поля. */
 export function validateBlockLength(field: HTMLElement, content: BlockContent | null): boolean {
   if (content?.type === "table" || content?.type === "code") {
     return showLengthError(

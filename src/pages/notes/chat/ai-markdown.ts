@@ -4,6 +4,7 @@ export type AIMessageBlock =
   | { type: "code"; language?: string; text: string }
   | { type: "table"; rows: string[][]; text: "" };
 
+/** Проверяет, что ответ содержит непустой массив допустимых блоков сообщения. */
 export function validBlocks(value: unknown): value is AIMessageBlock[] {
   return (
     Array.isArray(value) &&
@@ -68,6 +69,7 @@ function cells(line: string) {
 }
 
 // Черновик строится заново из накопленного текста, включая незакрытый блок кода.
+/** Разбирает поддерживаемую разметку сообщения на блоки. */
 export function parseMarkdown(source: string): AIMessageBlock[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const result: AIMessageBlock[] = [];

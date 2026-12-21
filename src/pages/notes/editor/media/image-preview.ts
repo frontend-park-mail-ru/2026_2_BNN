@@ -12,6 +12,7 @@ export async function readImageSize(file: File): Promise<{ width: number; height
   }
 }
 
+/** Подключает предпросмотр изображений в редакторе. */
 export function mountImagePreviews(
   region: HTMLElement,
   signal: AbortSignal,

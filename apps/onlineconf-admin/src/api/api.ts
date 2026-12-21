@@ -150,6 +150,7 @@ async function read<T>(
   return data;
 }
 
+/** Запрашивает сведения о текущей сессии администратора. */
 export async function getSession(signal?: AbortSignal): Promise<AdminSession> {
   const { login } = await read<AdminSession>("/session", signal, (session) =>
     Boolean(typeof session.login === "string" && session.login.trim())
@@ -181,6 +182,7 @@ export function searchUsers(query: string, signal?: AbortSignal): Promise<AdminU
   );
 }
 
+/** Загружает доступные области конфигурации. */
 export function getScopes(signal?: AbortSignal) {
   return read<Scope[]>(
     "/scopes",
@@ -218,6 +220,7 @@ export async function setAdminAccess(
   });
 }
 
+/** Запрашивает список ключей с учётом фильтров. */
 export function listKeys(filters: KeyFilters = {}, signal?: AbortSignal) {
   const query = new URLSearchParams();
   if (filters.query !== undefined) query.set("query", filters.query);
@@ -260,6 +263,7 @@ export function listFlagSchedules(id: string, signal?: AbortSignal): Promise<Fla
   );
 }
 
+/** Планирует изменение флага. */
 export async function createFlagSchedule(
   id: string,
   input: FlagScheduleInput,
@@ -268,6 +272,7 @@ export async function createFlagSchedule(
   await request(`${keyPath(id)}/schedules`, { method: "POST", body: input, signal });
 }
 
+/** Отменяет запланированное изменение флага. */
 export async function cancelFlagSchedule(
   id: string,
   scheduleId: string,
@@ -304,6 +309,7 @@ export function listRolloutPlans(signal?: AbortSignal): Promise<RolloutPlan[]> {
   );
 }
 
+/** Сохраняет план поэтапного включения флага. */
 export async function saveRolloutPlan(
   input: RolloutPlanInput,
   id: string | null,
@@ -313,6 +319,7 @@ export async function saveRolloutPlan(
   await request(path, { method: id ? "PUT" : "POST", body: input, signal });
 }
 
+/** Удаляет план поэтапного включения. */
 export async function deleteRolloutPlan(id: string, signal?: AbortSignal): Promise<void> {
   await request(`/rollout-plans/${encodeURIComponent(id)}`, { method: "DELETE", signal });
 }
@@ -340,6 +347,7 @@ export async function getRolloutState(id: string, signal?: AbortSignal): Promise
   );
 }
 
+/** Привязывает план к ключу или снимает привязку при planId = null. */
 export async function setRolloutPlan(
   id: string,
   planId: string | null,
@@ -353,6 +361,7 @@ export async function setRolloutPlan(
   });
 }
 
+/** Переводит флаг на следующий этап плана. */
 export async function advanceRollout(
   id: string,
   action: "approve" | "rollback",
@@ -403,6 +412,7 @@ export function getKeyHistory(id: string, signal?: AbortSignal): Promise<KeyHist
   );
 }
 
+/** Загружает карточку ключа по идентификатору. */
 export async function getKey(id: string, signal?: AbortSignal) {
   return read<OnlineconfKey>(keyPath(id), signal, (key) => {
     if (!validVersion(key.version)) return false;
@@ -435,16 +445,19 @@ function checkVersion(version: number): void {
   if (!validVersion(version)) throw new ApiError(0, "VALIDATION", "Нужна текущая версия ключа");
 }
 
+/** Создаёт ключ конфигурации. */
 export function createKey(input: CreateKeyInput, signal?: AbortSignal) {
   return request("/keys", { method: "POST", body: keyBody(input), signal });
 }
 
+/** Отправляет изменения существующего ключа. */
 export function updateKey(id: string, input: UpdateKeyInput, signal?: AbortSignal) {
   checkVersion(input.version);
   const body = { ...keyBody(input), version: input.version };
   return request(keyPath(id), { method: "PUT", body, signal });
 }
 
+/** Удаляет ключ конфигурации. */
 export async function deleteKey(id: string, version: number, signal?: AbortSignal): Promise<void> {
   checkVersion(version);
   await request(`${keyPath(id)}?version=${version}`, { method: "DELETE", signal });

@@ -32,6 +32,7 @@ async function resolveInvite(id: string): Promise<string> {
   return location.origin + route;
 }
 
+/** Возвращает ссылку с токеном во фрагменте. Одновременные запросы одной заметки используют общий Promise. */
 export function inviteUrl(id: string): Promise<string> {
   const pending = requests.get(id);
   if (pending) return pending;
@@ -40,6 +41,7 @@ export function inviteUrl(id: string): Promise<string> {
   return request;
 }
 
+/** Проверяет токен, принимает приглашение и проверяет идентификатор полученной заметки. */
 export async function acceptInvite(token: string) {
   if (!TOKEN.test(token)) throw new ApiError("Некорректная ссылка", 404);
   const result = await api.request<{ note_id: string; role: NoteRole }>(

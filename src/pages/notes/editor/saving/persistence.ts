@@ -11,6 +11,7 @@ import type { BlockContent, Note } from "@/types/note";
 import { baseFromNote, createOperationSave, sameContent } from "@/pages/notes/editor/operations";
 import type { EditorDocument } from "@/pages/notes/editor/document";
 
+/** Координирует сохранение изменений редактора. */
 export function createEditorPersistence(options: {
   mainRegion: HTMLElement;
   document: EditorDocument;

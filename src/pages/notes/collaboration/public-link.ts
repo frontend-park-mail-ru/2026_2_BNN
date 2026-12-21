@@ -4,6 +4,7 @@ import { SHARE_PATH } from "@/utils/auth-return";
 type Share = { expires_at: string; url?: string };
 type Method = "GET" | "POST" | "DELETE";
 
+/** Управляет публичной ссылкой в меню доступа к заметке. */
 export function publicLink(
   panel: HTMLElement,
   signal: AbortSignal,
