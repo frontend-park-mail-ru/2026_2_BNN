@@ -1,5 +1,5 @@
 import { ApiError, searchUsers } from "../api/api";
-import template from "../templates/flag-editor.hbs";
+import template from "../templates/components/flag-editor.hbs";
 import type { AdminUser, FlagRead, FlagWrite } from "../types/onlineconf";
 
 const MAX_USERS = 100;

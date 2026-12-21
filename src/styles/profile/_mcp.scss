@@ -1,0 +1,248 @@
+.modal__card_profile:has(.ai-access:not([hidden])) {
+  max-height: calc(100dvh - 32px);
+
+  .profile__top {
+    flex-shrink: 0;
+  }
+
+  .ai-access {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-inline-end: 12px;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+}
+
+.ai-access {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // display: flex и классы profile-form перебивают атрибут hidden.
+  &[hidden],
+  [hidden] {
+    display: none !important;
+  }
+
+  > .profile-form__actions {
+    margin-top: 0;
+  }
+
+  &__secret {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  &__warning {
+    font-weight: 600;
+  }
+
+  &__code {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(127, 127, 127, 0.12);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__info {
+    min-width: 0;
+  }
+
+  &__name {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  &__meta {
+    margin: 4px 0 0;
+    font-size: 13px;
+    opacity: 0.7;
+  }
+}
+
+.modal__card_profile:has(.ai-access:not([hidden])) {
+  width: min(520px, 100%);
+}
+.ai-access {
+  line-height: 1.5;
+  font-size: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  [data-ai-home],
+  [data-issued],
+  &__secret {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+    min-width: 0;
+  }
+  h3,
+  p {
+    margin: 0;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  [data-count] {
+    float: right;
+    color: var(--light-text);
+    font-size: 14px;
+  }
+  &__create {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 0;
+    padding: 16px 0;
+    border-block: 1px solid var(--button-bg);
+    gap: 14px;
+
+    .profile-form__field,
+    .profile-form__error {
+      margin-top: 0;
+    }
+
+    .profile-form__error:empty {
+      display: none;
+    }
+  }
+  [data-days] {
+    background: var(--dark-bg);
+    border-radius: 16px;
+    padding: 6px;
+    summary {
+      cursor: pointer;
+      padding: 6px;
+      list-style: none;
+    }
+    summary::after {
+      content: "⌄";
+      float: right;
+    }
+    &[open] summary::after {
+      content: "⌃";
+    }
+    strong {
+      margin-left: 8px;
+    }
+    div {
+      display: grid;
+      gap: 4px;
+    }
+    button {
+      text-align: left;
+    }
+    button[aria-pressed="true"]::after {
+      content: "✓";
+      float: right;
+    }
+  }
+  &__clients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  &__clients button,
+  [data-days] button {
+    border: 0;
+    border-radius: 14px;
+    padding: 8px 12px;
+    color: var(--text);
+    background: var(--dark-bg);
+    cursor: pointer;
+    &:hover {
+      background: var(--button-bg);
+    }
+    &[aria-pressed="true"] {
+      background: var(--accent);
+      color: #0f2140;
+    }
+  }
+  &__item {
+    padding: 14px;
+    background: var(--dark-bg);
+    border-radius: 18px;
+    flex-wrap: wrap;
+    &[data-state="expired"] {
+      color: var(--light-text);
+    }
+    .profile__button {
+      font-size: 14px;
+      padding: 0 12px;
+    }
+  }
+  &__meta {
+    white-space: pre-line;
+    opacity: 1;
+    color: var(--light-text);
+    line-height: 1.55;
+  }
+  &__badge {
+    display: block;
+    width: fit-content;
+    font-size: 12px;
+    line-height: 16px;
+    padding: 3px 7px;
+    border-radius: 14px;
+    margin: 5px 0 5px -7px;
+    background: var(--button-bg);
+  }
+  [data-state="active"] &__badge {
+    background: color-mix(in srgb, #5cc9a7 27%, transparent);
+  }
+  [data-state="soon"] &__badge {
+    background: color-mix(in srgb, #f5c451 32%, transparent);
+  }
+  [data-revoke-info] {
+    margin-block: 16px;
+  }
+  &__code {
+    border-radius: 14px;
+    max-height: 32dvh;
+    overflow: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &__secret,
+    [data-days][open] div {
+      animation: mcp-enter 180ms ease-out;
+    }
+  }
+}
+@keyframes mcp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

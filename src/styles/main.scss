@@ -1,11 +1,13 @@
-@use "fonts";
-@use "base";
-@use "login";
+@use "core/fonts";
+@use "core/base";
+@use "auth";
 @use "notes";
-@use "structured";
-@use "notfound";
+@use "notes/editor/structured";
+@use "pages/notfound";
 @use "profile";
 @use "tags";
-@use "dark";
-
+@use "core/dark";
+@use "chat";
+@use "chat/ai-markdown";
+@use "calendar";
 @use "sharing";

@@ -23,6 +23,7 @@ export interface BlockContent {
   language?: string;
   checked?: boolean;
   attachmentId?: string;
+  widthPercent?: number;
   url?: string;
   size?: number;
   childNoteId?: string;

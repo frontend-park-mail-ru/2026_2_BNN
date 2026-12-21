@@ -15,12 +15,10 @@
             <span class="note-tree__leaf" aria-hidden="true">
                 {{#if iconUrl}}
                     <img
-                        class="icon note-tree__emoji note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
+                        class="icon note-tree__image note-custom-icon{{#if iconPresetId}} note-preset-icon{{/if}}"
                         src="{{iconUrl}}"
                         alt=""
                     >
-                {{else if icon}}
-                    <span class="icon note-tree__emoji">{{icon}}</span>
                 {{else}}
                     {{#if isShared}}{{> icon name="shared-file"}}{{else}}{{> icon name="file"}}{{/if}}
                 {{/if}}

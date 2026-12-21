@@ -1,7 +1,7 @@
 import { ApiError, getScopes, listKeys } from "../api/api";
-import catalog from "../templates/catalog.hbs";
-import results from "../templates/catalog-results.hbs";
-import sidebarKeys from "../templates/sidebar-keys.hbs";
+import catalog from "../templates/pages/catalog.hbs";
+import results from "../templates/pages/catalog-results.hbs";
+import sidebarKeys from "../templates/pages/sidebar-keys.hbs";
 import type { Route } from "../router";
 import {
   scopeLabel,

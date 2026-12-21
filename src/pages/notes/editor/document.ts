@@ -1,6 +1,6 @@
 import type { BlockContent, BlockInput, BlockType, NoteBlock } from "@/types/note";
-import { toBlockView, type BlockView } from "@/pages/notes/editor/block-view";
-import { renderInlineHtml, serializeInline } from "@/pages/notes/editor/inline-format";
+import { toBlockView, type BlockView } from "@/pages/notes/editor/blocks/block-view";
+import { renderInlineHtml, serializeInline } from "@/pages/notes/editor/text/inline-format";
 /**
  * Читает и меняет блоки в DOM редактора, не обращаясь к сети.
  *

@@ -1,5 +1,5 @@
-import { renderInlineHtml } from "../notes/editor/inline-format";
-import { NOTE_COVER_PRESETS, NOTE_ICON_PRESETS, APPEARANCE_COLORS } from "../notes/cover-presets";
+import { renderInlineHtml } from "../notes/editor/text/inline-format";
+import { NOTE_COVER_PRESETS, NOTE_ICON_PRESETS, APPEARANCE_COLORS } from "@/domain/notes/cover-presets";
 import { isUuid } from "@/utils/uuid";
 import { ApiError } from "@/api";
 

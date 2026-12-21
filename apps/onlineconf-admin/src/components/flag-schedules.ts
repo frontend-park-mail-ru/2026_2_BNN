@@ -1,5 +1,5 @@
 import { ApiError, cancelFlagSchedule, createFlagSchedule, listFlagSchedules } from "../api/api";
-import template from "../templates/flag-schedules.hbs";
+import template from "../templates/components/flag-schedules.hbs";
 import type { FlagSchedule, FlagScheduleInput } from "../types/onlineconf";
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
