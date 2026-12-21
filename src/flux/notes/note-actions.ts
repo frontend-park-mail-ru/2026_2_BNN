@@ -6,7 +6,7 @@ import type { Tag } from "@/types/tag";
 import { notesStore } from "@/flux/notes/note-store";
 import { tagStore } from "@/flux/tags/tag-store";
 import { normalizeNote } from "@/flux/notes/note-mapper";
-import { getChecklistChanges } from "@/flux/notes/checklist-changes";
+import { getChecklistChanges } from "@/domain/notes/checklist-changes";
 import type { ReadonlyState } from "@/flux/base-store";
 
 const NOTES_LIMIT = 100;
@@ -39,6 +39,10 @@ dispatcher.register((action) => {
     const id = action.type === "notes/updated" ? action.note.id : action.id;
     revisions.set(id, (revisions.get(id) ?? 0) + 1);
   }
+  if (action.type === "tags/loaded") {
+    const tags = new Map(action.tags.map((tag) => [tag.id, tag]));
+    for (const id of tagOverrides.keys()) tagOverrides.set(id, tags.get(id) ?? null);
+  }
   if (action.type === "tags/saved") tagOverrides.set(action.tag.id, action.tag);
   if (action.type === "notes/deleted" && favoritesRequest)
     deletedDuringFavoritesLoad.add(action.id);
@@ -46,18 +50,23 @@ dispatcher.register((action) => {
 });
 
 /** Загружает отметки один раз за сессию. После ошибки вызов можно повторить. */
-export function loadFavorites(): Promise<void> {
-  if (favoritesRequest) return favoritesRequest;
-  if (notesStore.getState().favoritesStatus === "ready") return Promise.resolve();
+export function loadFavorites(fresh = false): Promise<void> {
   const version = sessionVersion;
+  if (fresh && favoritesRequest)
+    return favoritesRequest.then(() =>
+      version === sessionVersion ? loadFavorites(true) : undefined
+    );
+  if (favoritesRequest) return favoritesRequest;
+  if (!fresh && notesStore.getState().favoritesStatus === "ready") return Promise.resolve();
   const request = api
-    .getFavorites()
+    .getFavorites(fresh ? "no-store" : undefined)
     .then((notes) => {
       if (version !== sessionVersion) return;
       const ids = notes.map((note) => note.id).filter((id) => !deletedDuringFavoritesLoad.has(id));
       dispatcher.dispatch({ type: "notes/favorites-loaded", ids });
     })
-    .catch(() => {
+    .catch((error) => {
+      if (fresh) throw error;
       if (version === sessionVersion) dispatcher.dispatch({ type: "notes/favorites-failed" });
     })
     .finally(() => {
@@ -67,7 +76,7 @@ export function loadFavorites(): Promise<void> {
       }
     });
   favoritesRequest = request;
-  dispatcher.dispatch({ type: "notes/favorites-loading" });
+  if (!fresh) dispatcher.dispatch({ type: "notes/favorites-loading" });
   return request;
 }
 
@@ -155,20 +164,27 @@ function copyNote(note: ReadonlyState<NoteStateItem>): NoteStateItem {
  *
  * @param options `retry` повторяет загрузку, даже если список уже готов.
  */
-export function loadNotes(options: { retry?: boolean } = {}): Promise<void> {
-  if (notesRequest) return notesRequest;
-  if (!options.retry && notesStore.getState().status === "ready") return Promise.resolve();
+export function loadNotes(options: { retry?: boolean; background?: boolean } = {}): Promise<void> {
   const version = sessionVersion;
+  if (options.background && notesRequest)
+    return notesRequest.then(() => (version === sessionVersion ? loadNotes(options) : undefined));
+  if (notesRequest) return notesRequest;
+  if (!options.background && !options.retry && notesStore.getState().status === "ready")
+    return Promise.resolve();
   const startedRevisions = new Map(revisions);
   const initialIds = new Set(notesStore.getState().notes.map((note) => note.id));
-  dispatcher.dispatch({ type: "notes/loading" });
+  if (!options.background) dispatcher.dispatch({ type: "notes/loading" });
   const request = Promise.resolve()
     .then(async () => {
       try {
         const loaded: NoteStateItem[] = [];
         let offset = 0;
         while (version === sessionVersion) {
-          const page = await api.getNotes(NOTES_LIMIT, offset);
+          const page = await api.getNotes(
+            NOTES_LIMIT,
+            offset,
+            options.background ? "no-store" : undefined
+          );
           if (version !== sessionVersion) return;
           loaded.push(...page.map(normalizeLoadedNote));
           if (page.length < NOTES_LIMIT) break;
@@ -188,6 +204,7 @@ export function loadNotes(options: { retry?: boolean } = {}): Promise<void> {
         }
         dispatcher.dispatch({ type: "notes/loaded", notes });
       } catch (error) {
+        if (options.background) throw error;
         if (version === sessionVersion)
           dispatcher.dispatch({ type: "notes/load-failed", error: loadError(error) });
       }
@@ -395,6 +412,34 @@ export function receiveNoteSnapshot(snapshot: Note): void {
   const note = normalizeLoadedNote(snapshot);
   if (current.role !== null) note.role = current.role;
   putNote(note);
+}
+
+/** Оформление и теги могут измениться без новой версии блоков. */
+export function syncNoteMetadata(snapshot: Note): void {
+  const current = notesStore.getState().notes.find((item) => item.id === snapshot.id);
+  if (!current || !current.isLoaded || current.version !== snapshot.version) return;
+  const {
+    icon,
+    iconUrl,
+    iconBackground,
+    iconPresetId,
+    headerUrl,
+    coverColor,
+    coverPresetId,
+    tags,
+  } = normalizeLoadedNote(snapshot);
+  const next = {
+    ...copyNote(current),
+    icon,
+    iconUrl,
+    iconBackground,
+    iconPresetId,
+    headerUrl,
+    coverColor,
+    coverPresetId,
+    ...(Array.isArray(snapshot.tags) ? { tags } : {}),
+  };
+  if (!sameNoteContent(current, next)) putNote(next);
 }
 
 export async function saveNoteIcon(

@@ -1,5 +1,8 @@
 import { api, ApiError } from "@/api";
-import { blockContentBytes, MAX_BLOCK_CONTENT_BYTES } from "@/pages/notes/editor/length-validation";
+import {
+  blockContentBytes,
+  MAX_BLOCK_CONTENT_BYTES,
+} from "@/pages/notes/editor/saving/length-validation";
 import type { BlockContent, Note, NoteBlock } from "@/types/note";
 
 type Block = { id: string; content: BlockContent; version: number | null };

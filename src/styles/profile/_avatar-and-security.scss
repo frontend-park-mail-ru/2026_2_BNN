@@ -1,0 +1,90 @@
+@use "../core/variables" as *;
+
+.avatar-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--light-text);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  &__canvas {
+    width: min(100%, 360px);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 16px;
+    background: var(--dark-bg);
+    touch-action: none;
+
+    &[data-cursor="move"] {
+      cursor: move;
+    }
+
+    &[data-cursor="resize"] {
+      cursor: nwse-resize;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 12px;
+  }
+}
+
+.profile-form__qr {
+  display: block;
+  width: 171px;
+  height: 171px;
+  margin: 12px auto 8px;
+}
+
+.code-input {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+
+  &__digit {
+    width: 44px;
+    height: 52px;
+    padding: 0;
+    border: 1px solid #c5d0de;
+    border-radius: 10px;
+    background: #fff;
+    color: $ink;
+    font: inherit;
+    font-size: 24px;
+    text-align: center;
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+  }
+
+  &__error {
+    display: block;
+    min-height: 18px;
+    margin-top: 8px;
+    color: $error;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+  }
+}
+
+:has([data-error-for="code"]:not(:empty)) .code-input__digit {
+  color: $error;
+  border-color: $error;
+}

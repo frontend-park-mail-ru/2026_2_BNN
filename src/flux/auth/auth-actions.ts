@@ -1,3 +1,4 @@
+import { clearPush, disablePush } from "@/services/notifications/calendar-push";
 import { api, isOfflineError } from "@/api";
 import type { User } from "@/types/user";
 import { dispatcher } from "@/flux/app-dispatcher";
@@ -69,6 +70,7 @@ async function cachedProfile(): Promise<User | null> {
  * @param status `unknown`, пока сессию не проверили, или `unauthenticated` после выхода.
  */
 export function resetAuth(status: "unknown" | "unauthenticated" = "unknown"): void {
+  void clearPush();
   sessionVersion += 1;
   pendingAuthCheck = null;
   operations.clear();
@@ -123,6 +125,7 @@ async function checkAuth(): Promise<boolean> {
       return true;
     }
 
+    if (!isOfflineError(error)) void clearPush();
     dispatcher.dispatch({
       type: isOfflineError(error) ? "auth/reset" : "auth/unauthenticated",
     });
@@ -250,6 +253,7 @@ export function verifyTwoFactor(code: string): Promise<User> {
 export async function logOut(): Promise<void> {
   const version = sessionVersion;
   try {
+    await disablePush().catch(() => {});
     await api.logOut();
   } finally {
     if (version === sessionVersion) resetAuth("unauthenticated");

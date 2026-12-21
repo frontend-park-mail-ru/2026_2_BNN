@@ -1,0 +1,260 @@
+@media (max-width: 800px) {
+  .onlineconf {
+    min-height: 0;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    gap: 8px;
+
+    &__header {
+      flex-basis: 52px;
+      gap: 8px;
+      padding-inline: 8px;
+    }
+
+    &__brand,
+    &__account {
+      gap: 8px;
+    }
+
+    &__avatar {
+      width: 40px;
+      height: 40px;
+    }
+
+    &__create {
+      width: auto;
+      height: 40px;
+      padding-inline: 10px;
+    }
+
+    &__logo img {
+      width: 80px;
+      height: 40px;
+    }
+
+    &__drawer {
+      display: grid;
+      width: 40px;
+      height: 40px;
+    }
+
+    &__backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 11;
+      background: rgb(15 33 64 / 40%);
+    }
+
+    &__sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 12;
+      width: min(320px, 80vw);
+      flex-direction: column-reverse;
+      border-radius: 0 20px 20px 0;
+      padding-top: env(safe-area-inset-top);
+      visibility: hidden;
+      transform: translateX(-100%);
+      transition:
+        transform 180ms ease,
+        visibility 180ms;
+
+      &_open {
+        visibility: visible;
+        transform: translateX(0);
+      }
+    }
+
+    &__heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      h2 {
+        padding: 10px 0 10px 9.5px;
+      }
+    }
+
+    &__library {
+      padding-inline: 8px;
+    }
+
+    &__rail {
+      flex: 0 0 auto;
+      flex-direction: row;
+      justify-content: space-evenly;
+      padding: 4px 0 max(4px, env(safe-area-inset-bottom));
+    }
+
+    &__rail-nav {
+      flex: 1;
+      flex-direction: row;
+      justify-content: space-evenly;
+      gap: 0;
+    }
+
+    &__rail .onlineconf__icon {
+      width: 44px;
+      height: 44px;
+    }
+
+    &__panel {
+      padding: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .onlineconf__sidebar {
+      transition: none;
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  .onlineconf {
+    &__product {
+      font-size: 14px;
+    }
+
+    &__logo img {
+      width: 64px;
+      height: auto;
+    }
+
+    &__header &__drawer,
+    &__create {
+      width: 36px;
+    }
+
+    &__create {
+      padding: 0;
+
+      span {
+        display: none;
+      }
+
+      svg {
+        display: block;
+      }
+    }
+  }
+}
+
+.key-editor,
+.admins,
+.rollout-editor {
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--muted);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+  input[readonly],
+  :disabled {
+    opacity: 0.7;
+  }
+  button {
+    --control-bg: var(--button-bg);
+    --control-hover: var(--button-secondary-hover);
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 var(--space-m);
+    border: 0;
+    border-radius: var(--button-rad);
+    background-color: var(--control-bg);
+    color: var(--text);
+    line-height: 1.25;
+    transition: background-color 0.3s ease;
+
+    &:enabled:hover {
+      background-color: var(--control-hover);
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  button[type="submit"],
+  button[data-flag-search],
+  button[data-rollout-bind],
+  button[data-rollout-approve] {
+    --control-bg: var(--accent);
+    --control-hover: var(--accent-soft);
+    color: var(--button-accent-text);
+  }
+}
+
+.key-editor {
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  label {
+    display: block;
+    margin: 16px 0 8px;
+    line-height: 1.6;
+  }
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    width: 100%;
+  }
+  textarea {
+    resize: vertical;
+    line-height: 1.6;
+  }
+  input[type="checkbox"] {
+    min-height: auto;
+  }
+  button[data-key-delete] {
+    --control-bg: var(--error);
+    --control-hover: color-mix(in srgb, var(--error) 85%, var(--bg));
+    color: var(--button-danger-text);
+  }
+
+  .flag-editor__chips button {
+    --control-bg: transparent;
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  &__check {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  &__error {
+    color: var(--text);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  &__error:empty {
+    display: none;
+  }
+  [aria-invalid="true"] {
+    border-width: 2px;
+  }
+  [data-flag-editor] {
+    margin-top: 20px;
+    line-height: 1.8;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}

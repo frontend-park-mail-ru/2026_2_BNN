@@ -1,3 +1,4 @@
+import { tagStore } from "./tag-store";
 import { api, ApiError } from "@/api";
 import type { TagInput } from "@/types/tag";
 import type { Tag } from "@/types/tag";
@@ -19,17 +20,30 @@ dispatcher.register((action) => {
  *
  * @returns Теги с сервера.
  */
-export function loadTags(): Promise<Tag[]> {
+export function loadTags(fresh = false): Promise<Tag[]> {
+  if (fresh && loading) {
+    const version = sessionVersion;
+    const reload = () => (version === sessionVersion ? loadTags(true) : []);
+    return loading.then(reload, reload);
+  }
   if (loading) return loading;
   const version = sessionVersion;
   const revision = mutationVersion;
   const request = api
-    .getTags()
+    .getTags(fresh ? "no-store" : undefined)
     .then(
       (tags) => {
         if (version !== sessionVersion)
           throw new Error("Сессия изменилась во время загрузки тегов");
-        if (revision === mutationVersion) dispatcher.dispatch({ type: "tags/loaded", tags });
+        if (revision === mutationVersion) {
+          if (fresh) {
+            const ids = new Set(tags.map((tag) => tag.id));
+            for (const tag of tagStore.getState().tags) {
+              if (!ids.has(tag.id)) dispatcher.dispatch({ type: "tags/deleted", id: tag.id });
+            }
+          }
+          dispatcher.dispatch({ type: "tags/loaded", tags });
+        }
         return tags;
       },
       (error) => {

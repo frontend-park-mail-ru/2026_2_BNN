@@ -1,0 +1,54 @@
+<dialog class="ai-chat" aria-labelledby="ai-title">
+    <header>
+        <button type="button" class="icon-button" data-back aria-label="Назад" hidden>←</button>
+        <h2 id="ai-title" tabindex="-1">Чат с ИИ</h2>
+        <button type="button" class="icon-button" data-settings aria-label="Настройки подключений">{{> icon name="settings"}}</button>
+        <button type="button" class="icon-button" data-close aria-label="Закрыть чат">{{> icon name="close"}}</button>
+    </header>
+    <div class="threads" hidden>
+        <div class="threads__bar"></div>
+        <div class="threads__feed" tabindex="0" aria-label="Содержимое чата"></div>
+        <div class="threads__status" role="status"></div>
+        <div class="threads__composer" hidden>
+            <textarea rows="1" placeholder="Напишите сообщение…" aria-label="Сообщение" enterkeyhint="enter"></textarea>
+            <button type="button" class="ai-action" data-send aria-label="Отправить"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+        </div>
+    </div>
+    <div class="ai-chat__body">
+        <p role="status"></p>
+        <section data-home>
+            <div class="ai-chat__mark">{{> icon name="message"}}</div>
+            <h3></h3>
+            <p></p>
+            <button type="button" class="ai-action" data-manage></button>
+        </section>
+        <section data-list hidden>
+            <p>Можно подключить несколько сервисов. Запросы оплачиваются по тарифам выбранного провайдера.</p>
+            <div data-providers></div>
+        </section>
+        <form hidden novalidate autocomplete="off">
+            <div class="key-label"><label for="ai-key">API-ключ</label><a target="_blank" rel="noopener noreferrer">Получить ключ ↗</a></div>
+            <div class="ai-chat__field">
+                <input id="ai-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Вставьте ключ" aria-describedby="ai-error">
+                <button type="button" class="icon-button" data-reveal aria-label="Показать ключ" aria-pressed="false">{{> icon name="eye"}}</button>
+            </div>
+
+            <details>
+                <summary>Настроить модель</summary>
+                <label for="ai-model">Модель</label>
+                <input id="ai-model" placeholder="По умолчанию" spellcheck="false" autocapitalize="none">
+                <p>Оставьте поле пустым для модели по умолчанию. При смене модели введите ключ заново.</p>
+            </details>
+            <p>BNN передаст ключ провайдеру для проверки. Запросы оплачиваются по тарифу провайдера.</p>
+            <button class="ai-action" type="submit"></button>
+        </form>
+        <section data-confirm hidden>
+            <h3></h3>
+            <p>История чатов сохранится. Для новых сообщений понадобится снова подключить сервис.</p>
+            <button type="button" class="ai-action" data-remove>Отключить</button>
+            <button type="button" class="ai-action" data-cancel>Отмена</button>
+        </section>
+        <p role="alert" id="ai-error"></p>
+        <button type="button" class="ai-action" data-retry hidden>Повторить</button>
+    </div>
+</dialog>

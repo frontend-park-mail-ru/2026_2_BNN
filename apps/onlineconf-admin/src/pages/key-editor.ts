@@ -4,7 +4,7 @@ import { mountFlagEvaluation } from "../components/flag-evaluation";
 import { mountFlagRollout } from "../components/flag-rollout";
 import { mountFlagSchedules } from "../components/flag-schedules";
 import { readConfig } from "../utils/config-value";
-import template from "../templates/key-editor.hbs";
+import template from "../templates/pages/key-editor.hbs";
 import {
   scopeLabel,
   type CreateKeyInput,

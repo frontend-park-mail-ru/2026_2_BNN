@@ -1,0 +1,179 @@
+@media (min-width: 800.01px) {
+  .sidebar {
+    transition: width 0.36s cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  .sidebar__nav {
+    flex: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+    > * {
+      flex-shrink: 0;
+    }
+  }
+  .sidebar .sidebar__library {
+    transition:
+      opacity 0.22s,
+      translate 0.36s;
+    flex: 0 0 calc(var(--side-panel-width) - 75px);
+  }
+  .sidebar.sidebar_folded {
+    width: 75px;
+    .sidebar__library {
+      opacity: 0;
+      translate: -32px;
+      pointer-events: none;
+    }
+    .sidebar-fold .icon {
+      transform: scaleX(-1);
+    }
+  }
+  .notebook__actions {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 4px;
+    justify-content: flex-end;
+    width: 45px;
+    > * {
+      flex-shrink: 0;
+    }
+    > :not(.note-menu) {
+      visibility: hidden;
+      opacity: 0;
+      translate: 32px 0;
+      transition:
+        opacity 0.2s,
+        translate 0.3s,
+        background-color 180ms ease,
+        box-shadow 220ms ease,
+        visibility 0.3s;
+    }
+    &.actions-open,
+    &.actions-preview {
+      width: min(394px, 100%);
+      background: var(--bg);
+      border-radius: 24px;
+      > :not(.note-menu) {
+        visibility: visible;
+        opacity: 1;
+        translate: none;
+      }
+    }
+    transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .notebook__toolbar .notebook__actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .notebook__actions > .note-appearance-menu {
+    z-index: 6;
+  }
+
+  .notebook__toolbar .notebook__nav {
+    flex-basis: 0;
+  }
+  @container (max-width: 460px) {
+    .notebook__actions:is(.actions-open, .actions-preview) {
+      gap: 1px;
+      > .icon-button,
+      .note-menu > button,
+      .note-appearance-menu > button {
+        width: clamp(24px, calc((100cqw - 40px) / 8), 36px);
+        .icon {
+          width: 20px;
+          height: 20px;
+        }
+      }
+    }
+  }
+  @media (hover: hover) {
+    .header__create-group {
+      display: grid;
+      grid-template-columns: 45px minmax(0, 1fr);
+      width: 244px;
+      flex: 0 0 244px;
+      transition: grid-template-columns 0.36s ease;
+      .header__import,
+      .header__create {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 0;
+        transition: background 0.25s;
+        border-radius: 999px;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .header__import {
+        width: 100%;
+        .icon {
+          flex-shrink: 0;
+        }
+      }
+      .header__create {
+        width: 100%;
+        position: relative;
+      }
+      .header__create-label {
+        max-width: 154px;
+        overflow: hidden;
+        transition:
+          max-width 0.36s ease,
+          margin 0.36s ease,
+          opacity 0.18s;
+      }
+      .header__import span {
+        display: block;
+        max-width: 0;
+        opacity: 0;
+        transition:
+          max-width 0.36s,
+          opacity 0.2s;
+        margin: 0;
+        font: 14px var(--font-main);
+      }
+      &:has(.header__import:is(:hover, :focus-visible)) {
+        grid-template-columns: 199px minmax(0, 1fr);
+
+        .header__import {
+          background: var(--accent);
+          span {
+            max-width: 160px;
+            opacity: 1;
+            margin-left: 6px;
+          }
+        }
+        .header__create {
+          background: color-mix(in srgb, var(--accent) 55%, var(--bg));
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+        }
+        .header__create-label {
+          max-width: 0;
+          margin-inline-start: 0;
+          opacity: 0;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .sidebar .sidebar-fold {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notes
+    :is(
+      .sidebar,
+      .sidebar__library,
+      .notebook__actions,
+      .notebook__actions > *,
+      .header__create-group,
+      .header__create-group > *,
+      .header__create-label,
+      .header__import span
+    ) {
+    transition: none !important;
+  }
+}

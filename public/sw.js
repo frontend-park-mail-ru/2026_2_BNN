@@ -2,14 +2,14 @@ const STATIC_CACHE = "bnn-static-__BUILD_ID__";
 const API_CACHE = "bnn-api";
 const HANDLEBARS_RUNTIME_URL =
   "https://cdn.jsdelivr.net/npm/handlebars@4.7.10/dist/handlebars.runtime.min.js";
+const MANIFEST_URL = "/manifest.webmanifest";
 const TEMPLATES_URL = "/templates.compiled.js";
 
 const SHELL_FILES = [
-  "/manifest.webmanifest",
-  "/assets/icons/pwa/bnn-apple-touch-icon-180.png",
-  "/assets/icons/pwa/bnn-pwa-192.png",
-  "/assets/icons/pwa/bnn-pwa-512.png",
-  "/assets/icons/pwa/bnn-pwa-maskable.svg",
+  MANIFEST_URL,
+  "/assets/icons/pwa/bnn-apple-touch-icon-180.png?v=2",
+  "/assets/icons/pwa/bnn-letter-192.png",
+  "/assets/icons/pwa/bnn-letter-512.png",
   "/assets/icons/ui/sprite.svg?v=4",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
@@ -321,10 +321,70 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (url.pathname === MANIFEST_URL) {
+    event.respondWith(
+      networkOrPrecached(new Request(request, { cache: "no-cache" }), MANIFEST_URL)
+    );
+    return;
+  }
+
   if (url.pathname === TEMPLATES_URL) {
     event.respondWith(networkOrPrecached(request, TEMPLATES_URL));
     return;
   }
 
   event.respondWith(fromCache(request, STATIC_CACHE));
+});
+
+async function activePushUser() {
+  const cache = await caches.open("bnn-push");
+  return (await cache.match("/__calendar_user"))?.text();
+}
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let data;
+      try {
+        data = event.data?.json();
+      } catch {
+        return;
+      }
+      if (
+        data?.type !== "note_reminder" ||
+        !data.user_id ||
+        data.user_id !== (await activePushUser()) ||
+        !data.notification_id ||
+        !data.note_id
+      )
+        return;
+      await self.registration.showNotification("Напоминание о заметке", {
+        tag: data.notification_id,
+        icon: "/assets/icons/pwa/bnn-letter-192.png",
+        data,
+      });
+      for (const client of await self.clients.matchAll({ type: "window" }))
+        client.postMessage({ ...data, open: false });
+    })()
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  const data = event.notification.data;
+  if (data?.type !== "note_reminder") return;
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      if (
+        !data.user_id ||
+        data.user_id !== (await activePushUser()) ||
+        !/^[a-f0-9-]{36}$/i.test(data.note_id)
+      )
+        return;
+      const windows = await self.clients.matchAll({ type: "window" });
+      const client = windows.find((w) => new URL(w.url).pathname.startsWith("/notes"));
+      if (client) {
+        await client.focus();
+        client.postMessage({ ...data, open: true });
+      } else await self.clients.openWindow("/notes/" + data.note_id);
+    })()
+  );
 });

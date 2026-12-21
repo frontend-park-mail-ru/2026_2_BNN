@@ -1,5 +1,5 @@
 import { ApiError, evaluateFlag, searchUsers } from "../api/api";
-import template from "../templates/flag-evaluation.hbs";
+import template from "../templates/components/flag-evaluation.hbs";
 import type { FlagEvaluation } from "../types/onlineconf";
 
 const REASONS: Record<FlagEvaluation["reason"], string> = {

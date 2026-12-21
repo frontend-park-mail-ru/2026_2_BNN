@@ -1,358 +1,310 @@
 import { api, ApiError, type ApiToken } from "@/api";
 
-const MAX_TOKENS = 10;
-const LOAD_FAILED = "Не удалось загрузить токены, попробуйте позже";
-const CREATE_FAILED = "Не удалось создать токен, попробуйте позже";
-const REVOKE_FAILED = "Не удалось отозвать токен, попробуйте позже";
-
-const dateFormat = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-/** Что экрану «Доступ для ИИ» нужно от модалки профиля. */
+const url = import.meta.env.VITE_MCP_URL || "https://brandnewnotes.ru/mcp";
+const fmt = new Intl.DateTimeFormat("ru-RU", { dateStyle: "long" });
+const relative = new Intl.RelativeTimeFormat("ru", { numeric: "auto" });
+const remaining = (t: ApiToken) => Date.parse(t.expires_at) - Date.now();
+function lastUsed(value: string | null) {
+  if (!value) return "Ещё не использовался";
+  const m = Math.floor((Date.now() - Date.parse(value)) / 60000);
+  return (
+    "Использовался " +
+    (m < 1
+      ? "только что"
+      : m < 60
+        ? relative.format(-m, "minute")
+        : m < 1440
+          ? relative.format(-Math.floor(m / 60), "hour")
+          : relative.format(-Math.floor(m / 1440), "day"))
+  );
+}
+function guide(index: number, token: string) {
+  const server = { type: "http", url, headers: { Authorization: "Bearer " + token } };
+  switch (index) {
+    case 0:
+      return [
+        "Выполните команду в личном терминале. Она может остаться в истории команд.",
+        "claude mcp add --transport http bnn " +
+          url +
+          ' --header "Authorization: Bearer ' +
+          token +
+          '"',
+      ];
+    case 1:
+      return [
+        "В настройках Claude откройте Connectors → Add custom connector. Если доступен API key, выберите Authorization: Bearer и вставьте токен. Подключение только через OAuth не поддерживается.",
+        url,
+      ];
+    case 2:
+      return [
+        "В VS Code через MCP: Open User Configuration добавьте сервер и параметр inputs. При подключении введите токен.",
+        JSON.stringify(
+          {
+            inputs: [
+              { type: "promptString", id: "bnn-token", description: "Токен BNN", password: true },
+            ],
+            servers: {
+              bnn: { ...server, headers: { Authorization: "Bearer ${input:bnn-token}" } },
+            },
+          },
+          null,
+          2
+        ),
+      ];
+    case 3:
+      return [
+        "Добавьте сервер в личный файл ~/.cursor/mcp.json. Если уже есть другие серверы, сохраните их.",
+        JSON.stringify({ mcpServers: { bnn: server } }, null, 2),
+      ];
+    default:
+      return [
+        "Выберите HTTP и задайте заголовок Authorization. Клиенты только с OAuth не поддерживаются.",
+        url + "\nAuthorization: Bearer " + token,
+      ];
+  }
+}
+function tokenRow(t: ApiToken) {
+  const row = document.createElement("li");
+  row.className = "ai-access__item";
+  const left = remaining(t);
+  row.dataset.state = left <= 0 ? "expired" : left < 7 * 86400000 ? "soon" : "active";
+  const info = document.createElement("div");
+  info.className = "ai-access__info";
+  const name = document.createElement("p");
+  name.className = "ai-access__name";
+  name.textContent = t.name;
+  const badge = document.createElement("span");
+  badge.className = "ai-access__badge";
+  badge.textContent = left <= 0 ? "Истёк" : left < 7 * 86400000 ? "Скоро истечёт" : "Активен";
+  const meta = document.createElement("p");
+  meta.className = "ai-access__meta";
+  meta.textContent =
+    (left <= 0 ? "Истёк " : "Действует до ") +
+    fmt.format(new Date(t.expires_at)) +
+    "\n" +
+    lastUsed(t.last_used_at);
+  meta.dataset.tooltip =
+    "Создан " +
+    fmt.format(new Date(t.created_at)) +
+    ". Данные об использовании могут отставать на 10 минут.";
+  info.append(name, badge, meta);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "profile__button profile__button_danger";
+  button.dataset.aiRevoke = t.id;
+  button.textContent = left <= 0 ? "Удалить" : "Отозвать";
+  row.append(info, button);
+  return row;
+}
 export interface AiAccessOptions {
   showToast(message: string, ok?: boolean): void;
   onUnauthorized(): void;
 }
-
-/** Экран «Доступ для ИИ» внутри модалки профиля. */
-export interface AiAccess {
-  /** Загружает список токенов. Вызывать, когда экран показан. */
-  open(): Promise<void>;
-  /** Прячет показанный токен и чистит форму. Вызывать при уходе с экрана. */
-  reset(): void;
-  /** Клики по кнопкам экрана. `true`, если клик обработан. */
-  handleClick(target: Element): boolean;
-  /** Отправка формы создания. `true`, если это её форма. */
-  handleSubmit(form: HTMLFormElement): Promise<boolean>;
-}
-
-/**
- * Адрес MCP на текущем хосте: в проде https://brandnewnotes.ru/mcp.
- *
- * @returns Полный URL.
- */
-function mcpUrl(): string {
-  return `${window.location.origin}/mcp`;
-}
-
-/**
- * Команда, которую пользователь вставит в терминал, чтобы подключить Claude Code.
- *
- * @param token Секрет токена.
- * @returns Готовая команда.
- */
-function claudeCodeCommand(token: string): string {
-  return `claude mcp add --transport http bnn ${mcpUrl()} --header "Authorization: Bearer ${token}"`;
-}
-
-/**
- * Конфиг для Cursor и других клиентов, которые читают `mcpServers` из JSON.
- *
- * @param token Секрет токена.
- * @returns JSON с отступами.
- */
-function jsonConfig(token: string): string {
-  const config = {
-    mcpServers: {
-      bnn: { type: "http", url: mcpUrl(), headers: { Authorization: `Bearer ${token}` } },
-    },
-  };
-  return JSON.stringify(config, null, 2);
-}
-
-/**
- * Копирует текст. Если буфер обмена недоступен, выделяет текст в элементе.
- *
- * @param text Что скопировать.
- * @param source Элемент с этим текстом.
- * @returns `true`, если текст в буфере обмена.
- */
-async function copyText(text: string, source: Element): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(source);
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-    return false;
-  }
-}
-
-/**
- * Строка списка. Название пишем через textContent: его вводит пользователь.
- *
- * @param token Токен из API.
- * @returns Элемент `<li>`.
- */
-function tokenRow(token: ApiToken): HTMLLIElement {
-  const row = document.createElement("li");
-  row.className = "ai-access__item";
-
-  const info = document.createElement("div");
-  info.className = "ai-access__info";
-
-  const name = document.createElement("p");
-  name.className = "ai-access__name";
-  name.textContent = token.name;
-
-  const meta = document.createElement("p");
-  meta.className = "ai-access__meta";
-  const created = `Создан ${dateFormat.format(new Date(token.created_at))}`;
-  const used = token.last_used_at
-    ? `последний вход ${dateFormat.format(new Date(token.last_used_at))}`
-    : "ещё не использовался";
-  meta.textContent = `${created}, ${used}`;
-
-  info.append(name, meta);
-
-  const revoke = document.createElement("button");
-  revoke.className = "profile__button profile__button_danger";
-  revoke.type = "button";
-  revoke.dataset.aiRevoke = token.id;
-  revoke.textContent = "Отозвать";
-
-  row.append(info, revoke);
-  return row;
-}
-
-/**
- * Подключает экран «Доступ для ИИ».
- *
- * @param dialog Корневой элемент `[data-profile-dialog]`.
- * @param options Тост и выход при истёкшей сессии.
- * @returns Методы для profile.ts.
- */
-export function createAiAccess(dialog: HTMLElement, options: AiAccessOptions): AiAccess {
-  const view = dialog.querySelector<HTMLElement>("[data-profile-view='aiAccess']");
-  const form = view?.querySelector<HTMLFormElement>("[data-profile-form='aiToken']");
-  const error = view?.querySelector<HTMLElement>("[data-ai-error]");
-  const secret = view?.querySelector<HTMLElement>("[data-ai-secret]");
-  const list = view?.querySelector<HTMLUListElement>("[data-ai-list]");
-  const empty = view?.querySelector<HTMLElement>("[data-ai-empty]");
-  const limit = view?.querySelector<HTMLElement>("[data-ai-limit]");
-
-  const loadError = view?.querySelector<HTMLElement>("[data-ai-load-error]");
-  let shownId: string | null = null;
+export function createAiAccess(dialog: HTMLElement, options: AiAccessOptions) {
+  const view = dialog.querySelector<HTMLElement>(".ai-access")!;
+  const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
+    view.querySelector<T>(selector)!;
+  const form = get<HTMLFormElement>("form");
+  const submit = get<HTMLButtonElement>("[type=submit]");
+  const secret = get("[data-ai-secret]");
+  const token = get("[data-ai-token]");
+  const command = get("[data-ai-command]");
+  const confirm = get<HTMLDialogElement>("[data-revoke-dialog]");
+  const days = get<HTMLDetailsElement>("[data-days]");
   let tokens: ApiToken[] = [];
-  let busy = false;
-  let request = 0;
-
-  function setError(message: string): void {
-    if (error) {
-      error.textContent = message;
-    }
-  }
-
-  function render(): void {
-    list?.replaceChildren(...tokens.map(tokenRow));
-    if (empty) {
-      empty.hidden = tokens.length > 0;
-    }
-    const full = tokens.length >= MAX_TOKENS;
-    if (form) {
-      form.hidden = full;
-    }
-    if (limit) {
-      limit.hidden = !full;
-    }
-  }
-
-  function showSecret(token: string): void {
-    const fields: [string, string][] = [
-      ["[data-ai-token]", token],
-      ["[data-ai-command]", claudeCodeCommand(token)],
-      ["[data-ai-json]", jsonConfig(token)],
-    ];
-    for (const [selector, text] of fields) {
-      const node = secret?.querySelector(selector);
-      if (node) {
-        node.textContent = text;
-      }
-    }
-    if (secret) {
-      secret.hidden = false;
-    }
-  }
-
-  function clearSecret(): void {
-    shownId = null;
-    const selection = window.getSelection();
-    if (selection?.anchorNode && secret?.contains(selection.anchorNode))
-      selection.removeAllRanges();
-    secret
-      ?.querySelectorAll("[data-ai-token], [data-ai-command], [data-ai-json]")
-      .forEach((node) => {
-        node.textContent = "";
-      });
-    if (secret) {
-      secret.hidden = true;
-    }
-  }
-
-  function reset(): void {
-    request += 1;
+  let duration = 90,
+    request = 0,
     busy = false;
-    clearSecret();
-    if (loadError) loadError.hidden = true;
-    if (limit) limit.hidden = true;
-    form?.querySelector("button")?.removeAttribute("disabled");
-    form?.reset();
-    setError("");
-  }
-
-  function handleError(err: unknown, fallback: string): void {
-    if (err instanceof ApiError && err.status === 401) {
-      options.onUnauthorized();
-      return;
+  let pending: ApiToken | undefined;
+  let timer: number | undefined;
+  function selectDays(n: number) {
+    duration = n;
+    days.open = false;
+    for (const btn of days.querySelectorAll<HTMLButtonElement>("button")) {
+      const selected = Number(btn.dataset.daysValue) === n;
+      btn.setAttribute("aria-pressed", String(selected));
+      if (selected) get("[data-days] strong").textContent = btn.textContent;
     }
-    options.showToast(err instanceof ApiError ? err.message : fallback, false);
   }
-
-  async function open(): Promise<void> {
+  function render() {
+    const count = tokens.filter((t) => remaining(t) > 0).length;
+    get("[data-count]").textContent = count + " / 10";
+    form.hidden = count >= 10;
+    get("[data-ai-limit]").hidden = count < 10;
+    get("[data-ai-empty]").hidden = !!tokens.length;
+    const list = get("[data-ai-list]");
+    const focused = list.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement).dataset.aiRevoke
+      : null;
+    list.replaceChildren(...tokens.map(tokenRow));
+    if (focused)
+      list.querySelectorAll("button").forEach((b) => {
+        if (b.dataset.aiRevoke === focused) b.focus({ preventScroll: true });
+      });
+  }
+  function client(i: number) {
+    const [help, text] = guide(i, token.textContent || "YOUR_TOKEN");
+    get("[data-help]").textContent = help;
+    command.textContent = text;
+    view
+      .querySelectorAll<HTMLElement>("[data-client]")
+      .forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.client) === i)));
+  }
+  function showGuide(value = "", expires = "") {
+    token.textContent = value;
+    get("[data-issued]").hidden = !value;
+    get("[data-expiry]").textContent = value ? "Действует до " + fmt.format(new Date(expires)) : "";
+    get("[data-ai-home]").hidden = true;
+    secret.hidden = false;
+    const title = get("[data-ai-secret] h3");
+    title.textContent = value ? "Токен создан" : "Как подключить MCP";
+    client(0);
+    view.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  }
+  function hideGuide() {
+    const selection = window.getSelection();
+    if (selection?.anchorNode && secret.contains(selection.anchorNode)) selection.removeAllRanges();
+    token.textContent = command.textContent = "";
+    secret.hidden = true;
+    get("[data-ai-home]").hidden = false;
+    view.scrollTop = 0;
+  }
+  function reset() {
+    request++;
+    clearInterval(timer);
+    confirm.close();
+    pending = undefined;
+    hideGuide();
+    form.reset();
+    selectDays(90);
+    busy = submit.disabled = false;
+    get("[data-ai-error]").textContent = "";
+    get("[data-ai-load-error]").hidden = true;
+  }
+  function fail(e: unknown) {
+    if (e instanceof ApiError && e.status === 401) options.onUnauthorized();
+    else
+      options.showToast(
+        e instanceof ApiError ? e.message : "Не удалось связаться с сервером",
+        false
+      );
+  }
+  async function open() {
     reset();
     const current = request;
-    tokens = [];
     busy = true;
-    if (form) form.hidden = true;
-    if (empty) empty.hidden = true;
-    list?.replaceChildren();
+    form.hidden = get("[data-ai-limit]").hidden = get("[data-ai-empty]").hidden = true;
+    get("[data-count]").textContent = "Загрузка…";
+    get("[data-ai-list]").replaceChildren();
     try {
       const loaded = await api.getApiTokens();
-      if (current !== request) {
-        return;
-      }
+      if (current !== request) return;
       tokens = loaded;
       render();
-    } catch (err) {
-      if (current === request) {
-        if (loadError) loadError.hidden = false;
-        handleError(err, LOAD_FAILED);
-      }
+      timer = window.setInterval(render, 60000);
+    } catch (e) {
+      if (current !== request) return;
+      get("[data-count]").textContent = "";
+      get("[data-ai-load-error]").hidden = false;
+      fail(e);
     } finally {
       if (current === request) busy = false;
     }
   }
-
-  async function create(target: HTMLFormElement): Promise<void> {
-    if (busy || tokens.length >= MAX_TOKENS) return;
-    const current = request;
-    const input = target.elements.namedItem("name");
-    const name = input instanceof HTMLInputElement ? input.value.trim() : "";
-    // Считаем символы, а не UTF-16: так же считает бэкенд.
-    const length = [...name].length;
-    if (length === 0 || length > 64) {
-      setError("Название от 1 до 64 символов");
+  async function handleSubmit(target: HTMLFormElement) {
+    if (target !== form || busy || form.hidden || !secret.hidden) return;
+    const name = get<HTMLInputElement>("input[name=name]").value.trim();
+    const error = get("[data-ai-error]");
+    if (!name || [...name].length > 64) {
+      error.textContent = "Название от 1 до 64 символов";
       return;
     }
-    setError("");
-
-    const submit = target.querySelector<HTMLButtonElement>("[type='submit']");
-    if (submit) {
-      submit.disabled = true;
-    }
-    busy = true;
+    const current = request;
+    busy = submit.disabled = true;
+    error.textContent = "";
     try {
-      const created = await api.createApiToken(name);
-      if (current !== request) return;
-      const { token, ...metadata } = created;
-      target.reset();
-      tokens = [{ ...metadata, last_used_at: null }, ...tokens];
+      const { token: value, ...meta } = await api.createApiToken(name, duration);
+      if (request !== current) return;
+      tokens.unshift({ ...meta, last_used_at: null });
+      form.reset();
+      selectDays(90);
       render();
-      shownId = metadata.id;
-      showSecret(token);
-    } catch (err) {
-      if (current !== request) return;
-      if (err instanceof ApiError && (err.status === 400 || err.status === 409)) {
-        setError(err.message);
-        return;
-      }
-      handleError(err, CREATE_FAILED);
+      showGuide(value, meta.expires_at);
+    } catch (e) {
+      if (request !== current) return;
+      if (e instanceof ApiError && [400, 409].includes(e.status)) error.textContent = e.message;
+      else fail(e);
     } finally {
-      if (current === request) {
-        busy = false;
-        if (submit) submit.disabled = false;
-      }
+      if (current === request) busy = submit.disabled = false;
     }
   }
-
-  async function revoke(button: HTMLButtonElement, id: string): Promise<void> {
-    if (busy) return;
+  async function revoke(t: ApiToken) {
     const current = request;
-    // Первый клик просит подтверждение, второй отзывает.
-    if (button.dataset.confirm !== "true") {
-      button.dataset.confirm = "true";
-      button.textContent = "Точно отозвать?";
-      return;
-    }
-
     busy = true;
-    button.disabled = true;
+    confirm.close();
     try {
-      await api.revokeApiToken(id);
-    } catch (err) {
-      if (current !== request) return;
-      // 404: токен уже отозван в другой вкладке, просто убираем строку.
-      if (!(err instanceof ApiError && err.status === 404)) {
-        button.disabled = false;
-        handleError(err, REVOKE_FAILED);
+      await api.revokeApiToken(t.id);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 404)) {
+        if (current === request) fail(e);
         return;
       }
     } finally {
       if (current === request) busy = false;
     }
     if (current !== request) return;
-    if (id === shownId) clearSecret();
-    tokens = tokens.filter((token) => token.id !== id);
+    tokens = tokens.filter((x) => x.id !== t.id);
     render();
-    options.showToast("Токен отозван");
+    options.showToast(remaining(t) <= 0 ? "Токен удалён" : "Токен отозван");
   }
-
-  function handleClick(target: Element): boolean {
-    if (!view?.contains(target)) {
-      return false;
+  async function copy(source: HTMLElement) {
+    const current = request;
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      if (current === request) options.showToast("Скопировано");
+    } catch {
+      if (current !== request || secret.hidden) return;
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      options.showToast("Текст выделен. Скопируйте его вручную.", false);
     }
-
-    if (target.closest("[data-ai-retry]")) {
-      if (!busy) void open();
-      return true;
-    }
-
-    const revokeButton = target.closest<HTMLButtonElement>("[data-ai-revoke]");
-    if (revokeButton?.dataset.aiRevoke) {
-      void revoke(revokeButton, revokeButton.dataset.aiRevoke);
-      return true;
-    }
-
-    const copyButton = target.closest<HTMLElement>("[data-ai-copy]");
-    if (copyButton?.dataset.aiCopy && !secret?.hidden) {
-      const source = secret?.querySelector(copyButton.dataset.aiCopy);
-      if (source?.textContent) {
-        const current = request;
-        void copyText(source.textContent, source).then((ok) => {
-          if (current !== request) return;
-          options.showToast(ok ? "Скопировано" : "Не удалось скопировать, текст выделен", ok);
-        });
+  }
+  function handleClick(target: Element) {
+    if (!view.contains(target)) return false;
+    const b = target.closest("button");
+    if (!b) return false;
+    const d = b.dataset;
+    if (d.aiCopy && !secret.hidden) void copy(get(d.aiCopy));
+    else if (d.client) client(Number(d.client));
+    else if (d.daysValue) {
+      selectDays(Number(d.daysValue));
+      get("summary").focus();
+    } else if (b.matches("[data-done]")) {
+      hideGuide();
+      get("[data-guide]").focus();
+    } else if (b.matches("[data-dismiss]")) confirm.close();
+    else if (!busy) {
+      if (b.matches("[data-guide]")) showGuide();
+      else if (b.matches("[data-ai-retry]")) void open();
+      else if (b.matches("[data-confirm]") && pending && confirm.open) void revoke(pending);
+      else if (d.aiRevoke) {
+        pending = tokens.find((t) => t.id === d.aiRevoke);
+        if (pending) {
+          const action = remaining(pending) <= 0 ? "Удалить" : "Отозвать";
+          get("#revoke-title").textContent = action + " токен «" + pending.name + "»?";
+          get("[data-revoke-info]").textContent =
+            remaining(pending) <= 0
+              ? "Срок действия уже истёк. Токен исчезнет из списка."
+              : "Клиенты с этим токеном сразу потеряют доступ к заметкам.";
+          get("[data-confirm]").textContent = action;
+          confirm.showModal();
+        }
       }
-      return true;
     }
-
-    return false;
-  }
-
-  async function handleSubmit(target: HTMLFormElement): Promise<boolean> {
-    if (target.dataset.profileForm !== "aiToken") {
-      return false;
-    }
-    await create(target);
     return true;
   }
-
-  return { open, reset, handleClick, handleSubmit };
+  return { open, reset, handleSubmit, handleClick };
 }
