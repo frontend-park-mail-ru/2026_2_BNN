@@ -1,5 +1,5 @@
 import { SharePage } from "@/pages/share/page";
-import { InvitePage } from "@/pages/invite";
+import { InvitePage } from "@/pages/invite/page";
 import { invitePath } from "@/utils/note-invite";
 import { NotesPage } from "@/pages/notes";
 import { LoginPage } from "@/pages/auth/login";
