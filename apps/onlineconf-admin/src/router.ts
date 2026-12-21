@@ -26,7 +26,10 @@ function resolveRoute(path: string): Route {
 /** Связывает маршруты админки с History API и учитывает запрет ухода с черновика. */
 export function startRouter(render: (route: Route) => void, canLeave: () => boolean = () => true) {
   const events = new AbortController();
-  let index = 0;
+  // После перезагрузки сохраняем расстояние до соседних записей истории.
+  let index: number = Number.isSafeInteger(history.state?.onlineconfIndex)
+    ? history.state.onlineconfIndex
+    : 0;
   let restoring = false;
 
   history.replaceState({ ...history.state, onlineconfIndex: index }, "");

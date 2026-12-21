@@ -110,6 +110,7 @@ export class AvatarCrop {
    *
    * @param canvas Элемент `[data-avatar-crop]`.
    * @param file Выбранный JPEG, PNG или WebP.
+   * @param shape Форма рамки. Для обложки используется соотношение сторон 5:1.
    * @returns Кроппер или `null`, если файл не декодируется.
    */
   static async open(
@@ -135,8 +136,8 @@ export class AvatarCrop {
       const fileName = file instanceof File ? file.name : "image";
       const crop = new AvatarCrop(canvas, ctx, image, url, fileName, mime, shape);
       crop.layout();
-      crop.bind();
       crop.draw();
+      crop.bind();
       return crop;
     } catch {
       URL.revokeObjectURL(url);
@@ -169,8 +170,10 @@ export class AvatarCrop {
   }
 
   /**
-   * Отдаёт квадрат 512×512 в том же формате, что и исходный файл.
+   * Экспортирует квадрат для аватара или значка и кадр 5:1 для обложки.
+   * Для обложки запрашивает WebP с резервным форматом PNG.
    *
+   * @param outputSize Ширина результата в пикселях, по умолчанию 512.
    * @returns Файл для `updateAvatar` или `null`, если холст не смог собрать blob.
    */
   async toFile(outputSize = OUTPUT): Promise<File | null> {

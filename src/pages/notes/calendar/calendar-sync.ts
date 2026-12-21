@@ -4,6 +4,7 @@ import { clearPush } from "@/services/notifications/calendar-push";
 
 export const MINUTE = 60_000;
 
+/** Планирует обновления календаря и откладывает их, пока вкладка скрыта или нет сети. */
 export function calendarSync(signal: AbortSignal) {
   const user = authStore.getState().user?.id;
   const watchers = new Set<() => void>();

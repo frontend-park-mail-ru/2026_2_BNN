@@ -35,6 +35,7 @@ export type Result = {
 export type Job = { path: string; version: number; expires: number };
 
 const bytes = (s: string) => new TextEncoder().encode(s).byteLength;
+/** Проверяет язык, код и стандартный ввод перед запуском. */
 export function validate(text: string, language: string, stdin: string) {
   if (!supported(language)) return "Выберите Python, JavaScript, Go или C++.";
   if (!text.trim()) return "Введите код для запуска.";
@@ -45,6 +46,7 @@ export function validate(text: string, language: string, stdin: string) {
   return "";
 }
 
+/** Запускает выполнение кода для указанной версии блока. */
 export async function start(
   note: string,
   block: string,
@@ -84,6 +86,7 @@ function wait(ms: number, signal: AbortSignal) {
   });
 }
 
+/** Опрашивает статус задания до завершения, отмены или исчерпания попыток. */
 export async function poll(job: Job, signal: AbortSignal, update: (value: Result) => void) {
   let delay = 2000;
   for (let i = 0; i < 30; i++) {
@@ -107,6 +110,7 @@ export async function poll(job: Job, signal: AbortSignal, update: (value: Result
   return false;
 }
 
+/** Преобразует ошибку запуска кода в сообщение для пользователя. */
 export function message(error: unknown) {
   if (!(error instanceof ApiError)) return "Не удалось получить ответ. Проверьте соединение.";
   if (error.code === "execution_disabled") return "Запуск программ временно отключён.";

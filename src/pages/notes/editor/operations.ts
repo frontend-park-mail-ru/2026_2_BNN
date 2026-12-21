@@ -40,6 +40,7 @@ type Ack = { version: number };
 const positiveVersion = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
+/** Сравнивает содержимое блоков без учёта их идентификаторов и версий. */
 export function sameContent(a: BlockContent, b: BlockContent): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof BlockContent)[]);
   return [...keys].every((key) => {
@@ -59,6 +60,7 @@ const sameTags = (a: readonly string[], b: readonly string[]) =>
 const ids = (blocks: readonly DraftBlock[]) => blocks.map((block) => block.id);
 const conflict = () => new ApiError("Заметка изменилась на сервере", 409);
 
+/** Готовит исходное состояние заметки для вычисления изменений. */
 export function baseFromNote(note: {
   id: string;
   version?: number | null;
@@ -250,6 +252,7 @@ function applyBatch(base: Base, batch: Batch, latest: Base): Base {
   };
 }
 
+/** Создаёт механизм сохранения изменений заметки пакетами операций. */
 export function createOperationSave(options: {
   isCurrent: (id: string) => boolean;
   onSnapshot: (note: Note) => void;

@@ -1,10 +1,43 @@
-<div class="note-action-dialog note-action-dialog_popover" id="share-popover"
-     data-share-popover role="group" aria-labelledby="share-popover-title" hidden>
-    <p class="note-action-dialog__role" id="share-popover-title">Поделиться</p>
-    <button class="block-menu__item" type="button" data-share-provider="telegram">{{> icon name="telegram" size="s"}} Telegram</button>
-    <button class="block-menu__item" type="button" data-share-provider="vk">{{> icon name="vk" size="s"}} VK</button>
-    <button class="block-menu__item" type="button" data-share-provider="whatsapp">{{> icon name="whatsapp" size="s"}} WhatsApp</button>
-    <button class="block-menu__item" type="button" data-collaboration-open hidden>{{> icon name="collaboration" size="s"}} Совместный доступ</button>
-    <button class="block-menu__item" type="button" data-export-markdown>{{> icon name="markdown" size="s"}} <span data-markdown-label>Экспорт в Markdown</span></button>
-    <button class="block-menu__item" type="button" data-export-pdf>{{> icon name="pdf" size="s"}} Экспорт в PDF</button>
+<div class="note-action-dialog note-action-dialog_popover share-panel" id="share-popover"
+ data-share-popover role="group" aria-labelledby="share-popover-title" hidden>
+ <div class="share-panel__top">
+  <button type="button" data-share-back aria-label="Назад" hidden>
+   {{> icon name="arrow-left"}}
+  </button>
+  <strong id="share-popover-title">Поделиться</strong>
+  <button type="button" data-share-close aria-label="Закрыть">{{> icon name="close" size="s"}}</button>
+ </div>
+ <div data-share-screen="home">
+  <button class="block-menu__item" type="button" data-share-next="access">{{> icon name="collaboration"}} Предоставить доступ</button>
+  <button class="block-menu__item" type="button" data-share-next="public">{{> icon name="share"}} Поделиться заметкой</button>
+  <hr>
+  <button class="block-menu__item" type="button" data-export-markdown>{{> icon name="markdown"}} <span data-markdown-label>Экспорт в Markdown</span></button>
+  <button class="block-menu__item" type="button" data-export-pdf>{{> icon name="pdf"}} Экспорт в PDF</button>
+ </div>
+ <div data-share-screen="channels" hidden>
+  <p data-share-hint></p>
+  <button class="block-menu__item" type="button" data-share-provider="telegram">{{> icon name="telegram"}} Telegram</button>
+  <button class="block-menu__item" type="button" data-share-provider="vk">{{> icon name="vk"}} VK</button>
+  <button class="block-menu__item" type="button" data-share-provider="whatsapp">{{> icon name="whatsapp"}} WhatsApp</button>
+  <button class="block-menu__item" type="button" data-collaboration-open hidden>{{> icon name="collaboration"}} Совместный доступ</button>
+  <button class="block-menu__item" type="button" data-share-next="manage" hidden>{{> icon name="share"}} Управление ссылкой</button>
+ </div>
+ <div data-share-screen="manage" hidden>
+  <span data-link-state></span>
+  <p data-link-info role="status"></p>
+  <div class="share-panel__link" data-link-field hidden>
+   <input readonly data-link-url aria-label="Публичная ссылка">
+   <button type="button" class="share-panel__copy" data-public-action="copy"
+    aria-label="Скопировать ссылку" data-tooltip="Скопировать ссылку">
+    {{> icon name="copy"}}
+   </button>
+  </div>
+  <div class="share-panel__actions">
+   <button type="button" data-public-action="issue">Создать ссылку</button>
+   <button type="button" data-public-action="revoke">Отключить</button>
+   <button type="button" data-public-action="retry">Повторить</button>
+   <button type="button" data-public-action="confirm"></button>
+   <button type="button" data-public-action="cancel">Отмена</button>
+  </div>
+ </div>
 </div>

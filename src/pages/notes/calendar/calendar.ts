@@ -55,6 +55,7 @@ const dayKey = (d: Date) =>
   ].join("-");
 const time = (d: Date) => d.toTimeString().slice(0, 5);
 const path = (id: string) => "/api/notes/" + id + "/schedule";
+/** Подключает календарь к странице заметок. */
 export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
   const popup = element("dialog", "", "planner");
   popup.setAttribute("aria-labelledby", "planner-heading");

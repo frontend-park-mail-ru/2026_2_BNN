@@ -1,5 +1,6 @@
 import { states, type Result } from "./service";
 
+/** Создаёт интерфейс консоли для блока кода. */
 export function terminal(panel: HTMLElement) {
   const root = panel.querySelector<HTMLElement>("[data-terminal]")!;
   const status = root.querySelector<HTMLElement>("[data-state]")!;

@@ -1,6 +1,7 @@
 import { toBlockView } from "./block-view";
 import type { EditorDocument } from "../document";
 
+/** Обрабатывает клавиши в структурированных блоках, пропуская консоль. */
 export function structureKey(event: KeyboardEvent): void {
   const field = event.target;
   if (field instanceof HTMLElement && field.closest("[data-console]")) return;
@@ -57,6 +58,7 @@ export function structureKey(event: KeyboardEvent): void {
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+/** Создаёт команды изменения структуры блоков с проверкой прав редактирования. */
 export function createStructureActions(
   page: HTMLElement,
   doc: EditorDocument,

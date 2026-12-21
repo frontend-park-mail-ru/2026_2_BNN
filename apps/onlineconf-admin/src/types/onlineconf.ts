@@ -1,6 +1,7 @@
 export const SCOPES = ["frontend", "backend", "auth", "notes"] as const;
 export type Scope = (typeof SCOPES)[number];
 
+/** Возвращает отображаемое название области конфигурации. */
 export function scopeLabel(scope: Scope): string {
   return scope.charAt(0).toUpperCase() + scope.slice(1);
 }

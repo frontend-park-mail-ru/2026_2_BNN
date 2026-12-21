@@ -4,7 +4,7 @@ import type { Theme } from "@/flux/ui/ui-action-types";
 
 import { transitionTheme } from "./transition";
 
-const SPRITE = "/assets/icons/ui/sprite.svg?v=4";
+const SPRITE = "/assets/icons/ui/sprite.svg?v=5";
 
 const THEME_ICONS: Record<Theme, string> = {
   light: "sunrise",

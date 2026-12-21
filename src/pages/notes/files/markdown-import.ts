@@ -21,6 +21,7 @@ const errors: Record<number, string> = {
   422: "Не удалось импортировать файл. Проверьте, что он непустой, сохранён в UTF-8 и укладывается в ограничения заметки.",
 };
 
+/** Формирует сообщение об ошибке импорта Markdown. */
 export function markdownImportError(status?: number): string {
   return (
     (status === undefined ? undefined : errors[status]) ??
@@ -28,6 +29,7 @@ export function markdownImportError(status?: number): string {
   );
 }
 
+/** Формирует предупреждение о результатах импорта Markdown. */
 export function markdownImportWarning(codes: string[]): string {
   const details = [...new Set(codes)].flatMap((code) =>
     Object.hasOwn(warnings, code) ? [warnings[code]] : []

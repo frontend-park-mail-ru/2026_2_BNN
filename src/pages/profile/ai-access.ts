@@ -100,6 +100,7 @@ export interface AiAccessOptions {
   showToast(message: string, ok?: boolean): void;
   onUnauthorized(): void;
 }
+/** Управляет выпуском, показом и отзывом токенов доступа к ИИ. */
 export function createAiAccess(dialog: HTMLElement, options: AiAccessOptions) {
   const view = dialog.querySelector<HTMLElement>(".ai-access")!;
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>

@@ -3,6 +3,7 @@ import { api, ApiError } from "@/api";
 const active = "/__calendar_user";
 const endpoint = "/api/calendar/push/";
 const storage = () => caches.open("bnn-push");
+/** Очищает локальное состояние push-уведомлений при завершении сессии. */
 export async function clearPush() {
   try {
     if (!("serviceWorker" in navigator)) return;
@@ -14,6 +15,7 @@ export async function clearPush() {
     /* Storage may be disabled. */
   }
 }
+/** Отключает push-уведомления календаря. */
 export async function disablePush() {
   if (!("serviceWorker" in navigator)) return;
   const reg = await navigator.serviceWorker.getRegistration();
@@ -30,6 +32,7 @@ export async function disablePush() {
     await sub?.unsubscribe();
   }
 }
+/** Управляет настройками push-уведомлений календаря. */
 export async function pushSettings(user: string) {
   if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window))
     return;

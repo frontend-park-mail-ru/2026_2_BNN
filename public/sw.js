@@ -10,7 +10,7 @@ const SHELL_FILES = [
   "/assets/icons/pwa/bnn-apple-touch-icon-180.png?v=2",
   "/assets/icons/pwa/bnn-letter-192.png",
   "/assets/icons/pwa/bnn-letter-512.png",
-  "/assets/icons/ui/sprite.svg?v=4",
+  "/assets/icons/ui/sprite.svg?v=5",
   "/assets/icons/bnn-favicon.svg",
   "/assets/icons/bnn-wordmark.svg",
   "/assets/icons/bnn-wordmark-dark.svg",
@@ -282,6 +282,15 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fromCache(request, STATIC_CACHE));
     return;
   }
+
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname === "/share" ||
+      url.pathname.startsWith("/api/public/") ||
+      url.pathname === "/api/shared-note/copy" ||
+      url.pathname.endsWith("/share-link"))
+  )
+    return;
 
   if (
     url.origin !== self.location.origin ||

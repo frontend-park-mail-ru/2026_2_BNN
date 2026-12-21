@@ -5,6 +5,7 @@ export function mountBlockReveal(region: HTMLElement, signal: AbortSignal) {
   let body: HTMLElement | null = null;
 
   const observer = new IntersectionObserver((entries) => {
+    if (signal.aborted) return;
     const visible = entries.filter((entry) => entry.isIntersecting);
     // Даже для плотных списков ограничиваем ожидание последней строки.
     const step = Math.min(65, 500 / Math.max(1, visible.length - 1));
@@ -33,6 +34,7 @@ export function mountBlockReveal(region: HTMLElement, signal: AbortSignal) {
 
   function clear() {
     observer.disconnect();
+    observer.takeRecords();
     for (const animation of animations.values()) animation.cancel();
     animations.clear();
     body

@@ -160,17 +160,19 @@ function copyNote(note: ReadonlyState<NoteStateItem>): NoteStateItem {
 
 /**
  * Загружает список заметок.
- * Повторный вызов присоединяется к текущему запросу. Готовый список без `retry` не запрашивается снова.
+ * Обычная загрузка присоединяется к текущему запросу. Принудительное обновление ждёт его завершения.
  *
- * @param options `retry` повторяет загрузку, даже если список уже готов.
+ * @param options `retry` обновляет готовый список, `background` делает это без индикатора загрузки.
  */
 export function loadNotes(options: { retry?: boolean; background?: boolean } = {}): Promise<void> {
   const version = sessionVersion;
-  if (options.background && notesRequest)
-    return notesRequest.then(() => (version === sessionVersion ? loadNotes(options) : undefined));
-  if (notesRequest) return notesRequest;
-  if (!options.background && !options.retry && notesStore.getState().status === "ready")
-    return Promise.resolve();
+  const force = options.retry || options.background;
+  if (notesRequest) {
+    if (!force) return notesRequest;
+    const reload = () => (version === sessionVersion ? loadNotes(options) : undefined);
+    return notesRequest.then(reload, reload);
+  }
+  if (!force && notesStore.getState().status === "ready") return Promise.resolve();
   const startedRevisions = new Map(revisions);
   const initialIds = new Set(notesStore.getState().notes.map((note) => note.id));
   if (!options.background) dispatcher.dispatch({ type: "notes/loading" });
@@ -180,11 +182,7 @@ export function loadNotes(options: { retry?: boolean; background?: boolean } = {
         const loaded: NoteStateItem[] = [];
         let offset = 0;
         while (version === sessionVersion) {
-          const page = await api.getNotes(
-            NOTES_LIMIT,
-            offset,
-            options.background ? "no-store" : undefined
-          );
+          const page = await api.getNotes(NOTES_LIMIT, offset, force ? "no-store" : undefined);
           if (version !== sessionVersion) return;
           loaded.push(...page.map(normalizeLoadedNote));
           if (page.length < NOTES_LIMIT) break;
@@ -442,6 +440,7 @@ export function syncNoteMetadata(snapshot: Note): void {
   if (!sameNoteContent(current, next)) putNote(next);
 }
 
+/** Сохраняет значок заметки в рамках текущей сессии. */
 export async function saveNoteIcon(
   id: string,
   selection: Parameters<typeof api.saveNoteIcon>[1]

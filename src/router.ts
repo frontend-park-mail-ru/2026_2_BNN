@@ -1,4 +1,5 @@
-import { InvitePage } from "@/pages/invite";
+import { SharePage } from "@/pages/share/page";
+import { InvitePage } from "@/pages/invite/page";
 import { invitePath } from "@/utils/note-invite";
 import { NotesPage } from "@/pages/notes";
 import { LoginPage } from "@/pages/auth/login";
@@ -51,6 +52,7 @@ const signupPage = new SignupPage();
 
 const invitePage = new InvitePage();
 const routes: RouteRecord[] = [
+  { path: "/share", page: new SharePage() },
   { path: "/invite", page: invitePage, auth: true },
   { path: "/invite/:token", page: invitePage, auth: true },
   { path: "/", page: notesPage, auth: true },

@@ -23,6 +23,7 @@ interface Feed {
   next_cursor: string | null;
   unread_count: number;
 }
+/** Подключает список входящих уведомлений. */
 export function mountInbox(
   page: HTMLElement,
   signal: AbortSignal,

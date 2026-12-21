@@ -9,19 +9,14 @@ export class InvitePage {
   private generation = 0;
 
   async render(): Promise<string> {
-    return `<main class="not-found"><section class="invite-card">
-      <h1>Приглашение в заметку</h1>
-      <p role="status">Проверяем доступ…</p>
-      <button class="modal__button" type="button" hidden>Повторить</button>
-      <a class="not-found__link" href="/notes/all" data-link>Все заметки</a>
-    </section></main>`;
+    return Handlebars.templates.invite({});
   }
 
   async mount(root: ParentNode): Promise<void> {
     const generation = ++this.generation;
     const route = invitePath(new URL(location.href));
-    const status = root.querySelector<HTMLElement>(".invite-card p")!;
-    const retry = root.querySelector<HTMLButtonElement>(".invite-card button")!;
+    const status = root.querySelector<HTMLElement>("[data-invite-status]")!;
+    const retry = root.querySelector<HTMLButtonElement>("[data-invite-retry]")!;
     if (!route) {
       status.textContent = "Ссылка неполная. Попросите владельца прислать её ещё раз.";
       return;
@@ -29,7 +24,7 @@ export class InvitePage {
     const current = () =>
       generation === this.generation && route === invitePath(new URL(location.href));
     try {
-      const { note_id: id, role } = await acceptInvite(route.slice(8));
+      const { note_id: id, role } = await acceptInvite(route.slice("/invite#".length));
       if (!current()) return;
       await loadNotes({ retry: true });
       if (!current()) return;
@@ -48,14 +43,7 @@ export class InvitePage {
         await router();
         return;
       }
-      status.textContent =
-        code === 410
-          ? "Срок приглашения истёк или владелец отозвал ссылку. Попросите новую."
-          : code === 404
-            ? "Ссылка недействительна или заметка удалена."
-            : code === 403
-              ? "Доступ ограничен. Проверьте аккаунт или обратитесь к владельцу заметки."
-              : "Не удалось принять приглашение. Проверьте подключение и повторите попытку.";
+      status.textContent = inviteErrorMessage(code);
       retry.hidden = code === 404 || code === 410;
       retry.onclick = () => {
         retry.disabled = true;
@@ -66,5 +54,18 @@ export class InvitePage {
 
   destroy(): void {
     this.generation++;
+  }
+}
+
+function inviteErrorMessage(code: number): string {
+  switch (code) {
+    case 410:
+      return "Срок приглашения истёк или владелец отозвал ссылку. Попросите новую.";
+    case 404:
+      return "Ссылка недействительна или заметка удалена.";
+    case 403:
+      return "Доступ ограничен. Проверьте аккаунт или обратитесь к владельцу заметки.";
+    default:
+      return "Не удалось принять приглашение. Проверьте подключение и повторите попытку.";
   }
 }

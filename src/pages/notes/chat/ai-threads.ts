@@ -40,6 +40,7 @@ function button(label: string, action: () => void, style = "") {
   node.onclick = action;
   return node;
 }
+/** Подключает список диалогов и переключение между ними. */
 export function mountThreads(dialog: HTMLDialogElement, options: Options) {
   const find = <T extends HTMLElement = HTMLElement>(s: string) => dialog.querySelector<T>(s)!;
   const root = find(".threads");

@@ -11,6 +11,7 @@ import {
   type Scope,
 } from "../types/onlineconf";
 
+/** Подключает список ключей и обработчики фильтров каталога. */
 export function mountCatalog(
   panel: HTMLElement,
   list: HTMLElement,

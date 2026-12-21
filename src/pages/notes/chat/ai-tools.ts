@@ -17,6 +17,7 @@ const reads: Record<string, string> = {
   get_note_schedule: "Дата и напоминания заметки",
   list_tags: "Список тегов",
 };
+/** Определяет, нужно ли подтверждение пользователя для вызова инструмента. */
 export function needsApproval(call: Call): boolean {
   return !Object.prototype.hasOwnProperty.call(reads, call.name);
 }
@@ -40,6 +41,7 @@ function reminderLabel(minutes: number): string {
   return (minutes > 0 ? "за " : "через ") + Math.abs(minutes) + " мин";
 }
 
+/** Формирует описание вызова инструмента по его аргументам. */
 export function describe(call: Call): string {
   try {
     const a = JSON.parse(call.arguments || "{}");
