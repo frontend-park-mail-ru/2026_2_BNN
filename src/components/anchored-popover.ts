@@ -2,7 +2,15 @@
 export function mountAnchoredPopover(
   panel: HTMLElement,
   signal: AbortSignal,
-  { align = "end", maxHeight = Infinity }: { align?: "start" | "end"; maxHeight?: number } = {}
+  {
+    align = "end",
+    maxHeight = Infinity,
+    sideRegion,
+  }: {
+    align?: "start" | "end";
+    maxHeight?: number;
+    sideRegion?: HTMLElement;
+  } = {}
 ) {
   let anchor: HTMLElement | null = null;
   let originalControls: string | null = null;
@@ -36,6 +44,18 @@ export function mountAnchoredPopover(
     const bottom = top + (viewport?.height ?? window.innerHeight) - 2 * inset;
     const trigger = anchor.getBoundingClientRect();
     panel.style.maxWidth = `${right - left}px`;
+    // Если справа хватает места, выравниваем меню по краю соседней области.
+    if (sideRegion) {
+      const x = sideRegion.getBoundingClientRect().left + inset;
+      if (x >= trigger.right + gap && x + panel.offsetWidth <= right) {
+        panel.removeAttribute("data-opens-above");
+        panel.style.maxHeight = `${Math.min(maxHeight, bottom - top)}px`;
+        panel.style.left = `${x}px`;
+        panel.style.top = `${Math.max(top, Math.min(trigger.top, bottom - panel.offsetHeight))}px`;
+        return;
+      }
+    }
+
     const below = bottom - trigger.bottom - gap;
     const above = trigger.top - top - gap;
     const opensAbove = Math.min(maxHeight, panel.scrollHeight) > below && above > below;
