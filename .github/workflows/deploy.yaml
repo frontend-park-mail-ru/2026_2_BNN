@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - sharing-note
+      - fast-fix
 
 jobs:
   BNN-Deploy:
