@@ -17,6 +17,7 @@ import { router, navigate, type PageContext } from "@/router";
 import { createNoteEditor, type NoteEditor } from "@/pages/notes/editor/controller";
 import { mountNoteAppearance } from "@/pages/notes/appearance/appearance";
 import { getNotesElements } from "@/pages/notes/elements";
+import { mountScrollFades } from "@/components/scroll-fades";
 import { mountMobileSidebar } from "@/pages/notes/sidebar/mobile-sidebar";
 import { mountAiChat } from "@/pages/notes/chat/ai-chat";
 import { mountAnchoredPopover } from "@/components/anchored-popover";
@@ -126,6 +127,7 @@ export class NotesPage {
       mainRegion,
       () => getNote(editor.noteId)?.version ?? null
     );
+    mountScrollFades(page, events.signal);
     const closeMobileSidebar = mountMobileSidebar(page, events.signal);
     const calendar = mountCalendar(page, events.signal);
     const changedNotes = new Set<string>();
@@ -879,7 +881,8 @@ export class NotesPage {
       const pressed = saved && favoriteIds.includes(id);
       const retry = favoritesStatus === "error";
       button.disabled =
-        !saved || (!retry && favoritesStatus !== "ready") || pendingFavoriteIds.includes(id ?? "");
+        saved && ((!retry && favoritesStatus !== "ready") || pendingFavoriteIds.includes(id));
+      button.setAttribute("aria-disabled", String(!saved || button.disabled));
       button.setAttribute("aria-pressed", String(pressed));
       button.dataset.tooltip = !saved
         ? "Сначала сохраните заметку"
@@ -888,7 +891,7 @@ export class NotesPage {
           : pressed
             ? "Убрать из избранного"
             : "Добавить в избранное";
-      button.setAttribute("aria-label", retry ? button.title : "Избранное");
+      button.setAttribute("aria-label", retry && saved ? button.dataset.tooltip : "Избранное");
     }
 
     /**
@@ -896,7 +899,10 @@ export class NotesPage {
      * Если список избранного не загрузился, сначала повторяет его загрузку.
      */
     async function toggleFavorite(id: string | undefined): Promise<void> {
-      if (!id || id === "new") return;
+      if (!id || id === "new") {
+        showToast("Черновик можно добавить в избранное после сохранения заметки", true);
+        return;
+      }
       if (notesStore.getState().favoritesStatus === "error") {
         await noteActions.loadFavorites();
         if (isActive() && notesStore.getState().favoritesStatus === "error")

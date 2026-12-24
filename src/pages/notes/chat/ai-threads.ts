@@ -206,7 +206,9 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
                   .replace(", ", " · ")
             )
           );
-          const menu = button("•••", () => edit(chat), "secondary");
+          const menu = button("", () => edit(chat), "secondary");
+          menu.innerHTML =
+            '<svg aria-hidden="true" width="20" height="20"><use href="/assets/icons/ui/sprite.svg?v=6#dots"/></svg>';
           menu.setAttribute("aria-label", "Переименовать или удалить чат " + chat.title);
           row.append(link, menu);
           feed.append(row);

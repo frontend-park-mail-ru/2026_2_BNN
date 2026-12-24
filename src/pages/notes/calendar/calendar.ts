@@ -551,6 +551,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           cell.classList.toggle("chosen", active);
           const list = items.filter((item) => dayKey(new Date(item.scheduled_at)) === key);
           const pick = action(String(date.getDate()), () => draw(date), "plan-day");
+          pick.ariaPressed = String(active);
+          if (cell.classList.contains("today")) pick.setAttribute("aria-current", "date");
           pick.ariaLabel = date.toLocaleDateString("ru") + ", событий " + list.length;
           cell.onclick = (e) => {
             if (e.target === cell) draw(date);

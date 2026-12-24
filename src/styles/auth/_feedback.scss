@@ -73,3 +73,11 @@
     height: 44px;
   }
 }
+
+@media (max-width: 500px) {
+  .login-form__github_signup {
+    gap: 6px;
+    font-size: clamp(13px, 3.5vw, 15px);
+    overflow-wrap: anywhere;
+  }
+}

@@ -220,3 +220,20 @@
     border-radius: 12px;
   }
 }
+
+@media (max-width: 520px) {
+  .profile__user {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .profile__identity {
+    max-width: 100%;
+  }
+
+  .profile__name {
+    font-size: clamp(16px, 4.6vw, 20px);
+    text-wrap: balance;
+  }
+}

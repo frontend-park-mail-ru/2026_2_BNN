@@ -54,3 +54,24 @@
 .sidebar__library > .scroll-area {
   --scroll-inset-end: var(--sidebar-scroll-end);
 }
+
+.tags-dialog__body,
+.ai-access,
+.threads__feed,
+.ai-chat__body {
+  --top-fade: 0px;
+  --bottom-fade: 0px;
+  &.fade-top {
+    --top-fade: 22px;
+  }
+  &.fade-bottom {
+    --bottom-fade: 22px;
+  }
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--top-fade),
+    #000 calc(100% - var(--bottom-fade)),
+    transparent
+  );
+}

@@ -285,7 +285,9 @@
 
   &__github_signup {
     font-size: 15px;
-    white-space: nowrap;
+    padding: 8px 14px;
+    text-align: center;
+    text-wrap: balance;
   }
 
   &__github-mark {

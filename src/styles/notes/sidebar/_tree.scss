@@ -45,14 +45,9 @@
       color: var(--ink);
     }
 
-    > span {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow:
-        -7px 0,
-        7px 0;
+    > .icon {
+      width: 20px;
+      height: 20px;
     }
 
     &[data-sidebar-note-actions="new"] {
