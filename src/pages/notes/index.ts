@@ -195,7 +195,9 @@ export class NotesPage {
       }
     );
     const sidebarActions = page.querySelector<HTMLElement>("[data-sidebar-note-popover]")!;
-    const sidebarPopover = mountAnchoredPopover(sidebarActions, events.signal);
+    const sidebarPopover = mountAnchoredPopover(sidebarActions, events.signal, {
+      sideRegion: mainRegion,
+    });
     const accessDialog = page.querySelector<HTMLDialogElement>("[data-note-access-dialog]")!;
     let displayedAccessError: string | undefined;
     let sidebarTarget: { id: string; href: string; button: HTMLElement } | undefined;
@@ -237,7 +239,7 @@ export class NotesPage {
         ? panel.querySelector("[data-appearance-mobile]")
         : actions.querySelector("[data-note-appearance-menu]");
       if (favorite && appearanceButton) favorite.after(appearanceButton);
-      setNoteMenu(false);
+      setNoteMenu(!compactEditor.matches);
       appearance.close();
     }
 
@@ -460,7 +462,7 @@ export class NotesPage {
         searchView.clear();
         tagPicker.close();
         editor.resetSelection();
-        setNoteMenu(false);
+        setNoteMenu(!compactEditor.matches);
         const view = buildNotesView(context, editor.noteId);
         if (sidebarTitle) sidebarTitle.textContent = view.sectionTitle;
         for (const link of sectionLinks) {
@@ -1324,8 +1326,6 @@ export class NotesPage {
       const note = getNote(id);
       if (!id || !href || !note || id === "new") return;
       sidebarTarget = { id, href, button };
-      sidebarActions.querySelector("[data-sidebar-note-title]")!.textContent =
-        note.title || "Без названия";
       const { favoriteIds, favoritesStatus, pendingFavoriteIds } = notesStore.getState();
       sidebarActions.querySelector("[data-sidebar-favorite-label]")!.textContent =
         favoriteIds.includes(id) ? "Убрать из избранного" : "Добавить в избранное";
