@@ -28,7 +28,19 @@
   }
 
   .notebook__content {
-    padding-right: 12px;
+    // Ручка занимает часть поля карточки, заголовок остаётся на прежней линии.
+    --handle-outset: 8px;
+    margin-inline-start: calc(-1 * var(--handle-outset));
+    padding-inline: var(--handle-outset) 6px;
+  }
+
+  .notebook__block_bulleted,
+  .notebook__block_numbered {
+    gap: 6px;
+  }
+
+  .notebook__block_bulleted::before {
+    min-width: 0.65em;
   }
 
   [data-note-menu-toggle] {
