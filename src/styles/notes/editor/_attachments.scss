@@ -280,6 +280,13 @@
     max-height: none;
     height: auto;
   }
+  @media (max-width: 800px) {
+    // Сохранённые 10% на телефоне могут оказаться меньше ручки изменения размера.
+    &.has-width {
+      --preview-min-width: 128px;
+      min-width: min(var(--preview-min-width), 100%);
+    }
+  }
   &.is-resizing::after,
   &:focus-within::after {
     box-shadow: inset 0 0 0 2px var(--accent);

@@ -109,7 +109,7 @@ dialog.planner .feed-row {
   }
 }
 
-dialog.planner .reminder-history {
+dialog.planner .reminder-history:not([hidden]) {
   display: grid;
   gap: 8px;
   padding-top: 12px;

@@ -145,8 +145,10 @@
   }
 
   &__button {
-    height: 40px;
-    padding: 0 18px;
+    min-height: 40px;
+    max-width: 100%;
+    padding: 8px 18px;
+    overflow-wrap: anywhere;
     border: none;
     border-radius: 999px;
     background: var(--button-bg);
@@ -183,6 +185,7 @@
   }
 
   &__skeleton-text {
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -197,6 +200,7 @@
   }
 
   &__skeleton-line {
+    max-width: 100%;
     &_name {
       width: 96px;
       height: 22px;
@@ -218,5 +222,22 @@
     width: 196px;
     height: 40px;
     border-radius: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .profile__user {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .profile__identity {
+    max-width: 100%;
+  }
+
+  .profile__name {
+    font-size: clamp(16px, 4.6vw, 20px);
+    text-wrap: balance;
   }
 }

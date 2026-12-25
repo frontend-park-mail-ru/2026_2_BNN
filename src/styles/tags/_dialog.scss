@@ -33,7 +33,10 @@
     flex-direction: column;
     gap: 16px;
     min-height: 0;
-    overflow-x: clip;
+    padding: 6px 12px 6px 6px;
+    margin: -6px;
+    overscroll-behavior: contain;
+    overflow-x: hidden;
     overflow-y: auto;
   }
 }

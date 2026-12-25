@@ -10,8 +10,8 @@
   }
 
   .notebook__nav {
+    --crumb-gap: 6px;
     margin: 0;
-    gap: 6px;
   }
 
   .notebook__actions {
@@ -28,20 +28,24 @@
   }
 
   .notebook__content {
-    padding-right: 12px;
+    // Ручка занимает часть поля карточки, заголовок остаётся на прежней линии.
+    --handle-outset: 8px;
+    margin-inline-start: calc(-1 * var(--handle-outset));
+    padding-inline: var(--handle-outset) 6px;
+  }
+
+  .notebook__block_bulleted,
+  .notebook__block_numbered {
+    gap: 6px;
+  }
+
+  .notebook__block_bulleted::before {
+    min-width: 0.65em;
   }
 
   [data-note-menu-toggle] {
     min-width: 44px;
     min-height: 44px;
-    svg,
-    .icon {
-      display: none;
-    }
-    &::after {
-      content: "•••";
-      letter-spacing: 2px;
-    }
   }
 
   [data-note-menu-panel] > .icon-button {

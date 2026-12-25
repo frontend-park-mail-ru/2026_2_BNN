@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="dots" viewBox="0 0 20 20">
+    <path d="M0 0h20v20H0z" fill="none"/>
+    <path fill="currentColor" d="M10.001 7.8a2.2 2.2 0 1 0 0 4.402A2.2 2.2 0 0 0 10 7.8zm-7 0a2.2 2.2 0 1 0 0 4.402A2.2 2.2 0 0 0 3 7.8zm14 0a2.2 2.2 0 1 0 0 4.402A2.2 2.2 0 0 0 17 7.8z"/>
+  </symbol>
   <symbol id="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M6 9a6 6 0 0 1 12 0c0 5 2 5 2 8H4c0-3 2-3 2-8ZM10 20q2 2 4 0M12 2v1"/>
   </symbol>

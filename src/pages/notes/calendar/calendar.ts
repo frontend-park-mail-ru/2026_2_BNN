@@ -155,7 +155,6 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     }
     const button = page.querySelector<HTMLButtonElement>(".icon-button[data-plan]");
     if (button) {
-      button.disabled = !current;
       button.classList.toggle("icon-button_active", popup.open && popup.dataset.mode === "plan");
     }
   }
@@ -428,10 +427,10 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           submit.textContent = noteId ? "Сохранить" : "Создать";
         }
       }
-      if (back) buttons.append(action("Назад", back));
-      if (saved) buttons.append(action("Убрать дату", () => void save(true), "plan-remove"));
       const submit = action(day ? "Создать" : "Сохранить", () => void save(false), "plan-primary");
       buttons.append(submit);
+      if (saved) buttons.append(action("Убрать дату", () => void save(true), "plan-remove"));
+      if (back) buttons.append(action("Назад", back, "plan-back"));
       body.replaceChildren(
         element("small", "Личное событие · " + Intl.DateTimeFormat().resolvedOptions().timeZone),
         ...(day ? [name] : []),
@@ -551,6 +550,8 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           cell.classList.toggle("chosen", active);
           const list = items.filter((item) => dayKey(new Date(item.scheduled_at)) === key);
           const pick = action(String(date.getDate()), () => draw(date), "plan-day");
+          pick.ariaPressed = String(active);
+          if (cell.classList.contains("today")) pick.setAttribute("aria-current", "date");
           pick.ariaLabel = date.toLocaleDateString("ru") + ", событий " + list.length;
           cell.onclick = (e) => {
             if (e.target === cell) draw(date);
@@ -630,7 +631,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     (e) => {
       if (!(e.target instanceof Element)) return;
       if (e.target.closest("[data-calendar]")) void month();
-      if (e.target.closest("[data-plan]")) openSchedule(current);
+      if (current && e.target.closest("[data-plan]")) openSchedule(current);
       if (e.target.closest("[data-bell]")) inbox.show();
     },
     { signal }

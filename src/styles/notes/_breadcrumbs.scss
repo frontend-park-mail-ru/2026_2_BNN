@@ -12,7 +12,7 @@
   &__trail {
     display: flex;
     align-items: baseline;
-    gap: var(--space-s);
+    gap: var(--crumb-gap);
     width: max-content;
     white-space: nowrap;
   }
@@ -46,8 +46,8 @@
 
   &__summary {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-s);
+    align-items: center;
+    gap: var(--crumb-gap);
     min-width: 0;
     border-radius: var(--button-rad);
     cursor: pointer;
@@ -64,9 +64,11 @@
   }
 
   &__more {
-    flex: 0 0 auto;
-    padding-inline: 4px;
-    border-radius: var(--button-rad);
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 50%;
     background: var(--dark-bg);
   }
 

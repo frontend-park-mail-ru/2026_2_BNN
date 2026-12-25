@@ -1,22 +1,4 @@
 .ai-chat {
-  .threads__feed,
-  .ai-chat__body {
-    --top-fade: 0px;
-    --bottom-fade: 0px;
-    &.fade-top {
-      --top-fade: 22px;
-    }
-    &.fade-bottom {
-      --bottom-fade: 22px;
-    }
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      #000 var(--top-fade),
-      #000 calc(100% - var(--bottom-fade)),
-      transparent
-    );
-  }
   .threads__composer [data-send] {
     display: grid;
     place-items: center;

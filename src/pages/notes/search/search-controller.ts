@@ -116,6 +116,17 @@ export function mountNotesSearch(options: {
     },
     { signal: events.signal }
   );
+  // В Safari потеря фокуса сворачивает мобильный поиск ещё до click по ссылке.
+  function keepSearchOpen(event: MouseEvent): void {
+    if (
+      event.button === 0 &&
+      event.target instanceof Element &&
+      event.target.closest(".search__item")
+    )
+      event.preventDefault();
+  }
+  results.addEventListener("pointerdown", keepSearchOpen, { signal: events.signal });
+  results.addEventListener("mousedown", keepSearchOpen, { signal: events.signal });
   box.addEventListener(
     "focusout",
     (event) => {
@@ -138,6 +149,12 @@ export function mountNotesSearch(options: {
      * @returns `true`, если клик относится к поиску.
      */
     handleClick(target: Element): boolean {
+      if (target.closest(".search__item[data-link]")) {
+        // Оставляем ссылку в DOM до обработки клика роутером.
+        results.hidden = true;
+        input.blur();
+        return false;
+      }
       const id = target.closest<HTMLElement>("[data-search-tag]")?.dataset.searchTag;
       if (id) {
         clear();

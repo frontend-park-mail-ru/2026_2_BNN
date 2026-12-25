@@ -2,6 +2,7 @@ import type { Call } from "./ai-stream";
 import { togglePasswordVisibility } from "@/components/forms/password-toggle";
 import { api, ApiError } from "@/api";
 import { mountThreads } from "./ai-threads";
+import { showMascot } from "./mascot";
 
 interface Provider {
   id: string;
@@ -62,30 +63,6 @@ export function mountAiChat(
       })),
   });
 
-  for (const area of dialog.querySelectorAll<HTMLElement>(".threads__feed,.ai-chat__body")) {
-    const sync = () => {
-      area.classList.toggle("fade-top", area.scrollTop > 2);
-      area.classList.toggle(
-        "fade-bottom",
-        area.scrollHeight - area.clientHeight - area.scrollTop > 2
-      );
-    };
-    const resize = new ResizeObserver(sync);
-    resize.observe(area);
-    const changes = new MutationObserver(sync);
-    changes.observe(area, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["hidden", "open"],
-    });
-    area.addEventListener("scroll", sync, { signal, passive: true });
-    signal.addEventListener("abort", () => {
-      resize.disconnect();
-      changes.disconnect();
-    });
-  }
   function clearForm(): void {
     form.reset();
     if (key.type === "text") togglePasswordVisibility(reveal);
@@ -110,6 +87,7 @@ export function mountAiChat(
 
   function welcome(): void {
     show("home", "Чат с ИИ");
+    showMascot(home, "token");
     home.querySelector("h3")!.textContent = "Подключите нейросеть";
     home.querySelector("p")!.textContent =
       "Добавьте API-ключ своего провайдера, чтобы начать работу с ИИ в заметках.";
@@ -264,19 +242,27 @@ export function mountAiChat(
 
   const mobile = window.matchMedia("(max-width: 800px)");
   function showChat(): void {
-    if (mobile.matches) dialog.showModal();
-    else dialog.show();
+    dialog.show();
     fitKeyboard();
   }
 
-  mobile.addEventListener(
-    "change",
-    () => {
-      if (!dialog.open) return;
-      dialog.close();
-      showChat();
+  mobile.addEventListener("change", fitKeyboard, { signal });
+  page.addEventListener(
+    "click",
+    (event) => {
+      if (!mobile.matches || !dialog.open || !(event.target instanceof Element)) return;
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      if (event.target.closest("a[data-link], [data-new-note], [data-tags-manage], [data-bell]"))
+        close();
     },
-    { signal }
+    { capture: true, signal }
   );
 
   function fitKeyboard(): void {
@@ -300,7 +286,11 @@ export function mountAiChat(
   page.querySelector("[data-ai-open]")!.addEventListener(
     "click",
     () => {
-      if (dialog.open) return close();
+      if (dialog.open) {
+        if (mobile.matches) dialog.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+        else close();
+        return;
+      }
       showChat();
       load();
     },
@@ -310,7 +300,7 @@ export function mountAiChat(
   dialog.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || mobile.matches) return;
+      if (event.key !== "Escape") return;
       event.stopPropagation();
       close();
     },

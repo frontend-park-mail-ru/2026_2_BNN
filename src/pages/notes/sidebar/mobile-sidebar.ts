@@ -8,6 +8,18 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
   const main = page.querySelector<HTMLElement>("[data-notes-main]")!;
   const mobile = window.matchMedia("(max-width: 800px)");
 
+  const chat = page.querySelector<HTMLDialogElement>(".ai-chat")!;
+
+  /** Боковая панель перекрывает чат, а мобильный чат перекрывает редактор. */
+  function syncLayers() {
+    const open = sidebar.classList.contains("sidebar_open");
+    header.inert = chat.inert = open;
+    main.inert = open || (mobile.matches && chat.open);
+  }
+  const layers = new MutationObserver(syncLayers);
+  layers.observe(chat, { attributes: true, attributeFilter: ["open"] });
+  signal.addEventListener("abort", () => layers.disconnect(), { once: true });
+
   const fold = sidebar.querySelector<HTMLButtonElement>(".sidebar-fold")!;
   const library = sidebar.querySelector<HTMLElement>(".sidebar__library")!;
   function syncFold() {
@@ -42,7 +54,7 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
   function setOpen(open: boolean): void {
     sidebar.classList.toggle("sidebar_open", open);
     sidebar.inert = mobile.matches && !open;
-    header.inert = main.inert = open;
+    syncLayers();
     backdrop.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) close.focus({ preventScroll: true });
@@ -57,6 +69,11 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
   }
 
   setOpen(false);
+  // При восстановлении страницы Safari может вернуть фокус первой кнопке шапки.
+  document.addEventListener("keydown", () => header.classList.add("header_keyboard"), {
+    once: true,
+    signal,
+  });
   toggle.addEventListener("click", () => setOpen(true), { signal });
   backdrop.addEventListener("click", dismiss, { signal });
   close.addEventListener("click", dismiss, { signal });
@@ -66,6 +83,7 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
       if (!mobile.matches || event.defaultPrevented || !(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>("a[data-link]");
       if (link) {
+        if (link.closest(".sidebar__nav")) return;
         if (
           event.button === 0 &&
           !event.ctrlKey &&

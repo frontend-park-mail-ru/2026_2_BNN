@@ -96,7 +96,7 @@ export function mountShareMenu(options: {
       return;
     }
     if (!id || id === "new") {
-      options.showToast("Сначала сохраните заметку");
+      options.showToast("Сначала сохраните заметку", true);
       return;
     }
     note = { id, title };

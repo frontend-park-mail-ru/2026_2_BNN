@@ -57,6 +57,33 @@
   }
 }
 
+@media (max-width: 800px) {
+  .notebook__body {
+    --block-handle-width: 24px;
+    --block-handle-gap: 1px;
+    padding-inline-start: calc(
+      var(--block-handle-width) + var(--block-handle-gap) - var(--handle-outset)
+    );
+  }
+
+  .notebook__drag-handle {
+    // Прозрачная рамка сохраняет область захвата 24 × 26 при подсветке шириной 16px.
+    border-inline: 4px solid transparent;
+    background-clip: padding-box;
+    border-radius: 9px;
+
+    &::before {
+      width: 10px;
+      height: 15px;
+      background-size: 5px 5px;
+    }
+  }
+}
+
+[data-note-readonly] .notebook__body {
+  padding-inline-start: 0;
+}
+
 .notebook__block[data-moving] {
   opacity: 0.55;
 

@@ -35,7 +35,12 @@
     background-color: var(--surface-bg);
   }
 
-  .icon-button:hover,
+  @media (hover: hover) and (pointer: fine) {
+    .icon-button:hover {
+      color: var(--bg);
+    }
+  }
+
   .icon-button_active,
   .icon-button_active:hover {
     color: var(--bg);
