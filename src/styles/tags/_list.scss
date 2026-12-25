@@ -20,6 +20,13 @@
     > .tag {
       margin-right: auto;
       min-width: 0;
+      height: auto;
+      min-height: 28px;
+      padding-block: 4px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+      border-radius: 14px;
     }
 
     > .tag-form {
@@ -31,6 +38,7 @@
 
   &__actions {
     display: flex;
+    flex-shrink: 0;
     gap: 4px;
   }
 

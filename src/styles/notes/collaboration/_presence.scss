@@ -39,6 +39,7 @@
 
 .collaboration-dialog__permission {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   flex-basis: 100%;
   gap: 10px;

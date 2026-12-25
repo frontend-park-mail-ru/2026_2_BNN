@@ -121,6 +121,10 @@
     font-size: 14px;
   }
   &__create {
+    .profile-form__input {
+      padding-inline: 0;
+    }
+
     display: flex;
     flex-direction: column;
     align-items: stretch;

@@ -158,6 +158,18 @@
   display: flex;
   align-items: center;
   gap: 10px;
+
+  @media (max-width: 480px) {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .collaboration-dialog__link {
+      flex: none;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
 }
 
 .collaboration-dialog__link-help {
@@ -169,10 +181,8 @@
 .collaboration-dialog__link {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
   text-underline-offset: 4px;
 }
 
