@@ -153,6 +153,12 @@
     width: min(44px, 100%);
     height: 44px;
     padding: 0;
+    -webkit-tap-highlight-color: transparent;
+
+    &:active:not(:disabled, [aria-disabled="true"], .icon-button_active) {
+      background-color: var(--accent-soft);
+      transition-duration: 0s;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .sidebar {
