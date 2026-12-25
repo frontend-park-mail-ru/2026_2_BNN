@@ -21,6 +21,12 @@
     gap: 6px;
   }
 
+  @media (pointer: coarse) {
+    .header:not(.header_keyboard) button:focus {
+      outline: none;
+    }
+  }
+
   .header__create-group .header__create {
     display: grid;
     place-items: center;

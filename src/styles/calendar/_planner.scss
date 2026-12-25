@@ -121,6 +121,13 @@ dialog.planner {
     input {
       display: block;
       width: 100%;
+      max-width: 100%;
+      min-height: 44px;
+      padding-inline: 8px;
+      &::-webkit-date-and-time-value {
+        min-width: 0;
+        margin: 0;
+      }
       margin-top: 5px;
       font: 1rem var(--font-input);
     }
@@ -273,18 +280,30 @@ dialog.planner {
       gap: 3px;
     }
     .plan-cell {
-      min-height: 42px;
+      display: grid;
+      place-items: center;
+      min-height: 48px;
       padding: 2px;
       text-align: center;
       border-radius: 10px;
+      .plan-day {
+        display: grid;
+        place-items: center;
+        width: min(28px, 100%);
+        aspect-ratio: 1;
+        padding: 0;
+        border-radius: 50%;
+        line-height: 1;
+      }
       &.filled::after {
         content: "";
-        display: block;
+        position: absolute;
+        bottom: 3px;
+        pointer-events: none;
         width: 6px;
         height: 6px;
         background: var(--text);
         border-radius: 50%;
-        margin: 1px auto;
       }
     }
     .plan-create,
@@ -300,10 +319,14 @@ dialog.planner {
       }
     }
     .plan-fields {
-      flex-wrap: wrap;
-      label {
-        flex-basis: 128px;
-      }
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+  @media (max-width: 360px) {
+    .plan-fields {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

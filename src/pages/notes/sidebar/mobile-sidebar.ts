@@ -69,6 +69,11 @@ export function mountMobileSidebar(page: HTMLElement, signal: AbortSignal): () =
   }
 
   setOpen(false);
+  // При восстановлении страницы Safari может вернуть фокус первой кнопке шапки.
+  document.addEventListener("keydown", () => header.classList.add("header_keyboard"), {
+    once: true,
+    signal,
+  });
   toggle.addEventListener("click", () => setOpen(true), { signal });
   backdrop.addEventListener("click", dismiss, { signal });
   close.addEventListener("click", dismiss, { signal });

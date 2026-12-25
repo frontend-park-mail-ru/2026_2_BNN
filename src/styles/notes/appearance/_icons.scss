@@ -70,13 +70,17 @@
 :root[data-theme="dark"] .header__create-group :is(.header__create, .header__import) {
   color: #f4faff;
   background: #326480;
-  &:hover,
+  &.header__import {
+    background: #41748d;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: #245675;
+    }
+  }
   &:focus-visible {
     background: #245675;
   }
-}
-:root[data-theme="dark"] .header__create-group .header__import:not(:hover, :focus-visible) {
-  background: #41748d;
 }
 :root[data-theme="dark"] .header__create-group {
   background: #41748d;
