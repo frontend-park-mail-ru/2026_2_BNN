@@ -2,6 +2,7 @@ import type { Call } from "./ai-stream";
 import { togglePasswordVisibility } from "@/components/forms/password-toggle";
 import { api, ApiError } from "@/api";
 import { mountThreads } from "./ai-threads";
+import { showMascot } from "./mascot";
 
 interface Provider {
   id: string;
@@ -86,6 +87,7 @@ export function mountAiChat(
 
   function welcome(): void {
     show("home", "Чат с ИИ");
+    showMascot(home, "token");
     home.querySelector("h3")!.textContent = "Подключите нейросеть";
     home.querySelector("p")!.textContent =
       "Добавьте API-ключ своего провайдера, чтобы начать работу с ИИ в заметках.";

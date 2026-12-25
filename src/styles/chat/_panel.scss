@@ -1,3 +1,5 @@
+$mascots: token-type, token-juggle, token-plug, chat-popup, chat-dialog, chat-search;
+
 .ai-chat {
   position: fixed;
   inset: 0 0 0 auto;
@@ -99,21 +101,20 @@
   .thread-empty::before {
     content: "";
     display: block;
-    width: min(100%, clamp(96px, 20dvh, 156px));
+    width: min(100%, clamp(148px, 31dvh, 240px));
     aspect-ratio: 1;
     margin-inline: auto;
-    background: center / contain no-repeat url("/assets/images/mascot-invite.webp");
+    background: center / contain no-repeat;
   }
   .thread-empty::before {
     margin-bottom: 12px;
-    background-image: url("/assets/images/mascot-wave.webp");
   }
-  @media (prefers-reduced-motion: reduce) {
-    [data-home]::before {
-      background-image: url("/assets/images/mascot-invite-still.webp");
-    }
-    .thread-empty::before {
-      background-image: url("/assets/images/mascot-wave-still.webp");
+  @each $name in $mascots {
+    [data-mascot="#{$name}"]::before {
+      background-image: url("/assets/images/mascot-#{$name}.webp");
+      @media (prefers-reduced-motion: reduce) {
+        background-image: url("/assets/images/mascot-#{$name}-still.webp");
+      }
     }
   }
   [data-providers] > article {
