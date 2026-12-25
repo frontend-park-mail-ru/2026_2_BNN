@@ -2,6 +2,7 @@ import { renderMarkdown } from "./ai-message-render";
 import { api, ApiError } from "@/api";
 import { readChatStream, type Call, type Message } from "./ai-stream";
 import { describe, needsApproval } from "./ai-tools";
+import { showMascot } from "./mascot";
 
 interface Chat {
   id: string;
@@ -468,14 +469,15 @@ export function mountThreads(dialog: HTMLDialogElement, options: Options) {
         const waiting =
           last?.role === "assistant" ? (last.tool_calls?.filter((c) => calls.has(c.id)) ?? []) : [];
         if (!chat.full_access && waiting.some(needsApproval)) pending = waiting;
-        if (!messages.length)
-          feed.append(
-            element(
-              "p",
-              "Задайте вопрос или попросите ИИ найти что-нибудь в заметках.",
-              "thread-empty"
-            )
+        if (!messages.length) {
+          const empty = element(
+            "p",
+            "Задайте вопрос или попросите ИИ найти что-нибудь в заметках.",
+            "thread-empty"
           );
+          showMascot(empty, "chat");
+          feed.append(empty);
+        }
         finish(chat, info);
         resize();
         feed.scrollTop = feed.scrollHeight;
