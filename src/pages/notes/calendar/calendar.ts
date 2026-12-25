@@ -427,10 +427,10 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
           submit.textContent = noteId ? "Сохранить" : "Создать";
         }
       }
-      if (back) buttons.append(action("Назад", back));
-      if (saved) buttons.append(action("Убрать дату", () => void save(true), "plan-remove"));
       const submit = action(day ? "Создать" : "Сохранить", () => void save(false), "plan-primary");
       buttons.append(submit);
+      if (saved) buttons.append(action("Убрать дату", () => void save(true), "plan-remove"));
+      if (back) buttons.append(action("Назад", back, "plan-back"));
       body.replaceChildren(
         element("small", "Личное событие · " + Intl.DateTimeFormat().resolvedOptions().timeZone),
         ...(day ? [name] : []),

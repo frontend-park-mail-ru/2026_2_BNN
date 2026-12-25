@@ -141,8 +141,11 @@ dialog.planner {
     }
   }
   .plan-actions {
-    justify-content: flex-end;
+    justify-content: flex-start;
     flex-wrap: wrap;
+    .plan-back {
+      margin-inline-start: auto;
+    }
   }
   .plan-primary {
     background: var(--accent);
