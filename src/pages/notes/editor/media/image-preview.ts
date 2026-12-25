@@ -37,7 +37,17 @@ export function mountImagePreviews(
       grip.ariaValueText = width ? percent + "%" : "Авто";
     }
 
+    function minimumPercent(): number {
+      const min = parseFloat(getComputedStyle(canvas).getPropertyValue("--preview-min-width")) || 0;
+      return clamp((100 * min) / (frame.clientWidth || 1));
+    }
+
     function commit(size: number) {
+      // Если ограничение ширины не дало уменьшить картинку, сохраняем исходный процент.
+      if (saved && Math.max(saved, size) <= minimumPercent()) {
+        select(saved);
+        return;
+      }
       const content = readBlock(block!);
       if (!canEdit() || content?.type !== "image" || saved === size) {
         select(saved);
@@ -98,7 +108,9 @@ export function mountImagePreviews(
     }
     grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = finish;
     grip.onkeydown = (event) => {
-      const value = saved || (100 * canvas.offsetWidth) / frame.clientWidth;
+      if (!frame.clientWidth) return;
+      // На телефоне предпросмотр может быть шире сохранённого процента.
+      const value = (100 * canvas.getBoundingClientRect().width) / frame.clientWidth;
       const step = event.shiftKey ? 10 : 1;
       const keys: Record<string, number> = {
         ArrowLeft: value - step,
