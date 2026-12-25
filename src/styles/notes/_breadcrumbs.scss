@@ -12,7 +12,7 @@
   &__trail {
     display: flex;
     align-items: baseline;
-    gap: var(--space-s);
+    gap: var(--crumb-gap);
     width: max-content;
     white-space: nowrap;
   }
@@ -40,7 +40,6 @@
 
   &__details {
     position: relative;
-    gap: inherit;
     flex: 1;
     min-width: 0;
   }
@@ -48,7 +47,7 @@
   &__summary {
     display: flex;
     align-items: center;
-    gap: inherit;
+    gap: var(--crumb-gap);
     min-width: 0;
     border-radius: var(--button-rad);
     cursor: pointer;

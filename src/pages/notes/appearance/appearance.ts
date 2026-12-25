@@ -338,7 +338,7 @@ export function mountNoteAppearance(
     return true;
   }
 
-  function sync(note: ReadonlyState<NoteStateItem> | null): void {
+  function sync(note: ReadonlyState<NoteStateItem> | null, draft: boolean): void {
     currentNote = note;
     const noteChanged = note?.id !== noteId;
     if (noteChanged) {
@@ -348,10 +348,10 @@ export function mountNoteAppearance(
     const menu = getMenu();
     const canEdit = note?.isLoaded === true && (note.role === "owner" || note.role === "editor");
     const mobileAction = region.querySelector<HTMLButtonElement>("[data-appearance-mobile]");
-    if (mobileAction) mobileAction.hidden = !canEdit;
+    if (mobileAction) mobileAction.hidden = !canEdit && !draft;
     if (menu) {
       if (!canEdit) close();
-      menu.root.hidden = !canEdit;
+      menu.root.hidden = !canEdit && !draft;
       for (const [field, color] of [
         ["[data-icon-color]", note?.iconBackground],
         ["[data-cover-color]", note?.coverColor],

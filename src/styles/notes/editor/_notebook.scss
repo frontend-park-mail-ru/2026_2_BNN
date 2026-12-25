@@ -69,10 +69,11 @@
   }
 
   &__nav {
+    --crumb-gap: var(--space-s);
     display: flex;
     flex: 1 1 12rem;
     align-items: center;
-    gap: var(--space-s);
+    gap: var(--crumb-gap);
     min-width: 0;
     margin-right: var(--space-m);
   }
@@ -202,7 +203,8 @@
   }
 }
 
-.icon-button[data-note-favorite][aria-disabled="true"] {
+.notebook__actions
+  :is(.icon-button, [data-appearance-mobile])[aria-disabled="true"]:not(:disabled) {
   opacity: 0.6;
   color: var(--text);
   cursor: help;

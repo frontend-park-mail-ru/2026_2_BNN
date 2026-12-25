@@ -155,7 +155,6 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     }
     const button = page.querySelector<HTMLButtonElement>(".icon-button[data-plan]");
     if (button) {
-      button.disabled = !current;
       button.classList.toggle("icon-button_active", popup.open && popup.dataset.mode === "plan");
     }
   }
@@ -632,7 +631,7 @@ export function mountCalendar(page: HTMLElement, signal: AbortSignal) {
     (e) => {
       if (!(e.target instanceof Element)) return;
       if (e.target.closest("[data-calendar]")) void month();
-      if (e.target.closest("[data-plan]")) openSchedule(current);
+      if (current && e.target.closest("[data-plan]")) openSchedule(current);
       if (e.target.closest("[data-bell]")) inbox.show();
     },
     { signal }

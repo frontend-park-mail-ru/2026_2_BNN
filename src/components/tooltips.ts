@@ -14,7 +14,9 @@ export function initTooltips(): void {
   }
 
   function show(trigger: Element): void {
-    if (!trigger.isConnected || trigger.closest("[data-moving]")) return;
+    if (!trigger.isConnected || trigger.closest("[data-moving], [hidden], [data-note-menu-panel]"))
+      return;
+    if (!trigger.matches(":hover, :focus-visible")) return;
     const overflow = trigger.getAttribute("data-tooltip-overflow");
     const label = overflow ? trigger.querySelector(overflow) : trigger;
     if (!label || (overflow && label.scrollWidth <= label.clientWidth)) return;

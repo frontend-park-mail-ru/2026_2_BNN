@@ -122,6 +122,10 @@ export class NotesPage {
     const markdownStatus = page.querySelector<HTMLElement>("[data-markdown-status]")!;
     let importingMarkdown = false;
     const revealBlocks = mountBlockReveal(mainRegion, events.signal);
+    const savedActionSelector =
+      "[data-note-favorite], [data-appearance-toggle], [data-appearance-mobile], [data-plan], [data-share-open]";
+    const draftMessage =
+      "Сначала сохраните заметку. Если она пустая, добавьте заголовок или текст.";
     const appearance = mountNoteAppearance(mainRegion, events.signal, showToast);
     const remoteCursors = createRemoteCursors(
       mainRegion,
@@ -490,8 +494,8 @@ export class NotesPage {
           content.innerHTML = Handlebars.partials["note-content"](view);
           content.scrollTop = 0;
           revealBlocks();
-          appearance.sync(getNote(editor.noteId));
-          syncFavoriteButton();
+          appearance.sync(getNote(editor.noteId), editor.noteId === "new");
+          syncNoteActions();
           shareMenu.syncRole();
           syncSubnoteAccess();
           editor.syncReadOnly();
@@ -871,13 +875,16 @@ export class NotesPage {
       }
     }
 
-    /** Обновляет кнопку избранного по store: нажата, недоступна или ждёт повторной загрузки. */
-    function syncFavoriteButton(): void {
+    /** Обновляет доступность действий черновика и состояние избранного. */
+    function syncNoteActions(): void {
       const button = mainRegion.querySelector<HTMLButtonElement>("[data-note-favorite]");
       if (!button) return;
       const id = editor.noteId;
       const { favoriteIds, favoritesStatus, pendingFavoriteIds } = notesStore.getState();
       const saved = !!id && id !== "new";
+      for (const action of mainRegion.querySelectorAll<HTMLButtonElement>(savedActionSelector)) {
+        action.setAttribute("aria-disabled", String(!saved));
+      }
       const pressed = saved && favoriteIds.includes(id);
       const retry = favoritesStatus === "error";
       button.disabled =
@@ -900,7 +907,7 @@ export class NotesPage {
      */
     async function toggleFavorite(id: string | undefined): Promise<void> {
       if (!id || id === "new") {
-        showToast("Черновик можно добавить в избранное после сохранения заметки", true);
+        showToast(draftMessage, true);
         return;
       }
       if (notesStore.getState().favoritesStatus === "error") {
@@ -1044,8 +1051,8 @@ export class NotesPage {
       }
       syncAccessDialog(id, load?.error);
 
-      appearance.sync(note);
-      syncFavoriteButton();
+      appearance.sync(note, editor.noteId === "new");
+      syncNoteActions();
       shareMenu.syncRole();
       syncSubnoteAccess();
       editor.syncReadOnly();
@@ -1334,7 +1341,7 @@ export class NotesPage {
       sidebarTarget = { id, href, button };
       const { favoriteIds, favoritesStatus, pendingFavoriteIds } = notesStore.getState();
       sidebarActions.querySelector("[data-sidebar-favorite-label]")!.textContent =
-        favoriteIds.includes(id) ? "Убрать из избранного" : "Добавить в избранное";
+        favoriteIds.includes(id) ? "Из избранного" : "В избранное";
       sidebarActions.querySelector<HTMLButtonElement>(
         '[data-sidebar-action="favorite"]'
       )!.disabled = favoritesStatus === "loading" || pendingFavoriteIds.includes(id);
@@ -1650,6 +1657,12 @@ export class NotesPage {
       const target = event.target;
 
       if (!(target instanceof Element)) {
+        return;
+      }
+
+      if ((!editor.noteId || editor.noteId === "new") && target.closest(savedActionSelector)) {
+        if (compactEditor.matches) setNoteMenu(false);
+        showToast(draftMessage, true);
         return;
       }
 
