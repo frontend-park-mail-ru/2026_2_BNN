@@ -6,6 +6,17 @@
   }
 }
 
+@media (any-pointer: coarse) {
+  a[href],
+  button,
+  input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
+  summary,
+  [role="button"],
+  [role="link"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 :root {
   color-scheme: light;
   --bg: #ffffff;
